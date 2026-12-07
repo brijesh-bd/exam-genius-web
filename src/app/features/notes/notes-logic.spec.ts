@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { isRetryableError } from '../../core/i18n/language.service';
 import { inline, parseMarkdown } from '../../shared/markdown';
 import { isConceptId, legacyFigures, nextTopics, notesLink, presentSections, scopeOf, toFigure } from './notes-logic';
 
@@ -67,5 +69,18 @@ describe('note sections and links', () => {
     expect(isConceptId('ssc-cgl-ratio')).toBe(false);
     expect(notesLink('e', 'math.a', scopeOf('math.a', 's'))).toEqual({ commands: ['/notes', 'e', 'math.a'], queryParams: { scope: 'node', subject: 's' } });
     expect(notesLink('e', 't1', scopeOf('t1', 's'))).toEqual({ commands: ['/notes', 'e', 't1'], queryParams: { subject: 's' } });
+  });
+});
+
+describe('retryable errors', () => {
+  const http = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
+
+  it('lets temporary AI and network failures be retried, but not plan limits', () => {
+    expect(isRetryableError(http(503, { code: 'AI_OVERLOADED', retryable: true }))).toBe(true);
+    expect(isRetryableError(http(0, null))).toBe(true);
+    expect(isRetryableError(http(500, { error: 'x' }))).toBe(true);
+    expect(isRetryableError(new Error('x'))).toBe(true);
+    expect(isRetryableError(http(429, { code: 'NOTES_HOURLY' }))).toBe(false);
+    expect(isRetryableError(http(502, { code: 'AI_DECLINED', retryable: false }))).toBe(false);
   });
 });

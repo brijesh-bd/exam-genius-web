@@ -5,7 +5,7 @@ import { interval, map, of } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
 import { NotesApi } from '../../core/api/notes.service';
 import { PracticeApi } from '../../core/api/practice.service';
-import { LanguageService, apiErrorCode } from '../../core/i18n/language.service';
+import { LanguageService, isRetryableError } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
@@ -75,7 +75,7 @@ export class TopicNotesPage {
   protected readonly waited = computed(() => elapsedSeconds(this.gen().startedAt, this.now()));
   protected readonly waitedText = computed(() => formatDuration(this.waited()));
   protected readonly slow = computed(() => this.waited() >= NOTES_SLOW_AFTER);
-  protected readonly isLimit = computed(() => apiErrorCode(this.gen().error) !== null);
+  protected readonly isLimit = computed(() => !isRetryableError(this.gen().error));
 
   protected readonly languageName = computed(() => this.t(this.lang() === 'hi' ? 'practice.langHi' : 'practice.langEn'));
 

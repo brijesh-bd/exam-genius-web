@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { interval, map } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
-import { LanguageService, apiErrorCode } from '../../core/i18n/language.service';
+import { LanguageService, isRetryableError } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
@@ -85,7 +85,7 @@ export class PracticePage {
     if (e instanceof Error && e.message === 'EMPTY_SET') return this.t('practice.emptySet');
     return this.i18n.apiError(e);
   });
-  protected readonly isLimit = computed(() => apiErrorCode(this.state().error) !== null);
+  protected readonly isLimit = computed(() => !isRetryableError(this.state().error));
 
   protected readonly languageName = computed(() =>
     this.t(this.i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn'),

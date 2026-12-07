@@ -2,7 +2,7 @@ import { Injectable, Signal, WritableSignal, inject, signal } from '@angular/cor
 import { Subscription } from 'rxjs';
 import { PracticeLanguage } from '../../core/api/api.models';
 import { NotesApi } from '../../core/api/notes.service';
-import { apiErrorCode } from '../../core/i18n/language.service';
+import { isRetryableError } from '../../core/i18n/language.service';
 import { NotesTarget, notesTargetKey } from './notes-logic';
 
 export type NotesPhase = 'idle' | 'generating' | 'error' | 'done';
@@ -44,7 +44,7 @@ export class NotesStore {
     // A failed request keeps its key (the server may still have saved the note),
     // unless the server refused it (limit / rule): then nothing was made.
     const s = st();
-    const keep = s.phase === 'error' && s.requestKey && apiErrorCode(s.error) === null;
+    const keep = s.phase === 'error' && s.requestKey && isRetryableError(s.error);
     this.set(target, lang, { ...IDLE, phase: 'generating', requestKey: keep ? s.requestKey : newKey(), startedAt: Date.now() });
     this.run(target, lang);
   }

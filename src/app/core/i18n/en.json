@@ -440,5 +440,7 @@
   "forgot.resend": "Send again",
   "forgot.resendIn": "Send again in {s}s",
   "forgot.other": "Use a different email or mobile",
-  "forgot.back": "Back to sign in"
+  "forgot.back": "Back to sign in",
+  "api.aiBusy": "The AI is busy right now. Please try again in a minute.",
+  "api.aiUnavailable": "AI generation isn't available right now. Please try again later."
 }

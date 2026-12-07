@@ -35,11 +35,41 @@ const API_CODES: Record<string, I18nKey> = {
   NOTES_HOURLY: 'api.notesHourly',
   INVALID_NODES: 'api.invalidNodes',
   SELECTION_MISMATCH: 'api.selectionMismatch',
+  AI_OVERLOADED: 'api.aiBusy',
+  AI_BUSY: 'api.aiBusy',
+  AI_TIMEOUT: 'api.aiBusy',
+  AI_NETWORK: 'api.aiBusy',
+  AI_GATEWAY_ERROR: 'api.aiBusy',
+  AI_INTERRUPTED: 'api.aiBusy',
+  AI_PROVIDER_ERROR: 'api.aiBusy',
+  AI_INCOMPLETE: 'api.aiBusy',
+  AI_TRUNCATED: 'api.aiBusy',
+  AI_INVALID_RESPONSE: 'api.aiBusy',
+  AI_EMPTY: 'api.aiBusy',
+  AI_NOT_CONFIGURED: 'api.aiUnavailable',
+  AI_AUTH_FAILED: 'api.aiUnavailable',
+  AI_MODEL_NOT_FOUND: 'api.aiUnavailable',
+  AI_QUOTA_EXHAUSTED: 'api.aiUnavailable',
+  AI_BAD_REQUEST: 'api.aiUnavailable',
+  AI_DECLINED: 'api.aiUnavailable',
 };
 
 /** The backend error code of a failed request, if any. */
 export function apiErrorCode(err: unknown): string | null {
   return err instanceof HttpErrorResponse ? ((err.error as ApiErrorBody | null)?.code ?? null) : null;
+}
+
+/**
+ * Whether trying the same request again can work: network failures, server
+ * errors the backend marks `retryable`, and errors without a code. Plan limits
+ * and rule errors (a code, not retryable) are not.
+ */
+export function isRetryableError(err: unknown): boolean {
+  if (!(err instanceof HttpErrorResponse)) return true;
+  if (err.status === 0) return true;
+  const body = err.error as (ApiErrorBody & { retryable?: boolean }) | null;
+  if (typeof body?.retryable === 'boolean') return body.retryable;
+  return !body?.code;
 }
 
 @Injectable({ providedIn: 'root' })
