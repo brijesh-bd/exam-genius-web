@@ -80,6 +80,7 @@ describe('retryable errors', () => {
     expect(isRetryableError(http(0, null))).toBe(true);
     expect(isRetryableError(http(500, { error: 'x' }))).toBe(true);
     expect(isRetryableError(new Error('x'))).toBe(true);
+    expect(isRetryableError(http(503, { code: 'REVISION_BUSY' }))).toBe(true);
     expect(isRetryableError(http(429, { code: 'NOTES_HOURLY' }))).toBe(false);
     expect(isRetryableError(http(502, { code: 'AI_DECLINED', retryable: false }))).toBe(false);
   });

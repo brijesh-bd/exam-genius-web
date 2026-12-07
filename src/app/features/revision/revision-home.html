@@ -1,0 +1,149 @@
+<div class="page wrap">
+  <header class="head">
+    <p class="eyebrow">{{ t('revision.eyebrow') }}</p>
+    <h1>{{ t('revision.title') }}</h1>
+    <p class="muted">{{ t('revision.subtitle') }}</p>
+    <a class="link-btn" routerLink="/revision/saved"><ui-icon name="book" [size]="16" />{{ t('revision.savedLink') }}</a>
+  </header>
+
+  @if (categories().length) {
+    <label class="exam-pick">
+      <span>{{ t('mock.examLabel') }}</span>
+      <select [value]="examId()" (change)="pickExam($any($event.target).value)">
+        @for (c of categories(); track c.id) {
+          <optgroup [label]="c.name">
+            @for (e of c.exams; track e.id) {
+              <option [value]="e.id" [selected]="e.id === examId()" lang="en">{{ e.name }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
+  }
+
+  @if (!examId()) {
+    <ui-state icon="layers" [title]="t('mock.noExam')" />
+  } @else {
+    <ui-search-box id="revision-search" [label]="t('revision.searchLabel')" [placeholder]="t('revision.searchPh')"
+                   [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
+                   [resultText]="resultText()" />
+
+    @if (searching()) {
+      @let r = results.state();
+      <section class="block" aria-labelledby="res-title">
+        <h2 id="res-title" class="visually-hidden">{{ t('revision.searchLabel') }}</h2>
+        @if (r.status === 'loading') {
+          <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+            @for (k of [1, 2, 3]; track k) {
+              <ui-skeleton height="64px" radius="var(--radius-md)" />
+            }
+          </div>
+        } @else if (r.status === 'error') {
+          <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(r.error)"
+                    [retryLabel]="t('common.retry')" (retry)="results.reload()" />
+        } @else if (!r.data.length) {
+          <ui-state icon="search" [title]="t('revision.noMatch')" />
+        } @else {
+          <ul class="list">
+            @for (x of r.data; track x.itemId) {
+              <li>
+                <a class="row" [routerLink]="readerLink(x.itemId)" [queryParams]="{ name: x.name }">
+                  <span class="text">
+                    <strong lang="en">{{ x.name }}</strong>
+                    <span class="meta" lang="en">{{ x.subjectName }}</span>
+                    @if (x.snippet) {
+                      <span class="snippet" [lang]="lang()">… {{ x.snippet }} …</span>
+                    }
+                  </span>
+                  <span class="badge" [class.ok]="x.available">{{ t(x.available ? 'revision.ready' : 'revision.notReady') }}</span>
+                  <ui-icon name="chevronRight" [size]="18" class="go" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      @let s = tree.state();
+      @if (s.status === 'loading') {
+        <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+          @for (k of [1, 2, 3, 4]; track k) {
+            <ui-skeleton height="72px" radius="var(--radius-lg)" />
+          }
+        </div>
+      } @else if (s.status === 'error') {
+        <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+                  [retryLabel]="t('common.retry')" (retry)="tree.reload()" />
+      } @else {
+        @let d = s.data;
+        @if (d.recent.length) {
+          <section class="block" aria-labelledby="recent-title">
+            <h2 id="recent-title">{{ t('revision.recent') }}</h2>
+            <ul class="recent">
+              @for (r of d.recent.slice(0, 6); track r.itemId + r.language) {
+                <li>
+                  <a class="pill" [routerLink]="readerLink(r.itemId)" [queryParams]="{ name: r.chapter }">
+                    @if (r.revised) {
+                      <ui-icon name="check" [size]="14" />
+                    }
+                    <span lang="en">{{ r.chapter }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (!d.subjects.length) {
+          <ui-state icon="layers" [title]="t('revision.emptyTree')" />
+        }
+        @for (sub of d.subjects; track sub.id) {
+          @let p = progress(sub);
+          <details class="subject">
+            <summary>
+              <span class="text">
+                <strong lang="en">{{ sub.name }}</strong>
+                <span class="meta">{{ t('revision.progress', { done: i18n.number(p.revised), total: i18n.number(p.total) }) }}</span>
+              </span>
+              <span class="bar" role="progressbar" [attr.aria-valuenow]="percent(sub)" aria-valuemin="0" aria-valuemax="100"
+                    [attr.aria-label]="t('revision.progressLabel', { name: sub.name })">
+                <span class="fill" [style.width.%]="percent(sub)"></span>
+              </span>
+              <ui-icon name="chevronDown" [size]="18" class="chev" />
+            </summary>
+            <ul class="chapters">
+              @for (c of sub.chapters; track c.id) {
+                <li>
+                  @if (c.units.length) {
+                    <p class="chapter-name" lang="en">{{ c.name }}</p>
+                    <ul class="units">
+                      @for (u of c.units; track u.id) {
+                        <li>
+                          <a class="row" [routerLink]="readerLink(u.id)" [queryParams]="{ name: c.name + ' › ' + u.name }">
+                            <span class="text"><span lang="en">{{ u.name }}</span></span>
+                            @if (u.bookmarked) {
+                              <ui-icon name="book" [size]="14" class="mark" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span>
+                            }
+                            <span class="badge" [class.ok]="u.available" [class.done]="u.revised">{{ status(u) }}</span>
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <a class="row" [routerLink]="readerLink(c.id)" [queryParams]="{ name: c.name }">
+                      <span class="text"><span lang="en">{{ c.name }}</span></span>
+                      @if (c.bookmarked) {
+                        <ui-icon name="book" [size]="14" class="mark" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span>
+                      }
+                      <span class="badge" [class.ok]="c.available" [class.done]="c.revised">{{ status(c) }}</span>
+                    </a>
+                  }
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      }
+    }
+  }
+</div>

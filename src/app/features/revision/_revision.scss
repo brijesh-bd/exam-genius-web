@@ -1,0 +1,36 @@
+// Shared pieces of the Quick Revision pages (tokens only).
+@mixin rows {
+  .list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+  .row {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-3) var(--space-4);
+    color: var(--color-text);
+    text-decoration: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition: border-color 150ms ease-out;
+    &:hover { border-color: var(--color-primary); }
+  }
+
+  .text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+  .meta { font-size: var(--fs-sm); color: var(--color-text-muted); }
+  .go { color: var(--color-text-muted); flex-shrink: 0; }
+
+  .badge {
+    flex-shrink: 0;
+    padding: 2px var(--space-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    &.ok { color: var(--color-primary); background: var(--color-primary-soft); border-color: transparent; }
+    &.done { color: var(--color-success); background: var(--color-success-soft); border-color: transparent; }
+  }
+}

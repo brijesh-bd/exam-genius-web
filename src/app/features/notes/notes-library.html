@@ -3,6 +3,7 @@
     <p class="eyebrow">{{ t('page.notes') }}</p>
     <h1>{{ t('notes.libraryTitle') }}</h1>
     <p class="muted">{{ t('notes.librarySub') }}</p>
+    <a class="link-btn rev" routerLink="/revision"><ui-icon name="layers" [size]="16" />{{ t('revision.title') }}</a>
   </header>
 
   @if (categories(); as cats) {

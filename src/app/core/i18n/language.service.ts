@@ -52,6 +52,7 @@ const API_CODES: Record<string, I18nKey> = {
   AI_QUOTA_EXHAUSTED: 'api.aiUnavailable',
   AI_BAD_REQUEST: 'api.aiUnavailable',
   AI_DECLINED: 'api.aiUnavailable',
+  REVISION_BUSY: 'api.revisionBusy',
 };
 
 /** The backend error code of a failed request, if any. */
@@ -61,15 +62,15 @@ export function apiErrorCode(err: unknown): string | null {
 
 /**
  * Whether trying the same request again can work: network failures, server
- * errors the backend marks `retryable`, and errors without a code. Plan limits
- * and rule errors (a code, not retryable) are not.
+ * errors the backend marks `retryable`, server errors (5xx) and errors without
+ * a code. Plan limits and rule errors (4xx with a code) are not.
  */
 export function isRetryableError(err: unknown): boolean {
   if (!(err instanceof HttpErrorResponse)) return true;
   if (err.status === 0) return true;
   const body = err.error as (ApiErrorBody & { retryable?: boolean }) | null;
   if (typeof body?.retryable === 'boolean') return body.retryable;
-  return !body?.code;
+  return err.status >= 500 || !body?.code;
 }
 
 @Injectable({ providedIn: 'root' })

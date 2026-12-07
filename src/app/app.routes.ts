@@ -69,6 +69,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/notes/topic-notes').then((m) => m.TopicNotesPage),
       },
       {
+        path: 'revision',
+        title: 'Quick Revision · ExamGenius AI',
+        loadComponent: () => import('./features/revision/revision-home').then((m) => m.RevisionHomePage),
+      },
+      {
+        path: 'revision/saved',
+        title: 'Quick Revision · ExamGenius AI',
+        loadComponent: () => import('./features/revision/revision-library').then((m) => m.RevisionLibraryPage),
+      },
+      {
+        path: 'revision/:examId/:itemId',
+        title: 'Quick Revision · ExamGenius AI',
+        loadComponent: () => import('./features/revision/revision-reader').then((m) => m.RevisionReaderPage),
+      },
+      {
         path: 'mock-tests',
         title: 'Mock Tests · ExamGenius AI',
         loadComponent: () => import('./features/mock-test/mock-dashboard').then((m) => m.MockDashboardPage),
