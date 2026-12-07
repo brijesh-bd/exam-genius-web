@@ -1,0 +1,86 @@
+@let s = set();
+<article class="card" [attr.aria-labelledby]="'set-' + s.id">
+  <div class="top">
+    <span class="kind" [class.mock]="mock()">
+      <ui-icon [name]="mock() ? 'clipboard' : 'pencil'" [size]="14" />
+      {{ mock() ? t('library.mock') : t('nav.practice') }}
+    </span>
+    <span class="date">{{ date(s.createdAt) }}</span>
+  </div>
+
+  <h3 [id]="'set-' + s.id" lang="en">{{ title() }}</h3>
+
+  @if (topics().length) {
+    <ul class="tags" lang="en">
+      @for (tp of topics(); track tp.id) {
+        <li>{{ tp.name }}</li>
+      }
+      @if (moreTopics()) {
+        <li>+{{ i18n.number(moreTopics()) }}</li>
+      }
+    </ul>
+  }
+
+  <p class="meta">
+    {{ t('library.questions', { n: i18n.number(s.questionCount) }) }}
+    · {{ t(diffKey(s.difficulty)) }}
+    · {{ t(s.language === 'hi' ? 'practice.langHi' : 'practice.langEn') }}
+  </p>
+  <p class="score" [class.none]="!scoreLine()">{{ scoreLine() ?? t('library.notAttempted') }}</p>
+
+  @if (confirming()) {
+    <div class="confirm" role="alertdialog" [attr.aria-labelledby]="'del-' + s.id">
+      <p [id]="'del-' + s.id">{{ t('library.deleteConfirm') }}</p>
+      <div class="actions">
+        <ui-button variant="secondary" size="sm" (click)="confirming.set(false)">{{ t('report.cancel') }}</ui-button>
+        <ui-button variant="danger" size="sm" (click)="confirming.set(false); remove.emit()">{{ t('library.delete') }}</ui-button>
+      </div>
+    </div>
+  } @else {
+    <div class="actions">
+      <ui-button size="sm" [loading]="starting()" (click)="again.emit()">
+        <ui-icon name="refresh" [size]="16" /> {{ t('library.again') }}
+      </ui-button>
+      <ui-button variant="secondary" size="sm" (click)="review.emit()">
+        <ui-icon name="check" [size]="16" /> {{ t('library.review') }}
+      </ui-button>
+      <ui-button variant="secondary" size="sm" (click)="toggleHistory()">
+        <ui-icon name="history" [size]="16" /> {{ t('library.history') }}
+      </ui-button>
+      <ui-button variant="ghost" size="sm" class="del" (click)="confirming.set(true)">
+        <ui-icon name="trash" [size]="16" /> {{ t('library.delete') }}
+      </ui-button>
+    </div>
+  }
+
+  @if (historyOpen()) {
+    <section class="history" [attr.aria-label]="t('library.historyTitle')">
+      <h4>{{ t('library.historyTitle') }}</h4>
+      @let h = history();
+      @if (!h || h.status === 'loading') {
+        <ui-skeleton height="48px" radius="var(--radius-md)" />
+      } @else if (h.status === 'error') {
+        <p class="err" role="alert">{{ i18n.apiError(h.error) }}</p>
+        <ui-button variant="secondary" size="sm" (click)="loadHistory()">{{ t('common.retry') }}</ui-button>
+      } @else if (!h.data.length) {
+        <p class="muted">{{ t('library.historyEmpty') }}</p>
+      } @else {
+        <ol>
+          @for (a of h.data; track a.id; let i = $index) {
+            <li>
+              <button type="button" class="attempt" (click)="openAttempt.emit(a.resultId)">
+                <span class="no">{{ i18n.number(a.attemptNo ?? h.data.length - i) }}</span>
+                <span class="text">
+                  <strong>{{ t('library.attemptN', { n: i18n.number(a.attemptNo ?? h.data.length - i) }) }}</strong>
+                  <span>{{ attemptLine(a) }}</span>
+                  <span class="when">{{ dateTime(a.completedAt) }}</span>
+                </span>
+                <ui-icon name="chevronRight" [size]="18" />
+              </button>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</article>

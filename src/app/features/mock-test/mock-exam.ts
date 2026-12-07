@@ -43,6 +43,7 @@ import {
   toProgress,
 } from './mock-logic';
 import { PaletteGroup, QuestionPalette } from './question-palette';
+import { ReportQuestion } from './report-question';
 
 /** Server autosave after the last change, and the retry delay when offline. */
 export const SAVE_DEBOUNCE_MS = 1500;
@@ -57,7 +58,7 @@ type Phase = 'answering' | 'submitting' | 'closed';
  */
 @Component({
   selector: 'app-mock-exam',
-  imports: [RouterLink, Button, Icon, OptionButton, QuestionVisualView, Skeleton, StateMessage, QuestionPalette],
+  imports: [RouterLink, Button, Icon, OptionButton, QuestionVisualView, Skeleton, StateMessage, QuestionPalette, ReportQuestion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   templateUrl: './mock-exam.html',

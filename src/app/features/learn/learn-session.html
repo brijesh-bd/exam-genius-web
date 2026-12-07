@@ -1,0 +1,140 @@
+<div class="page wrap">
+  @let st = load.state();
+  @if (st.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton width="50%" height="24px" />
+      <ui-skeleton height="96px" radius="var(--radius-lg)" />
+      <ui-skeleton height="220px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (st.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('learn.notFound')" [text]="i18n.apiError(st.error)"
+              [retryLabel]="t('common.retry')" (retry)="load.reload()">
+      <a class="link-btn" routerLink="/practice/learn">{{ t('learn.start') }}</a>
+    </ui-state>
+  } @else if (finished()) {
+    <section class="card summary" aria-labelledby="sum-title">
+      <h1 id="sum-title" tabindex="-1">{{ t('learn.summaryTitle') }}</h1>
+      <app-learn-stats [tally]="tally()" />
+      <div class="row-actions">
+        <a class="btn-link primary" routerLink="/practice/learn">{{ t('learn.practiceMore') }}</a>
+        <a class="btn-link" routerLink="/practice">{{ t('nav.practice') }}</a>
+      </div>
+    </section>
+  } @else {
+    <header class="top">
+      <a class="back" routerLink="/practice/learn" [attr.aria-label]="t('common.back')">
+        <ui-icon name="arrowLeft" [size]="20" />
+      </a>
+      <div class="top-text">
+        <p class="count">{{ t('practice.qOf', { i: i18n.number(index() + 1), n: i18n.number(questions().length) }) }}</p>
+        <p class="meta">{{ t('learn.answeredOf', { a: i18n.number(tally().attempted), n: i18n.number(questions().length) }) }}</p>
+      </div>
+      @if (question()) {
+        <button type="button" class="icon-btn" [class.on]="marked()" [attr.aria-pressed]="marked()"
+                [attr.aria-label]="t(marked() ? 'learn.removeBookmark' : 'learn.bookmark')" (click)="toggleBookmark()">
+          <ui-icon name="bookmark" [size]="20" />
+        </button>
+        <button type="button" class="icon-btn" [attr.aria-expanded]="reporting()" aria-controls="report-panel"
+                [attr.aria-label]="t('report.title')" (click)="reporting.set(!reporting())">
+          <ui-icon name="flag" [size]="20" />
+        </button>
+      }
+    </header>
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100"
+         [attr.aria-label]="t('learn.answeredOf', { a: tally().attempted, n: questions().length })">
+      <span [style.width.%]="progress()"></span>
+    </div>
+
+    @if (shortBy() > 0) {
+      <p class="note-box" role="status">{{ t('learn.shortBy', { n: i18n.number(questions().length) }) }}</p>
+    }
+
+    @if (reporting()) {
+      <section id="report-panel" class="card report" aria-labelledby="report-title">
+        <h2 id="report-title">{{ t('report.title') }}</h2>
+        <ul>
+          @for (r of reasons; track r) {
+            <li><button type="button" class="reason" (click)="report(r)">{{ t(reasonKey(r)) }}</button></li>
+          }
+        </ul>
+        <ui-button variant="ghost" size="sm" (click)="reporting.set(false)">{{ t('report.cancel') }}</ui-button>
+      </section>
+    }
+
+    @if (question(); as q) {
+      <article class="card question" [attr.aria-labelledby]="'q-' + q.id">
+        @if (q.topicName) {
+          <p class="topic" lang="en">{{ q.topicName }}</p>
+        }
+        <p class="q-text" tabindex="-1" [id]="'q-' + q.id" [lang]="i18n.practiceLanguage()">{{ index() + 1 }}. {{ q.question }}</p>
+        @if (q.visual) {
+          <app-question-visual [visual]="q.visual" [label]="t('practice.visual')" />
+        }
+        <div class="options" role="radiogroup" [attr.aria-labelledby]="'q-' + q.id" (keydown)="onOptionsKey($event)">
+          @for (opt of q.options; track $index; let o = $index) {
+            <option-button [letter]="letters[o]" [radio]="!fb()" [state]="optionState(o)" [stateLabel]="optionLabel(o)"
+                           [focusable]="pending() === null ? o === 0 : pending() === o" [readonly]="!!fb() || busy()"
+                           (click)="pick(o)" [lang]="i18n.practiceLanguage()">{{ opt }}</option-button>
+          }
+        </div>
+
+        @if (fb(); as f) {
+          <section class="feedback" tabindex="-1" aria-live="polite" [class.ok]="f.correct" [class.bad]="!f.correct">
+            <p class="verdict">
+              <ui-icon [name]="f.correct ? 'check' : 'x'" [size]="20" />
+              {{ t(f.correct ? 'learn.correct' : 'learn.incorrect') }}
+            </p>
+            @if (!f.correct && q.options[f.correctIndex] !== undefined) {
+              <p>{{ t('learn.correctAnswer', { option: letters[f.correctIndex] + '. ' + q.options[f.correctIndex] }) }}</p>
+            }
+            <div [lang]="i18n.practiceLanguage()" class="blocks">
+              @if (f.explanation) {
+                <div><h3>{{ t('learn.explanation') }}</h3><p>{{ f.explanation }}</p></div>
+              }
+              @if (f.steps?.length) {
+                <div><h3>{{ t('learn.steps') }}</h3>
+                  <ol>@for (s of f.steps; track $index) { <li>{{ s }}</li> }</ol>
+                </div>
+              }
+              @if (f.formula) {
+                <div><h3>{{ t('learn.formula') }}</h3><p class="formula">{{ f.formula }}</p></div>
+              }
+              @if (f.concept) {
+                <div><h3>{{ t('learn.concept') }}</h3><p>{{ f.concept }}</p></div>
+              }
+              @if (f.tip) {
+                <div><h3>{{ t('learn.tip') }}</h3><p>{{ f.tip }}</p></div>
+              }
+              @if (why().length) {
+                <div><h3>{{ t('learn.whyWrong') }}</h3>
+                  <ul>@for (w of why(); track w.index) { <li><strong>{{ letters[w.index] }}.</strong> {{ w.text }}</li> }</ul>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </article>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert"><ui-icon name="alert" [size]="18" /> {{ error() }}</p>
+    }
+
+    <div class="bar">
+      <ui-button variant="secondary" [disabled]="index() === 0" (click)="go(index() - 1)">
+        <ui-icon name="arrowLeft" [size]="18" /><span class="lbl">{{ t('practice.prev') }}</span>
+      </ui-button>
+      @if (!fb()) {
+        <ui-button class="main" [loading]="busy()" [disabled]="pending() === null" (click)="check()">{{ t('learn.check') }}</ui-button>
+      } @else if (isLast()) {
+        <ui-button class="main" (click)="finish()">{{ t('learn.finish') }}</ui-button>
+      } @else {
+        <ui-button class="main" (click)="go(index() + 1)">{{ t('learn.next') }} <ui-icon name="chevronRight" [size]="18" /></ui-button>
+      }
+    </div>
+  }
+
+  <div class="toast" role="status" aria-live="polite">
+    @if (toast()) { <span>{{ toast() }}</span> }
+  </div>
+</div>

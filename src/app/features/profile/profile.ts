@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { LanguageToggle } from '../../shared/ui/language-toggle';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { MyPlanCard } from '../plans/my-plan-card';
 
 /** Shows only the last 4 digits: "9876543210" → "••••••3210". */
 export function maskMobile(mobile: string | null | undefined): string {
@@ -18,7 +19,7 @@ export function maskMobile(mobile: string | null | undefined): string {
 
 @Component({
   selector: 'app-profile',
-  imports: [Button, Icon, LanguageToggle, Skeleton],
+  imports: [Button, Icon, LanguageToggle, Skeleton, MyPlanCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
   styleUrl: './profile.scss',

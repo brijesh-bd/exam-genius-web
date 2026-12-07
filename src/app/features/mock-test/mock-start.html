@@ -80,6 +80,9 @@
             @if (offer() > 0) {
               <ui-button size="sm" variant="secondary" (click)="start(true)">{{ t('mock.startWith', { n: i18n.number(offer()) }) }}</ui-button>
             }
+            @if (planLimit()) {
+              <a class="pro-link" routerLink="/plans">{{ t('plans.see') }}</a>
+            }
           </div>
         </div>
       }

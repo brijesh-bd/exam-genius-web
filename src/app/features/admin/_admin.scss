@@ -1,0 +1,79 @@
+// Shared pieces of the admin pages (tokens only).
+@use '../../../styles/breakpoints' as bp;
+
+@mixin page {
+  :host { display: flex; flex-direction: column; gap: var(--space-4); }
+
+  .intro {
+    h2 { margin: 0 0 var(--space-1); font-size: var(--fs-2xl); }
+    p { margin: 0; }
+  }
+  .muted { color: var(--color-text-muted); }
+  .note {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin-top: var(--space-2) !important;
+    font-size: var(--fs-sm);
+    color: var(--color-text-muted);
+  }
+  .stack { display: flex; flex-direction: column; gap: var(--space-2); }
+  .count { margin: 0; font-weight: 600; }
+  .error { margin: 0; font-size: var(--fs-sm); color: var(--color-danger-ink); }
+  .more { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; }
+
+  .tools {
+    display: grid;
+    gap: var(--space-2);
+    @include bp.sm { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  .search {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    color: var(--color-text-muted);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    &:focus-within { border-color: var(--color-primary); }
+    input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font: inherit;
+      color: var(--color-text);
+      background: transparent;
+      border: 0;
+      outline: none;
+    }
+  }
+
+  .filter select, select.filter {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+
+  .badge {
+    flex-shrink: 0;
+    padding: 2px var(--space-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    &.role { color: var(--color-primary); background: var(--color-primary-soft); border-color: transparent; }
+    &.super { color: var(--color-warning-ink); background: var(--color-warning-soft); }
+    &.ok { color: var(--color-success-ink); background: var(--color-success-soft); border-color: transparent; }
+    &.bad { color: var(--color-danger-ink); background: var(--color-danger-soft); border-color: transparent; }
+  }
+}

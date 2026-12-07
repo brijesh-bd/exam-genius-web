@@ -15,5 +15,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/practice', label: 'nav.practice', icon: 'pencil', exact: false },
   { path: '/mock-tests', label: 'nav.mock', short: 'nav.mockShort', icon: 'clipboard', exact: false },
   { path: '/notes', label: 'nav.notes', icon: 'fileText', exact: false },
+  { path: '/library', label: 'nav.library', short: 'nav.libraryShort', icon: 'library', exact: false },
   { path: '/profile', label: 'nav.profile', icon: 'user', exact: false },
 ];

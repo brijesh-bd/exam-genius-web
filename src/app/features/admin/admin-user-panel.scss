@@ -1,0 +1,89 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host { display: block; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  @include bp.sm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @include bp.lg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  dt { font-size: var(--fs-xs); color: var(--color-text-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .bad { font-weight: 600; color: var(--color-danger-ink); }
+}
+
+.perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  legend { padding: 0 var(--space-1); font-size: var(--fs-sm); font-weight: 600; }
+  label { display: inline-flex; gap: var(--space-2); align-items: center; min-height: 44px; cursor: pointer; }
+  input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  p { margin: 0; font-weight: 600; }
+  .actions { justify-content: flex-end; }
+}
+
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  input {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.msg {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--color-danger-ink);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-sm);
+  &.ok { color: var(--color-success-ink); background: var(--color-success-soft); }
+}
+
+.history {
+  h3 { margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
+  ol { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  li { padding: var(--space-2) 0; font-size: var(--fs-sm); border-top: 1px solid var(--color-border); }
+}
+
+.muted { margin: 0; color: var(--color-text-muted); }
+.block { display: block; }

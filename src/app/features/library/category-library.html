@@ -1,0 +1,135 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  <header class="head">
+    <p class="eyebrow">{{ t('library.title') }}</p>
+    <h1>{{ t('library.catTitle', { cat: catLabel() }) }}</h1>
+  </header>
+
+  <div class="tools">
+    <label class="search">
+      <span class="visually-hidden">{{ t('library.search') }}</span>
+      <ui-icon name="search" [size]="18" />
+      <input type="search" [placeholder]="t('library.search')" [value]="searchText()"
+             (input)="onSearch($any($event.target).value)" />
+    </label>
+
+    @let f = filter();
+    @let fd = facetData();
+    <fieldset class="filters">
+      <legend class="visually-hidden">{{ t('library.filters') }}</legend>
+      <label>
+        <span>{{ t('library.fExam') }}</span>
+        <select (change)="setExam($any($event.target).value)">
+          <option value="" [selected]="!f.examId">{{ t('library.any') }}</option>
+          @for (e of fd?.exams ?? []; track e.id) {
+            <option [value]="e.id" [selected]="e.id === f.examId" lang="en">{{ e.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fSubject') }}</span>
+        <select (change)="setSubject($any($event.target).value)">
+          <option value="" [selected]="!f.subjectId">{{ t('library.any') }}</option>
+          @for (s of options().subjects; track s.id) {
+            <option [value]="s.id" [selected]="s.id === f.subjectId" lang="en">{{ s.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fTopic') }}</span>
+        <select (change)="setField('topicId', $any($event.target).value)">
+          <option value="" [selected]="!f.topicId">{{ t('library.any') }}</option>
+          @for (tp of options().topics; track tp.id) {
+            <option [value]="tp.id" [selected]="tp.id === f.topicId" lang="en">{{ tp.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fDifficulty') }}</span>
+        <select (change)="setField('difficulty', $any($event.target).value)">
+          <option value="" [selected]="!f.difficulty">{{ t('library.any') }}</option>
+          @for (d of difficulties; track d) {
+            <option [value]="d" [selected]="d === f.difficulty">{{ t(diffKey(d)) }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fLanguage') }}</span>
+        <select (change)="setField('language', $any($event.target).value)">
+          <option value="" [selected]="!f.language">{{ t('library.any') }}</option>
+          <option value="en" [selected]="f.language === 'en'">{{ t('practice.langEn') }}</option>
+          <option value="hi" [selected]="f.language === 'hi'">{{ t('practice.langHi') }}</option>
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fDate') }}</span>
+        <select (change)="setDays($any($event.target).value)">
+          <option value="" [selected]="!f.days">{{ t('library.any') }}</option>
+          <option value="7" [selected]="f.days === 7">{{ t('library.last7') }}</option>
+          <option value="30" [selected]="f.days === 30">{{ t('library.last30') }}</option>
+        </select>
+      </label>
+      <label>
+        <span>{{ t('library.fSort') }}</span>
+        <select (change)="setSort($any($event.target).value)">
+          <option value="latest" [selected]="f.sort === 'latest'">{{ t('library.latest') }}</option>
+          <option value="oldest" [selected]="f.sort === 'oldest'">{{ t('library.oldest') }}</option>
+        </select>
+      </label>
+    </fieldset>
+  </div>
+
+  @let s = first.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      @for (k of [1, 2]; track k) {
+        <ui-skeleton height="200px" radius="var(--radius-lg)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="first.reload()" />
+  } @else if (!items().length) {
+    @if (active()) {
+      <ui-state icon="search" [title]="t('library.noMatch')">
+        <ui-button variant="secondary" (click)="clearAll()">{{ t('library.clearFilters') }}</ui-button>
+      </ui-state>
+    } @else {
+      <ui-state icon="library" [title]="t('library.catEmptyTitle', { cat: catLabel() })" [text]="t('library.catEmptyText')">
+        <a class="link-btn" routerLink="/practice">{{ t('nav.practice') }}</a>
+      </ui-state>
+    }
+  } @else {
+    <div class="count-row">
+      <p role="status">{{ t('library.total', { n: i18n.number(total()) }) }}</p>
+      @if (active()) {
+        <ui-button variant="ghost" size="sm" (click)="clearAll()">{{ t('library.clearFilters') }}</ui-button>
+      }
+    </div>
+    <ul class="sets">
+      @for (x of items(); track x.id) {
+        <li>
+          <app-library-set-card [set]="x" [title]="titleOf(x)" [starting]="startingId() === x.id"
+                                (review)="review(x)" (again)="again(x)" (remove)="remove(x)"
+                                (openAttempt)="openResult(x, $event)" />
+        </li>
+      }
+    </ul>
+    @if (hasMore() || moreError()) {
+      <div class="more">
+        @if (moreError()) {
+          <p class="error" role="alert">{{ moreError() }}</p>
+        }
+        <ui-button variant="secondary" [loading]="loadingMore()" (click)="loadMore()">
+          <ui-icon [name]="moreError() ? 'refresh' : 'chevronDown'" [size]="18" />
+          {{ t(moreError() ? 'common.retry' : 'library.loadMore') }}
+        </ui-button>
+      </div>
+    }
+  }
+
+  <div class="toast" role="status" aria-live="polite">
+    @if (toast()) { <span>{{ toast() }}</span> }
+  </div>
+</div>

@@ -1,0 +1,86 @@
+<header class="intro">
+  <h2>{{ t('admin.usersTitle') }}</h2>
+  <p class="muted">{{ t('admin.usersSub') }}</p>
+  @if (!superAdmin()) {
+    <p class="note"><ui-icon name="lock" [size]="16" />{{ t('admin.readOnlyUsers') }}</p>
+  }
+</header>
+
+<div class="tools">
+  <label class="search">
+    <span class="visually-hidden">{{ t('admin.userSearchHint') }}</span>
+    <ui-icon name="search" [size]="18" />
+    <input type="search" [placeholder]="t('admin.userSearchHint')" [value]="searchText()"
+           (input)="onSearch($any($event.target).value)" />
+  </label>
+  <label class="filter">
+    <span class="visually-hidden">{{ t('admin.filterAllRoles') }}</span>
+    <select (change)="setParam('role', $any($event.target).value)">
+      <option value="" [selected]="!role()">{{ t('admin.filterAllRoles') }}</option>
+      @for (r of roles; track r) {
+        <option [value]="r" [selected]="role() === r">{{ t(roleKey(r)) }}</option>
+      }
+    </select>
+  </label>
+  <label class="filter">
+    <span class="visually-hidden">{{ t('admin.filterAllStatus') }}</span>
+    <select (change)="setParam('status', $any($event.target).value)">
+      <option value="" [selected]="!status()">{{ t('admin.filterAllStatus') }}</option>
+      <option value="active" [selected]="status() === 'active'">{{ t('admin.statusActive') }}</option>
+      <option value="suspended" [selected]="status() === 'suspended'">{{ t('admin.statusSuspended') }}</option>
+    </select>
+  </label>
+</div>
+
+@let s = first.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3, 4]; track k) {
+      <ui-skeleton height="64px" radius="var(--radius-md)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="first.reload()" />
+} @else if (!items().length) {
+  <ui-state icon="user" [title]="t('admin.noUsers')" />
+} @else {
+  <p class="count" role="status">{{ t('admin.usersCount', { count: i18n.number(total()) }) }}</p>
+  <ul class="users">
+    @for (u of items(); track u.id) {
+      @let open = openId() === u.id;
+      <li [class.open]="open">
+        <button type="button" class="row" [attr.aria-expanded]="open" [attr.aria-controls]="'user-' + u.id" (click)="toggle(u.id)">
+          <span class="avatar" aria-hidden="true">{{ (u.name || '?').charAt(0).toUpperCase() }}</span>
+          <span class="text">
+            <strong>{{ u.name || '—' }}@if (u.id === myId()) { <span class="you">({{ t('admin.you') }})</span> }</strong>
+            <span class="meta">{{ u.mobile }}@if (u.email) { · {{ u.email }} }</span>
+          </span>
+          <span class="badges">
+            @if (u.role && u.role !== 'user') {
+              <span class="badge role" [class.super]="u.role === 'super_admin'">{{ t(roleKey(u.role)) }}</span>
+            }
+            @if (u.status === 'suspended') {
+              <span class="badge bad">{{ t('admin.statusSuspended') }}</span>
+            }
+          </span>
+          <ui-icon [name]="open ? 'chevronDown' : 'chevronRight'" [size]="18" class="go" />
+        </button>
+        @if (open) {
+          <app-admin-user-panel [id]="'user-' + u.id" [user]="u" [canEdit]="superAdmin() && u.id !== myId()"
+                                [showHistory]="superAdmin()" (changed)="updated($event)" />
+        }
+      </li>
+    }
+  </ul>
+  @if (hasMore() || moreError()) {
+    <div class="more">
+      @if (moreError()) {
+        <p class="error" role="alert">{{ moreError() }}</p>
+      }
+      <ui-button variant="secondary" [loading]="loadingMore()" (click)="loadMore()">
+        {{ t(moreError() ? 'common.retry' : 'admin.loadMore') }}
+      </ui-button>
+    </div>
+  }
+}

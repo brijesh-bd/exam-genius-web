@@ -1,0 +1,99 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  <header class="head">
+    <p class="eyebrow">{{ t('library.eyebrow') }}</p>
+    <h1>{{ t('library.title') }}</h1>
+    <p class="muted">{{ t('library.sub') }}</p>
+  </header>
+
+  @let s = summary.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton height="84px" radius="var(--radius-lg)" />
+      <ui-skeleton height="120px" radius="var(--radius-lg)" />
+      <ui-skeleton height="64px" radius="var(--radius-md)" />
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="summary.reload()" />
+  } @else {
+    <dl class="stats">
+      @for (x of stats(); track x.key) {
+        <div class="stat">
+          <dt>{{ t(x.key) }}</dt>
+          <dd><ui-icon [name]="x.icon" [size]="20" /> {{ compact(x.value) }}</dd>
+        </div>
+      }
+    </dl>
+
+    <section class="block" aria-labelledby="sets-title">
+      <h2 id="sets-title">{{ t('library.practiceSets') }}</h2>
+      <ul class="cats">
+        @for (c of categories(); track c.id) {
+          <li>
+            <a class="cat" [routerLink]="['/library', c.id]">
+              <span class="cat-icon"><ui-icon [name]="icon(c.id)" [size]="22" /></span>
+              <span class="text">
+                <strong>{{ t('library.catTitle', { cat: c.name }) }}</strong>
+                <span class="meta">
+                  {{ c.sets ? t('library.setsQuestions', { s: i18n.number(c.sets), q: i18n.number(c.questions) }) : t('library.noSets') }}
+                </span>
+              </span>
+              <ui-icon name="chevronRight" [size]="18" class="go" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="more-title">
+      <h2 id="more-title">{{ t('library.more') }}</h2>
+      <ul class="cats">
+        <li>
+          <a class="cat" routerLink="/notes">
+            <span class="cat-icon"><ui-icon name="fileText" [size]="22" /></span>
+            <span class="text"><strong>{{ t('library.notesLink') }}</strong></span>
+            <ui-icon name="chevronRight" [size]="18" class="go" />
+          </a>
+        </li>
+        <li>
+          <a class="cat" routerLink="/revision/saved">
+            <span class="cat-icon"><ui-icon name="book" [size]="22" /></span>
+            <span class="text"><strong>{{ t('library.revisionLink') }}</strong></span>
+            <ui-icon name="chevronRight" [size]="18" class="go" />
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    @if (!s.data.totalSets) {
+      <ui-state icon="library" [title]="t('library.emptyTitle')" [text]="t('library.emptyText')">
+        <a class="link-btn" routerLink="/practice">{{ t('nav.practice') }}</a>
+      </ui-state>
+    } @else if (s.data.recent.length) {
+      <section class="block" aria-labelledby="recent-title">
+        <h2 id="recent-title">{{ t('library.recent') }}</h2>
+        <ul class="list">
+          @for (r of s.data.recent; track r.id) {
+            <li>
+              <a class="row" [routerLink]="['/library', r.category]">
+                <ui-icon [name]="icon(r.category)" [size]="20" class="lead" />
+                <span class="text">
+                  <strong lang="en">{{ setLine(r) }}</strong>
+                  <span class="meta">
+                    {{ t('library.questions', { n: i18n.number(r.questionCount) }) }} · {{ t(diffKey(r.difficulty)) }} · {{ date(r.createdAt) }}
+                  </span>
+                </span>
+                @if (!(r.stats?.attempts ?? 0)) {
+                  <span class="badge">{{ t('library.notAttempted') }}</span>
+                }
+                <ui-icon name="chevronRight" [size]="18" class="go" />
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

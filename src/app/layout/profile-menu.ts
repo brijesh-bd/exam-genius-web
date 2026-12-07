@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { LanguageService } from '../core/i18n/language.service';
 import { Icon } from '../shared/ui/icon';
+import { accessOf } from '../features/admin/admin-guard';
+import { isAdmin } from '../features/admin/admin-logic';
 
 /** Avatar button with a small menu: Profile, Change exam, Sign out. */
 @Component({
@@ -24,6 +26,9 @@ import { Icon } from '../shared/ui/icon';
           <strong>{{ auth.user()?.name }}</strong>
         </div>
         <a role="menuitem" routerLink="/profile" (click)="close()"><ui-icon name="user" [size]="18" />{{ t('menu.profile') }}</a>
+        @if (admin()) {
+          <a role="menuitem" routerLink="/admin" (click)="close()"><ui-icon name="lock" [size]="18" />{{ t('admin.menu') }}</a>
+        }
         <button role="menuitem" type="button" class="danger" (click)="signOut()">
           <ui-icon name="logOut" [size]="18" />{{ t('menu.signOut') }}
         </button>
@@ -60,6 +65,7 @@ export class ProfileMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly open = signal(false);
+  protected readonly admin = computed(() => isAdmin(accessOf(this.auth)));
 
   protected readonly initials = computed(() => {
     const parts = (this.auth.user()?.name ?? '').trim().split(/\s+/).filter(Boolean);

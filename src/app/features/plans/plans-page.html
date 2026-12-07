@@ -1,0 +1,104 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  <header class="hero">
+    <span class="hero-icon"><ui-icon name="crown" [size]="40" /></span>
+    <div>
+      <h1>{{ t('plans.name') }}</h1>
+      <p>{{ t('plans.tagline') }}</p>
+    </div>
+  </header>
+
+  @let s = state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton height="240px" radius="var(--radius-lg)" />
+      @for (k of [1, 2, 3]; track k) {
+        <ui-skeleton height="72px" radius="var(--radius-lg)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="retry()" />
+  } @else {
+    @let d = s.data;
+    @if (pro()) {
+      <p class="current" role="status"><ui-icon name="check" [size]="20" /> {{ proLine(d) }}</p>
+    }
+
+    <div class="layout">
+      <section class="card compare" aria-labelledby="cmp-title">
+        <h2 id="cmp-title">{{ t('plans.compare') }}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">{{ t('plans.feature') }}</span></th>
+              <th scope="col" class="col">{{ t('plans.free') }}</th>
+              <th scope="col" class="col pro-col">{{ t('plans.pro') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.key) {
+              <tr>
+                <th scope="row">{{ t(rowKey(r.key)) }}</th>
+                @for (c of [r.free, r.pro]; track $index) {
+                  <td class="col" [class.pro-col]="$index === 1">
+                    @if (c.kind === 'yes') {
+                      <ui-icon name="check" [size]="20" class="yes" [label]="cellText(c)" />
+                    } @else if (c.kind === 'no') {
+                      <ui-icon name="minus" [size]="20" class="no" [label]="cellText(c)" />
+                    } @else {
+                      {{ cellText(c) }}
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="buy" aria-labelledby="offers-title">
+        <h2 id="offers-title">{{ t('plans.options') }}</h2>
+        <div class="offers" role="radiogroup" aria-labelledby="offers-title">
+          @for (o of offers(); track o.id) {
+            @let on = o.id === selected()?.id;
+            <label class="offer" [class.on]="on">
+              <input type="radio" name="offer" [value]="o.id" [checked]="on" (change)="chosen.set(o.id)" />
+              <span class="o-text">
+                <span class="o-name">
+                  <strong>{{ months(o) }}</strong>
+                  @if (o.popular) {
+                    <span class="tag pop">{{ t('plans.popular') }}</span>
+                  }
+                  @if (save(o); as pct) {
+                    <span class="tag save">{{ t('plans.save', { n: i18n.number(pct) }) }}</span>
+                  }
+                </span>
+                <span class="o-sub">{{ perMonth(o) }}</span>
+              </span>
+              <strong class="price">{{ price(o) }}</strong>
+            </label>
+          }
+        </div>
+
+        @if (d.trialAvailable) {
+          <ui-button size="lg" [fullWidth]="true" [loading]="startingTrial()" (click)="startTrial()">
+            <ui-icon name="gift" [size]="18" /> {{ t('plans.startTrial', { days: i18n.number(d.trialDays ?? 7) }) }}
+          </ui-button>
+        }
+        @if (selected(); as o) {
+          <ui-button variant="secondary" size="lg" [fullWidth]="true" (click)="choose()">
+            {{ t('plans.choose', { plan: months(o) }) }}
+          </ui-button>
+        }
+        @if (message(); as m) {
+          <p class="msg" [class.ok]="m.ok" role="status">
+            <ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="18" /> {{ m.text }}
+          </p>
+        }
+        <p class="gst">{{ t('plans.gst') }}</p>
+      </section>
+    </div>
+  }
+</div>

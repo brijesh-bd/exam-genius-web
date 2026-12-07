@@ -82,6 +82,10 @@
             @if (selected() !== null) {
               <button type="button" class="tool" [disabled]="busy()" (click)="clear()">{{ t('practice.clear') }}</button>
             }
+            <!-- Re-created per question, so an open reason list never carries over. -->
+            @for (id of [q.id]; track id) {
+              <app-report-question [sessionId]="sessionId()" [questionId]="id" [disabled]="busy()" />
+            }
           </div>
         </article>
       }

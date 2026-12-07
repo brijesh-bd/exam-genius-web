@@ -1,0 +1,110 @@
+@let u = user();
+<div class="panel">
+  <dl class="details">
+    <div><dt>{{ t('admin.mobileLabel') }}</dt><dd>{{ u.mobile || '—' }}</dd></div>
+    <div><dt>{{ t('admin.emailLabel') }}</dt><dd>{{ u.email || '—' }}</dd></div>
+    <div><dt>{{ t('admin.targetExam') }}</dt><dd lang="en">{{ examName() }}</dd></div>
+    <div><dt>{{ t('admin.joined') }}</dt><dd>{{ dateTime(u.createdAt) }}</dd></div>
+    <div><dt>{{ t('admin.lastLogin') }}</dt><dd>{{ dateTime(u.lastLoginAt) }}</dd></div>
+    <div>
+      <dt>{{ t('admin.userAccount') }}</dt>
+      <dd>
+        {{ t(roleKey(role())) }} ·
+        <span [class.bad]="suspended()">{{ t(suspended() ? 'admin.statusSuspended' : 'admin.statusActive') }}</span>
+      </dd>
+    </div>
+  </dl>
+
+  @if (role() === 'admin') {
+    <fieldset class="perms" [disabled]="!canEdit() || busy()">
+      <legend>{{ t('admin.permissionsTitle') }}</legend>
+      @for (p of allPerms; track p) {
+        <label>
+          <input type="checkbox" [checked]="perms().has(p)" (change)="togglePerm(p, $any($event.target).checked)" />
+          {{ t(permKey(p)) }}
+        </label>
+      }
+      @if (canEdit() && permsChanged()) {
+        <ui-button size="sm" [loading]="busy()" (click)="savePerms()">{{ t('admin.permsSave') }}</ui-button>
+      }
+    </fieldset>
+  }
+
+  @if (canEdit()) {
+    @if (pending(); as p) {
+      <section class="confirm" role="alertdialog" [attr.aria-labelledby]="'cf-' + u.id">
+        <p [id]="'cf-' + u.id">{{ confirmText() }}</p>
+        @if (p.kind === 'role' && p.role === 'admin') {
+          <fieldset class="perms" [disabled]="busy()">
+            <legend>{{ t('admin.permissionsTitle') }}</legend>
+            @for (x of allPerms; track x) {
+              <label>
+                <input type="checkbox" [checked]="perms().has(x)" (change)="togglePerm(x, $any($event.target).checked)" />
+                {{ t(permKey(x)) }}
+              </label>
+            }
+          </fieldset>
+        }
+        @if (p.kind === 'status' && p.suspend) {
+          <label class="reason">
+            <span>{{ t('admin.reasonLabel') }}</span>
+            <input type="text" maxlength="200" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+          </label>
+        }
+        <div class="actions">
+          <ui-button variant="secondary" size="sm" [disabled]="busy()" (click)="pending.set(null)">{{ t('admin.cancel') }}</ui-button>
+          <ui-button [variant]="p.kind === 'status' && p.suspend ? 'danger' : 'primary'" size="sm" [loading]="busy()" (click)="confirm()">
+            {{ t('admin.confirm') }}
+          </ui-button>
+        </div>
+      </section>
+    } @else {
+      <div class="actions" role="group" [attr.aria-label]="t('admin.actionsTitle')">
+        @if (role() !== 'admin') {
+          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'admin' })">{{ t('admin.makeAdmin') }}</ui-button>
+        }
+        @if (role() !== 'super_admin') {
+          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'super_admin' })">{{ t('admin.makeSuper') }}</ui-button>
+        }
+        @if (role() !== 'user') {
+          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'user' })">{{ t('admin.revoke') }}</ui-button>
+        }
+        @if (suspended()) {
+          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'status', suspend: false })">{{ t('admin.reactivate') }}</ui-button>
+        } @else {
+          <ui-button variant="danger" size="sm" (click)="ask({ kind: 'status', suspend: true })">{{ t('admin.suspend') }}</ui-button>
+        }
+      </div>
+    }
+  }
+
+  @if (message(); as m) {
+    <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" /> {{ m.text }}</p>
+  }
+
+  @if (showHistory()) {
+    <section class="history" [attr.aria-label]="t('admin.historyTitle')">
+      <h3>{{ t('admin.historyTitle') }}</h3>
+      @let h = history();
+      @if (!h || h.status === 'loading') {
+        <ui-skeleton height="40px" radius="var(--radius-md)" />
+      } @else if (h.status === 'error') {
+        <p class="msg">{{ i18n.apiError(h.error) }}</p>
+      } @else if (!h.data.length) {
+        <p class="muted">{{ t('admin.noHistory') }}</p>
+      } @else {
+        <ol>
+          @for (e of h.data; track e.id) {
+            <li>
+              <strong>{{ actionText(e) }}</strong> {{ changeText(e) }}
+              <span class="muted">· {{ t('admin.by', { name: e.actorName || e.actorId || '—' }) }} · {{ dateTime(e.at) }}</span>
+              @if (e.reason) {
+                <span class="muted block">{{ t('admin.reasonShown', { reason: e.reason }) }}</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</div>

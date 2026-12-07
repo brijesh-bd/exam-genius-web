@@ -12,7 +12,8 @@ export const DEFAULT_SET_SIZE = 10;
 export interface PracticeTarget {
   examId: string;
   examName?: string;
-  scope: 'topic' | 'node';
+  /** 'set' = a saved Library set, answered again (its session comes from /library/sets/:id/start). */
+  scope: 'topic' | 'node' | 'set';
   id: string;
   subjectId?: string;
 }
@@ -162,6 +163,19 @@ export class PracticeStore {
       next: (result) => this.update(e, { ...e.state(), phase: 'result', result }),
       // Submit is idempotent on the server: going back to answering lets the user retry.
       error: (error: unknown) => this.update(e, { ...e.state(), phase: 'answering', error }),
+    });
+  }
+
+  /** Answers a session made elsewhere (Library "Practice again"): no generation. */
+  open(target: PracticeTarget, language: PracticeLanguage, session: PracticeSession): void {
+    const e = this.entry(target, language);
+    e.sub?.unsubscribe();
+    this.update(e, {
+      ...initial(language),
+      count: session.questions.length,
+      phase: 'answering',
+      session,
+      answeringStartedAt: Date.now(),
     });
   }
 

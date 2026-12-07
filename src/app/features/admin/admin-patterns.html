@@ -1,0 +1,122 @@
+<header class="intro">
+  <h2>{{ t('admin.patternsTitle') }}</h2>
+  <p class="muted">{{ t('admin.patternsSub') }}</p>
+  <p class="note"><ui-icon name="lock" [size]="16" />{{ t('admin.patternReadOnly') }}</p>
+</header>
+
+<label class="search">
+  <span class="visually-hidden">{{ t('admin.patternSearchHint') }}</span>
+  <ui-icon name="search" [size]="18" />
+  <input type="search" [placeholder]="t('admin.patternSearchHint')" [value]="text()" (input)="text.set($any($event.target).value)" />
+</label>
+
+<div class="chips" role="group" [attr.aria-label]="t('admin.patternVerification')">
+  @for (f of filters; track f.id) {
+    <button type="button" class="chip" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+      {{ t(f.key) }} · {{ i18n.number(counts()[f.id]) }}
+    </button>
+  }
+</div>
+
+@let s = data.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3, 4]; track k) {
+      <ui-skeleton height="72px" radius="var(--radius-md)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="data.reload()" />
+} @else if (!items().length) {
+  <ui-state icon="clipboard" [title]="t('admin.noPatterns')" />
+} @else {
+  <ul class="patterns">
+    @for (r of items(); track key(r)) {
+      @let open = openKey() === key(r);
+      <li [class.open]="open">
+        <button type="button" class="row" [attr.aria-expanded]="open" (click)="toggle(r)">
+          <span class="text">
+            <strong lang="en">{{ r.examName || r.examId }}@if (r.stage) { · {{ r.stage }} }</strong>
+            <span class="meta">{{ figures(r) }}</span>
+            @if (!r.available && reason(r)) {
+              <span class="meta reason">{{ reason(r) }}</span>
+            }
+          </span>
+          <span class="badges">
+            <span class="badge" [class.ok]="r.available" [class.bad]="!r.available">
+              <ui-icon [name]="r.available ? 'check' : 'x'" [size]="12" />
+              {{ t(r.available ? 'admin.patternReadyShort' : 'admin.patternPendingShort') }}
+            </span>
+            @if (!r.verified) {
+              <span class="badge">{{ t('admin.patternUnverified') }}</span>
+            }
+          </span>
+          <ui-icon [name]="open ? 'chevronDown' : 'chevronRight'" [size]="18" class="go" />
+        </button>
+
+        @if (open) {
+          <div class="detail">
+            <dl class="summary">
+              <div><dt>{{ t('admin.patternQuestions') }}</dt><dd>{{ num(r.totalQuestions) }}</dd></div>
+              <div><dt>{{ t('admin.patternMarks') }}</dt><dd>{{ num(r.totalMarks) }}</dd></div>
+              <div><dt>{{ t('admin.patternDuration') }}</dt><dd>{{ t('admin.minutes', { minutes: num(r.durationMinutes) }) }}</dd></div>
+              <div><dt>{{ t('admin.patternNegative') }}</dt><dd>{{ negative(r) }}</dd></div>
+              <div><dt>{{ t('admin.patternVersion') }}</dt><dd>{{ num(r.version) }}</dd></div>
+              <div>
+                <dt>{{ t('admin.patternVerification') }}</dt>
+                <dd>
+                  {{ t(r.verified ? 'admin.patternVerified' : 'admin.patternUnverified') }}
+                  @if (r.verifiedOn) { · {{ t('admin.verifiedOn', { date: r.verifiedOn }) }} }
+                </dd>
+              </div>
+            </dl>
+            <p class="status" [class.ok]="r.available">{{ t(r.available ? 'admin.patternReady' : 'admin.patternPending') }}</p>
+
+            @if (r.sectionDetails?.length) {
+              <div class="table-wrap">
+                <table>
+                  <caption>{{ t('admin.patternStructure') }}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ t('admin.patternSections') }}</th>
+                      <th scope="col" class="n">{{ t('admin.patternQuestions') }}</th>
+                      <th scope="col" class="n">{{ t('admin.patternMarks') }}</th>
+                      <th scope="col" class="n">{{ t('admin.patternNegative') }}</th>
+                      <th scope="col" class="n">{{ t('admin.patternDuration') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (sec of r.sectionDetails; track $index) {
+                      <tr>
+                        <th scope="row" lang="en">{{ sec.name }}@if (sec.subjectName && sec.subjectName !== sec.name) { <span class="muted"> · {{ sec.subjectName }}</span> }</th>
+                        <td class="n">{{ num(sec.questions) }}</td>
+                        <td class="n">{{ num(sec.marksPerQuestion) }}</td>
+                        <td class="n">{{ sec.negativePerQuestion ? '−' + num(sec.negativePerQuestion) : '0' }}</td>
+                        <td class="n">{{ sec.minutes ? t('admin.minutes', { minutes: num(sec.minutes) }) : '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <div class="sources">
+              <h3>{{ t('admin.sources') }}</h3>
+              @if (r.sourceUrls?.length) {
+                <ul>
+                  @for (u of r.sourceUrls; track u) {
+                    <li><a [href]="u" target="_blank" rel="noopener noreferrer">{{ u }}</a></li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">{{ t('admin.noSources') }}</p>
+              }
+            </div>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+  <p class="muted small">{{ t('admin.patternsHelp') }}</p>
+}

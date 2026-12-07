@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { MockApi } from '../../core/api/mock.service';
 import { LanguageService, apiErrorCode } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
+import { isPlanLimit } from '../plans/plans-logic';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
@@ -79,6 +80,8 @@ export class MockStartPage {
   protected readonly agreed = signal(false);
   protected readonly starting = signal(false);
   protected readonly error = signal<unknown>(null);
+  /** A daily limit of the Free plan: offer Pro. */
+  protected readonly planLimit = computed(() => isPlanLimit(apiErrorCode(this.error())));
   private sub: Subscription | null = null;
 
   constructor() {

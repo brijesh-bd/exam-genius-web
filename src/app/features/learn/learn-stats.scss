@@ -1,0 +1,5 @@
+@use 'learn';
+
+:host { display: block; }
+
+@include learn.stats;

@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { interval, map } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
-import { LanguageService, isRetryableError } from '../../core/i18n/language.service';
+import { LanguageService, apiErrorCode, isRetryableError } from '../../core/i18n/language.service';
+import { isPlanLimit } from '../plans/plans-logic';
 import { loader } from '../../shared/load';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
@@ -86,6 +87,8 @@ export class PracticePage {
     return this.i18n.apiError(e);
   });
   protected readonly isLimit = computed(() => !isRetryableError(this.state().error));
+  /** A daily limit of the Free plan: offer Pro. */
+  protected readonly planLimit = computed(() => isPlanLimit(apiErrorCode(this.state().error)));
 
   protected readonly languageName = computed(() =>
     this.t(this.i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn'),

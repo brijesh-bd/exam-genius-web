@@ -1,0 +1,145 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  <header class="head">
+    <p class="eyebrow">{{ t('learn.eyebrow') }}</p>
+    <h1>{{ t('learn.title') }}</h1>
+    <p class="muted">{{ t('learn.subtitle') }}</p>
+  </header>
+
+  <div class="layout">
+    <section class="card form" aria-labelledby="learn-form-title">
+      <h2 id="learn-form-title" class="visually-hidden">{{ t('learn.mode') }}</h2>
+
+      @if (cats() === undefined) {
+        <ui-skeleton height="48px" radius="var(--radius-sm)" />
+      } @else if (cats() === null) {
+        <ui-state variant="error" icon="alert" [title]="t('common.loadError')" />
+      } @else {
+        <label class="field">
+          <span>{{ t('learn.exam') }}</span>
+          <select [value]="examId() ?? ''" (change)="setExam($any($event.target).value)">
+            @for (g of examGroups(); track g.id) {
+              <optgroup [label]="g.name">
+                @for (e of g.exams; track e.id) {
+                  <option [value]="e.id" [selected]="e.id === examId()" lang="en">{{ e.name }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+      }
+      <p class="note"><ui-icon name="languages" [size]="16" />
+        {{ t('practice.langNote', { lang: t(i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn') }) }}</p>
+
+      @let o = options.state();
+      @if (o.status === 'loading') {
+        <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+          <ui-skeleton height="44px" radius="var(--radius-full)" />
+          <ui-skeleton height="120px" radius="var(--radius-md)" />
+        </div>
+      } @else if (o.status === 'error') {
+        <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(o.error)"
+                  [retryLabel]="t('common.retry')" (retry)="options.reload()" />
+      } @else {
+        @let data = o.data;
+        @if (data.stages?.length) {
+          <fieldset>
+            <legend>{{ t('learn.stage') }}</legend>
+            <div class="chips">
+              <button type="button" class="chip" [attr.aria-pressed]="stage() === null" (click)="stage.set(null)">
+                {{ t('learn.allStages') }}
+              </button>
+              @for (s of data.stages; track s.id) {
+                <button type="button" class="chip" [attr.aria-pressed]="stage() === s.id" (click)="stage.set(s.id)" lang="en">
+                  {{ s.name || s.id }}
+                </button>
+              }
+            </div>
+          </fieldset>
+        }
+
+        <fieldset>
+          <legend>{{ t('learn.mode') }}</legend>
+          <div class="chips">
+            @for (m of modes; track m) {
+              <button type="button" class="chip" [attr.aria-pressed]="mode() === m" (click)="setMode(m)">{{ t(modeKey(m)) }}</button>
+            }
+          </div>
+        </fieldset>
+
+        @if (showSubject()) {
+          <label class="field">
+            <span>{{ t('learn.subject') }}</span>
+            <select (change)="setSubject($any($event.target).value)">
+              <option value="" [selected]="subjectId() === null">
+                {{ t(mode() === 'mixed' ? 'learn.allSubjects' : 'learn.selectSubject') }}
+              </option>
+              @for (s of data.subjects ?? []; track s.id) {
+                <option [value]="s.id" [selected]="s.id === subjectId()" lang="en">{{ withCount(s.name, s.available, s.id) }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (mode() === 'chapter' && subject(); as sub) {
+          <fieldset>
+            <legend>{{ t('learn.chapter') }}</legend>
+            <div class="topics">
+              @for (tp of sub.topics ?? []; track tp.id) {
+                <label class="topic" [class.checked]="topicIds().includes(tp.id)">
+                  <input type="checkbox" [checked]="topicIds().includes(tp.id)"
+                         (change)="toggleTopic(tp.id, $any($event.target).checked)" />
+                  <span lang="en">{{ withCount(tp.name, tp.available, tp.id) }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+
+        <fieldset>
+          <legend>{{ t('learn.difficulty') }}</legend>
+          <div class="chips">
+            @for (d of difficulties; track d) {
+              <button type="button" class="chip" [attr.aria-pressed]="difficulty() === d" (click)="difficulty.set(d)">{{ t(diffKey(d)) }}</button>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ t('learn.count') }}</legend>
+          <div class="chips">
+            @for (n of counts; track n) {
+              <button type="button" class="chip" [attr.aria-pressed]="count() === n" (click)="count.set(n)">{{ i18n.number(n) }}</button>
+            }
+          </div>
+        </fieldset>
+
+        @if (problem()?.kind === 'exhausted') {
+          <section class="notice" role="alertdialog" aria-labelledby="ex-title" aria-describedby="ex-text">
+            <h3 id="ex-title">{{ t('learn.exhaustedTitle') }}</h3>
+            <p id="ex-text">{{ t('learn.exhaustedBody') }}</p>
+            <div class="row-actions">
+              <ui-button variant="secondary" (click)="clearMessages()">{{ t('learn.otherTopic') }}</ui-button>
+              <ui-button [loading]="starting()" (click)="revise()">{{ t('learn.revise') }}</ui-button>
+            </div>
+          </section>
+        }
+        @if (startError()) {
+          <p class="error" role="alert"><ui-icon name="alert" [size]="18" /> {{ startError() }}</p>
+        }
+        @if (mode() === 'chapter' && subject() && !ready()) {
+          <p class="hint">{{ t('learn.selectChapter') }}</p>
+        }
+
+        <ui-button size="lg" [fullWidth]="true" [loading]="starting()" [disabled]="!ready()" (click)="start()">
+          {{ t('learn.start') }}
+        </ui-button>
+      }
+    </section>
+
+    @if (examId(); as id) {
+      <app-learn-performance [examId]="id" />
+    }
+  </div>
+</div>
