@@ -39,6 +39,7 @@ export interface RegisterRequest {
 export interface ApiErrorBody {
   error?: string;
   code?: string;
+  details?: Record<string, unknown>;
 }
 
 export interface Topic {
@@ -80,4 +81,119 @@ export interface DashboardSummary {
   avgScore: number;
   recentResults: RecentResult[];
   unreadNotifications: number;
+}
+
+/** A node of a subject's concept tree (GET /syllabus/:examId/:subjectId/tree). */
+export interface SyllabusNode {
+  nodeId: string;
+  parentId: string | null;
+  nodeType: 'chapter' | 'topic' | 'subtopic' | 'concept' | string;
+  titleEn: string;
+  titleHi: string;
+  hasChildren: boolean;
+  retired?: boolean;
+  children: SyllabusNode[];
+}
+
+export interface SyllabusTree {
+  examId: string;
+  subjectId: string;
+  nodes: SyllabusNode[];
+}
+
+/** GET /practice/last-config → config */
+export interface LastPracticeConfig {
+  examId: string;
+  mode: 'topics' | 'quick';
+  subjectIds?: string[];
+  topicIds?: string[];
+  selectedNodeIds?: string[];
+  count?: number;
+  updatedAt: string;
+}
+
+/** GET /questions/bank/availability */
+export interface BankAvailability {
+  available: number;
+  unseen: number;
+  direct: number;
+  inherited: number;
+}
+
+export type PracticeLanguage = 'en' | 'hi';
+
+/** POST /questions/generate body (fields the web app sends). */
+export interface GenerateRequest {
+  examId: string;
+  examName?: string;
+  mode: 'topics';
+  topicIds: string[];
+  subjectId?: string;
+  selectedNodeIds: string[];
+  difficulty: 'medium';
+  count: number;
+  level: 'exam';
+  source: 'bank' | 'ai';
+  requestKey: string;
+  language: PracticeLanguage;
+}
+
+/** Table/chart data some questions need (e.g. Data Interpretation). Shape varies. */
+export type QuestionVisual = Record<string, unknown>;
+
+export interface PracticeQuestion {
+  id: string;
+  topicId: string;
+  topicName: string;
+  nodeId: string | null;
+  subjectId?: string;
+  subjectName?: string | null;
+  question: string;
+  visual?: QuestionVisual;
+  options: string[];
+}
+
+/** POST /questions/generate → 201 (no answer key). */
+export interface PracticeSession {
+  sessionId: string;
+  examId: string;
+  examName: string;
+  difficulty: string;
+  requestedCount: number;
+  timeLimitSeconds: number | null;
+  questionSource: string | null;
+  questions: PracticeQuestion[];
+}
+
+export interface QuestionReview {
+  questionId: string;
+  topicName: string;
+  question: string;
+  visual?: QuestionVisual;
+  options: string[];
+  correctIndex: number;
+  selectedIndex: number | null;
+  explanation?: string | null;
+  formula?: string | null;
+  steps?: string[] | null;
+  concept?: string | null;
+  tip?: string | null;
+  wrongReason?: string | null;
+}
+
+/** POST /practice/:sessionId/submit */
+export interface PracticeResult {
+  resultId: string;
+  sessionId: string;
+  total: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  score: number;
+  maxScore: number;
+  /** 0–1 of attempted */
+  accuracy: number;
+  timeTakenSeconds: number;
+  completedAt: string;
+  reviews: QuestionReview[];
 }

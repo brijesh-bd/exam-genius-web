@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
-import { ApiErrorBody } from '../api/api.models';
+import { ApiErrorBody, PracticeLanguage } from '../api/api.models';
 import { EN, HI, I18nKey } from './i18n';
 
 export type Lang = 'en' | 'hi';
@@ -14,6 +14,24 @@ const API_MESSAGES: Record<string, I18nKey> = {
   'This mobile number is already registered': 'api.mobileTaken',
   'This email is already registered': 'api.emailTaken',
 };
+
+/** Backend error codes (practice limits, syllabus rules) mapped to translated keys. */
+const API_CODES: Record<string, I18nKey> = {
+  BANK_INSUFFICIENT: 'api.bankInsufficient',
+  DAILY_SETS: 'api.dailySets',
+  DAILY_AI_SETS: 'api.dailyAiSets',
+  AI_NOT_IN_PLAN: 'api.aiNotInPlan',
+  DAILY_QUESTIONS: 'api.dailyQuestions',
+  SET_SIZE: 'api.setSize',
+  AI_HOURLY_LIMIT: 'api.aiHourly',
+  NOT_LEAF: 'api.notLeaf',
+  MULTIPLE_NODES: 'api.notLeaf',
+};
+
+/** The backend error code of a failed request, if any. */
+export function apiErrorCode(err: unknown): string | null {
+  return err instanceof HttpErrorResponse ? ((err.error as ApiErrorBody | null)?.code ?? null) : null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
@@ -43,6 +61,21 @@ export class LanguageService {
     return new Intl.NumberFormat(this.lang() === 'hi' ? 'hi-IN' : 'en-IN', options).format(value);
   }
 
+  /**
+   * THE single mapping from the UI language to the practice API's `language`
+   * field (generate + bank availability). The current API writes a whole set in
+   * one language ('en' | 'hi'). After feature/bilingual-questions is merged,
+   * change only this function (and its return type) to match the new API.
+   */
+  practiceLanguage(): PracticeLanguage {
+    return this.lang() === 'hi' ? 'hi' : 'en';
+  }
+
+  /** Picks the Hindi or English title of a bilingual API item. */
+  title(item: { titleEn: string; titleHi?: string | null }): string {
+    return this.lang() === 'hi' && item.titleHi ? item.titleHi : item.titleEn;
+  }
+
   set(lang: Lang): void {
     this.lang.set(lang);
   }
@@ -51,6 +84,8 @@ export class LanguageService {
   apiError(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 0) return this.t('api.offline');
+      const code = apiErrorCode(err);
+      if (code && API_CODES[code]) return this.t(API_CODES[code]);
       const msg = (err.error as ApiErrorBody | null)?.error?.trim();
       if (msg) {
         const key = API_MESSAGES[msg.replace(/\.$/, '')];

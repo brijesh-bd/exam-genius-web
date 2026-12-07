@@ -1,0 +1,161 @@
+<div class="page">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let s = data.state();
+  @if (s.status === 'loading') {
+    <div aria-busy="true" class="stack">
+      <ui-skeleton width="220px" height="32px" />
+      <div class="chips-skel">
+        @for (k of [1, 2, 3, 4]; track k) {
+          <ui-skeleton width="120px" height="40px" radius="var(--radius-full)" />
+        }
+      </div>
+      @for (k of [1, 2, 3, 4, 5, 6]; track k) {
+        <ui-skeleton height="60px" radius="var(--radius-md)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+              (retry)="data.reload()" />
+  } @else if (!s.data) {
+    <ui-state icon="layers" [title]="t('syllabus.notFound')">
+      <a class="link-btn" routerLink="/">{{ t('common.goHome') }}</a>
+    </ui-state>
+  } @else {
+    <h1 class="title" lang="en">{{ s.data.exam.name }}</h1>
+
+    @if (!s.data.subjects.length) {
+      <ui-state icon="layers" [title]="t('syllabus.noSubjects')" />
+    } @else {
+      <nav class="chips" [attr.aria-label]="t('syllabus.subjects')">
+        @for (sub of s.data.subjects; track sub.id) {
+          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id }" replaceUrl
+             [class.active]="active()?.id === sub.id" [attr.aria-current]="active()?.id === sub.id ? 'page' : null">
+            <ui-icon [name]="subjectIcon(sub.id)" [size]="18" />
+            <span lang="en">{{ sub.name }}</span>
+          </a>
+        }
+      </nav>
+
+      @if (active(); as subj) {
+        <section class="subject" [attr.aria-labelledby]="'subj-' + subj.id">
+          <h2 class="visually-hidden" [id]="'subj-' + subj.id" lang="en">{{ subj.name }}</h2>
+
+          @let tr = tree.state();
+          @if (tr.status === 'loading') {
+            <div class="stack" aria-busy="true">
+              <ui-skeleton height="48px" radius="var(--radius-md)" />
+              @for (k of [1, 2, 3, 4, 5]; track k) {
+                <ui-skeleton height="60px" radius="var(--radius-md)" />
+              }
+            </div>
+          } @else if (tr.status === 'error') {
+            <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+                      (retry)="tree.reload()" />
+          } @else if (tr.data) {
+            <!-- Subject with a concept tree: practise one final-level sub-topic. -->
+            <ui-search-box id="chapter-search" [label]="t('syllabus.searchLabel')" [placeholder]="t('syllabus.searchPh')"
+                           [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
+                           [resultText]="t('syllabus.chapters', { n: chapters().length })" />
+            <p class="hint"><ui-icon name="sparkles" [size]="16" />{{ t('syllabus.pickSubtopic') }}</p>
+            @if (chapters().length) {
+              <ul class="list">
+                @for (row of chapters(); track row.node.nodeId; let i = $index) {
+                  <li class="chapter">
+                    <div class="row">
+                      <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+                      @if (isLeaf(row.node)) {
+                        <span class="name" [lang]="titleLang(row.node)">{{ i18n.title(row.node) }}</span>
+                      } @else {
+                        <button type="button" class="name expand" [attr.aria-expanded]="isOpen(row.node.nodeId)"
+                                [attr.aria-controls]="'ch-' + row.node.nodeId" (click)="toggle(row.node.nodeId)">
+                          <span [lang]="titleLang(row.node)">{{ i18n.title(row.node) }}</span>
+                          <span class="count">{{ t('syllabus.subtopics', { n: i18n.number(row.leaves.length) }) }}</span>
+                          <ui-icon class="caret" name="chevronDown" [size]="18" />
+                        </button>
+                      }
+                      <span class="actions">
+                        <a class="btn" [routerLink]="['/notes', row.node.nodeId]"
+                           [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(row.node) })">
+                          <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
+                        </a>
+                        @if (isLeaf(row.node)) {
+                          @let link = practiceLink(examId(), row.node.nodeId, { scope: 'node', subjectId: subj.id });
+                          <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
+                             [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(row.node) })">
+                            <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
+                          </a>
+                        }
+                      </span>
+                    </div>
+                    @if (!isLeaf(row.node) && isOpen(row.node.nodeId)) {
+                      <ul class="leaves" [id]="'ch-' + row.node.nodeId">
+                        @for (leaf of row.leaves; track leaf.node.nodeId) {
+                          <li class="leaf">
+                            <span class="leaf-text">
+                              @if (leaf.trail.length) {
+                                <span class="trail" [lang]="titleLang(leaf.trail[0])">{{ trailText(leaf) }}</span>
+                              }
+                              <span [lang]="titleLang(leaf.node)">{{ i18n.title(leaf.node) }}</span>
+                            </span>
+                            @let link = practiceLink(examId(), leaf.node.nodeId, { scope: 'node', subjectId: subj.id });
+                            <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
+                               [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(leaf.node) })">
+                              <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
+                            </a>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else if (query()) {
+              <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
+                <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+              </ui-state>
+            } @else {
+              <ui-state icon="layers" [title]="t('syllabus.empty')" />
+            }
+          } @else {
+            <!-- Subject without a tree: each topic is practised directly. -->
+            @if (!subj.topics.length) {
+              <ui-state icon="layers" [title]="t('syllabus.empty')" />
+            } @else {
+              <ui-search-box id="chapter-search" [label]="t('syllabus.searchLabel')" [placeholder]="t('syllabus.searchPh')"
+                             [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
+                             [resultText]="t('syllabus.chapters', { n: topics().length })" />
+              @if (topics().length) {
+                <ul class="list">
+                  @for (topic of topics(); track topic.id; let i = $index) {
+                    <li class="chapter">
+                      <div class="row">
+                        <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+                        <span class="name" lang="en">{{ topic.name }}</span>
+                        <span class="actions">
+                          <a class="btn" [routerLink]="['/notes', topic.id]"
+                             [attr.aria-label]="t('subject.notesFor', { topic: topic.name })">
+                            <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
+                          </a>
+                          @let link = practiceLink(examId(), topic.id, { subjectId: subj.id });
+                          <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
+                             [attr.aria-label]="t('subject.practiceFor', { topic: topic.name })">
+                            <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
+                          </a>
+                        </span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
+                  <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+                </ui-state>
+              }
+            }
+          }
+        </section>
+      }
+    }
+  }
+</div>

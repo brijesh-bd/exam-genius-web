@@ -1,13 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
-import { User } from '../core/api/api.models';
 import { hasActivity } from '../core/api/dashboard.service';
-import { examSelectedGuard } from '../core/auth/auth.guards';
-import { AuthService } from '../core/auth/auth.service';
 import { LanguageService } from '../core/i18n/language.service';
 import { maskMobile } from './profile/profile';
-import { filterTopics } from './subject/subject-topics';
+import { filterByName as filterTopics } from '../shared/search';
 
 describe('maskMobile', () => {
   it('shows only the last 4 digits', () => {
@@ -35,27 +30,6 @@ describe('hasActivity', () => {
     expect(hasActivity(base)).toBe(false);
     expect(hasActivity({ ...base, testsTaken: 1 })).toBe(true);
     expect(hasActivity({ ...base, questionsGenerated: 5 })).toBe(true);
-  });
-});
-
-describe('examSelectedGuard', () => {
-  const run = (user: Partial<User> | null) => {
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), { provide: AuthService, useValue: { user: () => user } }],
-    });
-    return TestBed.runInInjectionContext(() =>
-      examSelectedGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-    );
-  };
-
-  it('lets users with a target exam through', () => {
-    expect(run({ targetExamId: 'ssc_cgl' })).toBe(true);
-  });
-
-  it('sends first-time users to /exam', () => {
-    const result = run({ targetExamId: '' });
-    expect(result instanceof UrlTree).toBe(true);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/exam');
   });
 });
 

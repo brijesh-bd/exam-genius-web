@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { CatalogService } from '../../core/api/catalog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -19,7 +18,7 @@ export function maskMobile(mobile: string | null | undefined): string {
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, Button, Icon, LanguageToggle, Skeleton],
+  imports: [Button, Icon, LanguageToggle, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
   styleUrl: './profile.scss',

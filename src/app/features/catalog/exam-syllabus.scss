@@ -1,0 +1,188 @@
+@use '../../../styles/breakpoints' as bp;
+
+.title { margin: 0; font-size: var(--fs-3xl); }
+
+.stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.chips-skel { display: flex; gap: var(--space-2); overflow: hidden; }
+
+// Subject chips: one scrollable row on mobile, wrapping on larger screens.
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-1) var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+
+  &::-webkit-scrollbar { display: none; }
+
+  @include bp.md { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+}
+
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  scroll-snap-align: start;
+
+  &:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+
+  &.active {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+  }
+}
+
+.subject { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.hint {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+
+  ui-icon { color: var(--color-primary); margin-top: 3px; }
+}
+
+.list, .leaves { margin: 0; padding: 0; list-style: none; }
+
+.list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.chapter + .chapter { border-top: 1px solid var(--color-border); }
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+
+  @include bp.sm { grid-template-columns: auto 1fr auto; }
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border-radius: var(--radius-full);
+}
+
+.name {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.expand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-text);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  .count { font-size: var(--fs-xs); font-weight: 400; color: var(--color-text-muted); }
+  .caret { color: var(--color-text-muted); transition: transform var(--duration) var(--ease); }
+  &[aria-expanded='true'] .caret { transform: rotate(180deg); }
+}
+
+.actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+
+  .btn { flex: 1; }
+
+  @include bp.sm { grid-column: auto; .btn { flex: none; } }
+}
+
+.leaves {
+  padding: 0 var(--space-4) var(--space-3) calc(var(--space-4) + 28px + var(--space-3));
+  background: var(--color-bg);
+  border-top: 1px dashed var(--color-border);
+}
+
+.leaf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+
+  & + & { border-top: 1px solid var(--color-border); }
+}
+
+.leaf-text {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trail { font-size: var(--fs-xs); color: var(--color-text-muted); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+
+  &:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+  &.primary {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-color: transparent;
+
+    &:hover { border-color: var(--color-primary); }
+  }
+}
+
+@media (max-width: 599.98px) {
+  .leaves { padding-inline-start: var(--space-4); }
+}

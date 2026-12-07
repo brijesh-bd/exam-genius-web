@@ -1,0 +1,72 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, catchError, map, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  BankAvailability,
+  GenerateRequest,
+  LastPracticeConfig,
+  PracticeLanguage,
+  PracticeResult,
+  PracticeSession,
+  SyllabusTree,
+} from './api.models';
+import { apiUrl } from './api-url';
+
+/** Practice endpoints, as the Flutter app uses them. */
+@Injectable({ providedIn: 'root' })
+export class PracticeApi {
+  private readonly http = inject(HttpClient);
+  private readonly trees = new Map<string, Observable<SyllabusTree | null>>();
+
+  /**
+   * Concept tree of one subject, or null when the subject has none (404).
+   * Static: cached for the session.
+   */
+  tree(examId: string, subjectId: string): Observable<SyllabusTree | null> {
+    const key = `${examId}/${subjectId}`;
+    let t = this.trees.get(key);
+    if (!t) {
+      t = this.http
+        .get<SyllabusTree>(apiUrl(`/syllabus/${encodeURIComponent(examId)}/${encodeURIComponent(subjectId)}/tree`))
+        .pipe(
+          map((r) => ({ examId: r.examId, subjectId: r.subjectId, nodes: r.nodes ?? [] })),
+          catchError((e: unknown) => (e instanceof HttpErrorResponse && e.status === 404 ? of(null) : throwError(() => e))),
+          tap({ error: () => this.trees.delete(key) }),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+      this.trees.set(key, t);
+    }
+    return t;
+  }
+
+  availability(q: {
+    examId: string;
+    topicIds: string[];
+    nodeIds: string[];
+    subjectId?: string;
+    language: PracticeLanguage;
+  }): Observable<BankAvailability> {
+    let params = new HttpParams().set('examId', q.examId).set('mode', 'topics').set('language', q.language);
+    if (q.topicIds.length) params = params.set('topicIds', q.topicIds.join(','));
+    if (q.nodeIds.length) params = params.set('nodeIds', q.nodeIds.join(','));
+    if (q.subjectId) params = params.set('subjectId', q.subjectId);
+    return this.http.get<BankAvailability>(apiUrl('/questions/bank/availability'), { params });
+  }
+
+  generate(body: GenerateRequest): Observable<PracticeSession> {
+    return this.http.post<PracticeSession>(apiUrl('/questions/generate'), body);
+  }
+
+  submit(sessionId: string, answers: Record<string, number>, timeTakenSeconds: number): Observable<PracticeResult> {
+    return this.http.post<PracticeResult>(apiUrl(`/practice/${encodeURIComponent(sessionId)}/submit`), {
+      answers,
+      timeTakenSeconds,
+    });
+  }
+
+  lastConfig(): Observable<LastPracticeConfig | null> {
+    return this.http
+      .get<{ config: LastPracticeConfig | null }>(apiUrl('/practice/last-config'))
+      .pipe(map((r) => r.config ?? null));
+  }
+}

@@ -1,0 +1,45 @@
+<div class="item-head">
+    <span class="qnum">{{ t('result.qLabel', { i: i18n.number(num()) }) }}</span>
+    <span class="badge" [class]="st()">
+      @switch (st()) {
+        @case ('correct') { <ui-icon name="check" [size]="14" /> {{ t('result.correct') }} }
+        @case ('wrong') { <ui-icon name="x" [size]="14" /> {{ t('result.wrong') }} }
+        @default { <span aria-hidden="true">–</span> {{ t('result.skipped') }} }
+      }
+    </span>
+  </div>
+  <p class="q" [lang]="setLang()">{{ r().question }}</p>
+  @if (r().visual) {
+    <app-question-visual [visual]="r().visual" [label]="t('practice.visual')" />
+  }
+  <div class="options">
+    @for (opt of r().options; track $index; let o = $index) {
+      <option-button [letter]="letters[o]" [readonly]="true" [state]="optionState(r(), o)"
+                     [stateLabel]="optionLabel(r(), o)" [lang]="setLang()">{{ opt }}</option-button>
+    }
+  </div>
+  @if (st() === 'skipped') {
+    <p class="skipped-note">{{ t('result.notAnswered') }}</p>
+  }
+
+  @if (r().explanation || r().steps?.length || r().formula || r().tip) {
+    <div class="explain" [lang]="setLang()">
+      @if (r().explanation) {
+        <h3>{{ t('result.explanation') }}</h3>
+        <p>{{ r().explanation }}</p>
+      }
+      @if (r().formula) {
+        <h3>{{ t('result.formula') }}</h3>
+        <p class="formula">{{ r().formula }}</p>
+      }
+      @if (r().steps?.length) {
+        <h3>{{ t('result.steps') }}</h3>
+        <ol class="steps">
+          @for (s of r().steps; track $index) { <li>{{ s }}</li> }
+        </ol>
+      }
+      @if (r().tip) {
+        <p class="tip"><ui-icon name="sparkles" [size]="16" /><span><strong>{{ t('result.tip') }}:</strong> {{ r().tip }}</span></p>
+      }
+    </div>
+  }

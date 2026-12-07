@@ -1,0 +1,60 @@
+<div class="page">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let s = cat.state();
+  @if (s.status === 'loading') {
+    <div class="head" aria-busy="true">
+      <ui-skeleton width="48px" height="48px" radius="var(--radius-md)" />
+      <div class="head-text"><ui-skeleton width="160px" height="28px" /><ui-skeleton width="220px" height="14px" /></div>
+    </div>
+    <ui-skeleton height="48px" radius="var(--radius-md)" />
+    <div class="grid">
+      @for (k of [1, 2, 3, 4, 5, 6]; track k) {
+        <ui-skeleton height="88px" radius="var(--radius-lg)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+              (retry)="cat.reload()" />
+  } @else if (!s.data) {
+    <ui-state icon="layers" [title]="t('category.notFound')">
+      <a class="link-btn" routerLink="/">{{ t('common.goHome') }}</a>
+    </ui-state>
+  } @else {
+    <header class="head">
+      <span class="head-icon"><ui-icon [name]="icon()" [size]="24" /></span>
+      <div class="head-text">
+        <h1>{{ title() }}</h1>
+        <p>{{ t('category.subtitle') }}</p>
+      </div>
+    </header>
+
+    @if (!s.data.exams.length) {
+      <ui-state icon="graduation" [title]="t('category.empty')" />
+    } @else {
+      <ui-search-box [label]="t('category.searchLabel')" [placeholder]="t('category.searchPh')" [clearLabel]="t('subject.clear')"
+                     [value]="query()" (valueChange)="query.set($event)"
+                     [resultText]="t('cat.examCount', { n: exams().length })" />
+      @if (exams().length) {
+        <ul class="grid">
+          @for (e of exams(); track e.id) {
+            <li>
+              <a class="tile" [routerLink]="['/exams', category(), e.id]">
+                <span class="tile-icon"><ui-icon [name]="icon()" [size]="22" /></span>
+                <span class="tile-text">
+                  <strong lang="en">{{ e.name }}</strong>
+                  <span>{{ t('category.viewSyllabus') }}</span>
+                </span>
+                <ui-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ui-state icon="search" [title]="t('category.noMatch', { q: query() })">
+          <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+        </ui-state>
+      }
+    }
+  }
+</div>

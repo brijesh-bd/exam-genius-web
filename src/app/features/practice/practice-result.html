@@ -1,0 +1,49 @@
+@if (result(); as r) {
+  <section class="summary" aria-labelledby="result-title">
+    <p class="eyebrow">{{ t('result.title') }}</p>
+    <h1 id="result-title" [lang]="titleLang()">{{ title() }}</h1>
+
+    <div class="score">
+      <span class="score-label">{{ t('result.score') }}</span>
+      <strong>{{ score() }}</strong>
+      <span class="acc">{{ t('result.accuracy') }}: {{ accuracy() }}</span>
+    </div>
+
+    <dl class="counts">
+      <div class="count correct"><dt><ui-icon name="check" [size]="16" /> {{ t('result.correct') }}</dt><dd>{{ i18n.number(r.correct) }}</dd></div>
+      <div class="count wrong"><dt><ui-icon name="x" [size]="16" /> {{ t('result.wrong') }}</dt><dd>{{ i18n.number(r.incorrect) }}</dd></div>
+      <div class="count skipped"><dt><span class="dash" aria-hidden="true">–</span> {{ t('result.skipped') }}</dt><dd>{{ i18n.number(r.unattempted) }}</dd></div>
+      <div class="count"><dt>{{ t('result.time') }}</dt><dd class="mono">{{ time() }}</dd></div>
+    </dl>
+
+    <div class="actions">
+      <ui-button (click)="again.emit()"><ui-icon name="sparkles" [size]="18" /> {{ t('result.again') }}</ui-button>
+      @if (syllabusLink(); as l) {
+        <a class="btn" [routerLink]="l.commands" [queryParams]="l.queryParams">{{ t('result.backSyllabus') }}</a>
+      }
+    </div>
+  </section>
+
+  <section class="review" aria-labelledby="review-title">
+    <h2 id="review-title">{{ t('result.review') }}</h2>
+    <div class="filters" role="group" [attr.aria-label]="t('result.filter')">
+      @for (f of filters; track f.id) {
+        <button type="button" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+          {{ t(f.key, { n: i18n.number(counts()[f.id]) }) }}
+        </button>
+      }
+    </div>
+
+    @if (reviews().length) {
+      <ol class="items">
+        @for (rv of reviews(); track rv.questionId) {
+          <li class="item" [class]="status(rv)">
+            <app-review-item [review]="rv" [num]="num(rv)" [setLang]="setLang()" />
+          </li>
+        }
+      </ol>
+    } @else {
+      <ui-state icon="check" [title]="t('result.none')" />
+    }
+  </section>
+}

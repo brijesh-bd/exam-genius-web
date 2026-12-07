@@ -1,0 +1,100 @@
+<div class="page">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let c = context.state();
+  @if (c.status === 'loading') {
+    <div class="stack" aria-busy="true">
+      <ui-skeleton width="70%" height="32px" />
+      <ui-skeleton height="200px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (c.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+              (retry)="context.reload()" />
+  } @else if (!ctx()) {
+    <ui-state icon="layers" [title]="t('practice.topicNotFound')">
+      <a class="link-btn" routerLink="/">{{ t('common.goHome') }}</a>
+    </ui-state>
+  } @else {
+    @let cx = ctx()!;
+    @let st = state();
+
+    @switch (st.phase) {
+      @case ('setup') {
+        <header class="head">
+          <p class="eyebrow">{{ t('practice.setupTitle') }}</p>
+          <h1 [lang]="cx.titleLang">{{ cx.title }}</h1>
+          <p class="muted" lang="en">{{ cx.examName }}@if (cx.subjectName) { · {{ cx.subjectName }} }</p>
+        </header>
+
+        <section class="card setup" aria-labelledby="count-label">
+          <h2 id="count-label">{{ t('practice.howMany') }}</h2>
+          <div class="sizes" role="radiogroup" aria-labelledby="count-label">
+            @for (n of sizes; track n) {
+              <label class="size" [class.checked]="st.count === n">
+                <input type="radio" name="count" [value]="n" [checked]="st.count === n" (change)="setCount(n)" />
+                <strong>{{ i18n.number(n) }}</strong>
+                <span class="visually-hidden">{{ t('practice.countOption', { n }) }}</span>
+              </label>
+            }
+          </div>
+          <p class="note"><ui-icon name="languages" [size]="16" />{{ t('practice.langNote', { lang: languageName() }) }}</p>
+          <ui-button size="lg" [fullWidth]="true" (click)="start()">
+            <ui-icon name="sparkles" [size]="18" /> {{ t('practice.start') }}
+          </ui-button>
+        </section>
+      }
+
+      @case ('generating') {
+        <section class="card wait" aria-live="polite" aria-busy="true">
+          <div class="wait-head">
+            <span class="pulse" aria-hidden="true"><ui-icon name="sparkles" [size]="26" /></span>
+            <div>
+              <h1 class="wait-title">{{ t('practice.preparing') }}</h1>
+              <p class="muted">{{ t('practice.preparingSub', { n: i18n.number(st.count), topic: cx.title }) }}</p>
+            </div>
+          </div>
+          <div class="bar" aria-hidden="true"><span></span></div>
+          <p class="elapsed" role="timer" aria-live="off">{{ t('practice.elapsed', { t: waitedText() }) }}</p>
+          @if (slow()) {
+            <p class="slow"><ui-icon name="sparkles" [size]="16" />{{ t('practice.slow') }}</p>
+          }
+          <p class="note">{{ t('practice.leaveNote') }}</p>
+
+          <div class="ghost" aria-hidden="true">
+            <ui-skeleton width="40%" height="14px" />
+            <ui-skeleton height="20px" />
+            <ui-skeleton width="80%" height="20px" />
+            @for (k of [1, 2, 3, 4]; track k) {
+              <ui-skeleton height="48px" radius="var(--radius-md)" />
+            }
+          </div>
+        </section>
+      }
+
+      @case ('error') {
+        <header class="head">
+          <h1 [lang]="cx.titleLang">{{ cx.title }}</h1>
+        </header>
+        <ui-state variant="error" icon="alert" [title]="t('practice.failed')" [text]="errorText()"
+                  [retryLabel]="isLimit() ? '' : t('common.retry')" (retry)="retry()">
+          @if (offer() > 0) {
+            <ui-button (click)="start(offer())">{{ t('practice.startWith', { n: i18n.number(offer()) }) }}</ui-button>
+          }
+          @if (syllabusLink(); as l) {
+            <a class="link-btn" [routerLink]="l.commands" [queryParams]="l.queryParams">{{ t('result.backSyllabus') }}</a>
+          }
+        </ui-state>
+      }
+
+      @case ('result') {
+        <app-practice-result [state]="st" [title]="cx.title" [titleLang]="cx.titleLang"
+                             [syllabusLink]="syllabusLink()" (again)="again()" />
+      }
+
+      @default {
+        <!-- answering / submitting -->
+        <app-practice-runner [target]="target()" [state]="st" [title]="cx.title" [titleLang]="cx.titleLang" />
+      }
+    }
+  }
+</div>

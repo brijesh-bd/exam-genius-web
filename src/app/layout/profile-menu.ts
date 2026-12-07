@@ -24,7 +24,6 @@ import { Icon } from '../shared/ui/icon';
           <strong>{{ auth.user()?.name }}</strong>
         </div>
         <a role="menuitem" routerLink="/profile" (click)="close()"><ui-icon name="user" [size]="18" />{{ t('menu.profile') }}</a>
-        <a role="menuitem" routerLink="/exam" (click)="close()"><ui-icon name="graduation" [size]="18" />{{ t('menu.changeExam') }}</a>
         <button role="menuitem" type="button" class="danger" (click)="signOut()">
           <ui-icon name="logOut" [size]="18" />{{ t('menu.signOut') }}
         </button>

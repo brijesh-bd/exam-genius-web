@@ -1,0 +1,74 @@
+<header class="top">
+  <div class="top-text">
+    <h1 [lang]="titleLang()">{{ title() }}</h1>
+    <p class="meta">
+      <span>{{ t('practice.answered', { a: i18n.number(answered()), n: i18n.number(questions().length) }) }}</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span role="timer" aria-live="off"><ui-icon name="clock" [size]="14" /> {{ elapsed() }}</span>
+    </p>
+  </div>
+</header>
+
+<nav class="palette" [attr.aria-label]="t('practice.navLabel')">
+  @for (q of questions(); track q.id; let i = $index) {
+    <button type="button" class="pal" [class.done]="isAnswered(q.id)" [class.current]="i === index()"
+            [attr.aria-current]="i === index() ? 'step' : null" (click)="go(i)"
+            [attr.aria-label]="t('practice.goToQ', { i: i + 1, state: t(isAnswered(q.id) ? 'practice.stateAnswered' : 'practice.stateOpen') })">
+      {{ i + 1 }}
+    </button>
+  }
+</nav>
+
+@if (question(); as q) {
+  <article class="card" [attr.aria-labelledby]="'q-' + q.id">
+    <p class="q-count">{{ t('practice.qOf', { i: i18n.number(index() + 1), n: i18n.number(questions().length) }) }}</p>
+    <p class="q-text" tabindex="-1" [id]="'q-' + q.id" [lang]="setLang()">{{ q.question }}</p>
+    @if (q.visual) {
+      <app-question-visual [visual]="q.visual" [label]="t('practice.visual')" />
+    }
+
+    <div class="options" role="radiogroup" [attr.aria-labelledby]="'q-' + q.id" (keydown)="onOptionsKey($event)">
+      @for (opt of q.options; track $index; let o = $index) {
+        <option-button [letter]="letters[o]" [radio]="true" [state]="selected() === o ? 'selected' : 'default'"
+                       [focusable]="selected() === null ? o === 0 : selected() === o"
+                       [readonly]="submitting()" (click)="choose(o)" [lang]="setLang()">{{ opt }}</option-button>
+      }
+    </div>
+
+    @if (selected() !== null) {
+      <button type="button" class="clear" (click)="clear()" [disabled]="submitting()">{{ t('practice.clear') }}</button>
+    }
+  </article>
+}
+
+@if (submitError()) {
+  <p class="error" role="alert"><ui-icon name="alert" [size]="18" /> {{ submitError() }}</p>
+}
+
+@if (confirming()) {
+  <section class="confirm" tabindex="-1" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title">{{ t('practice.confirmTitle') }}</h2>
+    <p id="confirm-text">
+      {{ unanswered() > 0 ? t('practice.confirmUnanswered', { n: i18n.number(unanswered()) }) : t('practice.confirmAll') }}
+    </p>
+    <div class="confirm-actions">
+      <ui-button variant="secondary" (click)="confirming.set(false)">{{ t('practice.keep') }}</ui-button>
+      <ui-button (click)="submit()">{{ t('practice.submit') }}</ui-button>
+    </div>
+  </section>
+}
+
+<!-- Sticky action bar (above the bottom nav on mobile). -->
+<div class="bar">
+  <ui-button variant="secondary" [disabled]="index() === 0 || submitting()" (click)="go(index() - 1)">
+    <ui-icon name="arrowLeft" [size]="18" /><span class="lbl">{{ t('practice.prev') }}</span>
+  </ui-button>
+  @if (index() < questions().length - 1) {
+    <ui-button variant="secondary" [disabled]="submitting()" (click)="go(index() + 1)">
+      <span class="lbl">{{ t('practice.next') }}</span><ui-icon name="chevronRight" [size]="18" />
+    </ui-button>
+  }
+  <ui-button class="submit" [loading]="submitting()" (click)="askSubmit()">
+    {{ t(submitting() ? 'practice.submitting' : 'practice.submit') }}
+  </ui-button>
+</div>
