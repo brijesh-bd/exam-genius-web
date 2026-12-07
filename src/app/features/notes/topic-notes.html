@@ -29,7 +29,7 @@
           <div class="wait-head">
             <span class="pulse" aria-hidden="true"><ui-icon name="fileText" [size]="26" /></span>
             <div>
-              <h2>{{ t('notes.writing') }}</h2>
+              <h2>{{ t(g.stage === 'saving' ? 'notes.stageSaving' : g.stage === 'generating' ? 'notes.writing' : 'notes.stageChecking') }}</h2>
               <p class="muted">{{ t('notes.writingSub') }}</p>
             </div>
           </div>
@@ -40,6 +40,15 @@
           }
           <p class="note">{{ t('notes.leaveNote') }}</p>
         </section>
+        @if (g.live; as live) {
+          <section class="live" aria-labelledby="live-title">
+            <h2 id="live-title" class="live-title">{{ t(g.stage === 'saving' ? 'notes.stageSaving' : 'notes.liveTitle') }}</h2>
+            <app-note-content [content]="live" [lang]="lang()" [examId]="target().examId" [subjectId]="target().subjectId ?? ''" />
+            @if (g.writing) {
+              <p class="note" aria-live="polite"><ui-icon name="pencil" [size]="16" />{{ t('notes.writingSection') }}</p>
+            }
+          </section>
+        }
       }
       @default {
         @if (g.phase === 'error') {
@@ -67,6 +76,8 @@
             }
           </section>
         }
+
+        <app-topic-summary [examId]="target().examId" [targetId]="target().id" [scope]="target().scope" [lang]="lang()" />
 
         <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">
           <ui-icon name="pencil" [size]="16" /> {{ t('notes.practiseInstead') }}

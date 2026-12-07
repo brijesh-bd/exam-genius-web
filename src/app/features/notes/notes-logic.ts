@@ -205,10 +205,81 @@ export function notesLink(
   return { commands: ['/notes', examId, id], queryParams };
 }
 
-/** Concept-tree node ids are prefixed (`prefix.…`); flat syllabus topic ids are not. */
-export const isConceptId = (id: string): boolean => id.includes('.');
+/**
+ * Concept-tree prefixes → subject, as in the Flutter app (concept_hierarchy.dart).
+ * Syllabus topic and unit ids also contain dots (`quant.number_system`), so
+ * only these prefixes mark a concept node.
+ */
+const CONCEPT_PREFIXES = new Set([
+  'rm', 'rr', 'ga', 'gs', 'smb', 'sml', 'smr', 'sq', 'sr', 'en', 'ck', 'st', 'fe', 'jc', 'jl', 'jm',
+  'bq', 'br', 'hl', 'ba', 'bc', 'pk', 'cn', 'ph', 'ch', 'bi', 'os', 'db', 'ds', 'al',
+]);
+
+/** True for ids of the hierarchical concept syllabus (`ph.optics.1`), not syllabus topics. */
+export function isConceptId(id: string): boolean {
+  const dot = id.indexOf('.');
+  return dot > 0 && CONCEPT_PREFIXES.has(id.slice(0, dot));
+}
 
 /** Link options for a topic/node id of a note's subject. */
 export function scopeOf(id: string, subjectId: string): { scope?: 'node'; subjectId: string } {
   return isConceptId(id) ? { scope: 'node', subjectId } : { subjectId };
+}
+
+/** Path items with a group header where a broad topic's units start (`topic` null for a plain topic). */
+export function pathGroups<T extends { topicId: string; topicName: string; unitName: string | null }>(
+  items: T[],
+): { topic: string | null; items: T[] }[] {
+  const groups: { topic: string | null; key: string; items: T[] }[] = [];
+  for (const item of items) {
+    const key = item.unitName ? item.topicId : `#${groups.length}`;
+    const last = groups[groups.length - 1];
+    if (last && item.unitName && last.key === key) last.items.push(item);
+    else groups.push({ topic: item.unitName ? item.topicName : null, key, items: [item] });
+  }
+  return groups.map(({ topic, items: list }) => ({ topic, items: list }));
+}
+
+/** Where a path item opens: its latest saved note, else the topic's notes page. */
+export function itemLink(
+  examId: string,
+  subjectId: string,
+  item: { id: string; latestNoteId: string | null },
+): { commands: string[]; queryParams: Record<string, string> } {
+  if (item.latestNoteId) return { commands: ['/notes/view', item.latestNoteId], queryParams: {} };
+  return notesLink(examId, item.id, scopeOf(item.id, subjectId));
+}
+
+export interface Flashcard {
+  front: string;
+  back: string;
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** Flashcards from a note: each concept (term → definition) and formula (name → expression + meaning). */
+export function flashcardsFrom(c: NoteContentJson | null | undefined): Flashcard[] {
+  const cards: Flashcard[] = [];
+  for (const k of c?.concepts ?? []) {
+    const front = str(k?.term);
+    const back = str(k?.definition);
+    if (front && back) cards.push({ front, back });
+  }
+  for (const f of c?.formulas ?? []) {
+    const name = str(f?.name);
+    const meaning = str(f?.meaning);
+    const expression = str(f?.expression);
+    const front = name || meaning;
+    const back = [expression, name && meaning ? meaning : ''].filter(Boolean).join('\n\n');
+    if (front && back) cards.push({ front, back });
+  }
+  return cards;
+}
+
+export type RevisionBlockKind = 'keyPoints' | 'quickRevision' | 'formulas' | 'tips' | 'mistakes';
+
+/** The revision view of a note: only the parts worth a last look, in this order. */
+export function revisionBlocks(c: NoteContentJson | null | undefined): RevisionBlockKind[] {
+  const has = (v: unknown[] | undefined) => (v ?? []).some((x) => (typeof x === 'string' ? x.trim() : x));
+  return (['keyPoints', 'quickRevision', 'formulas', 'tips', 'mistakes'] as const).filter((k) => has(c?.[k] as unknown[] | undefined));
 }

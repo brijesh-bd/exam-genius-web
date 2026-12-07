@@ -99,3 +99,13 @@ export interface NotesGenerateRequest {
   coverage: 'complete';
   requestKey: string;
 }
+
+/** POST /notes/topic-summary — a short AI overview of a topic (cached on the server). */
+export interface TopicSummary {
+  covers?: string;
+  keyConcepts?: string[];
+  definitions?: { term?: string; definition?: string }[];
+  formulas?: { name?: string; expression?: string }[];
+  principles?: string[];
+  examFocus?: string[];
+}

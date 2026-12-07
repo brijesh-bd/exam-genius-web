@@ -1,9 +1,13 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Signal, WritableSignal, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PracticeLanguage } from '../../core/api/api.models';
-import { NotesApi } from '../../core/api/notes.service';
+import { apiUrl } from '../../core/api/api-url';
+import { NoteContentJson } from '../../core/api/notes.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { isRetryableError } from '../../core/i18n/language.service';
 import { NotesTarget, notesTargetKey } from './notes-logic';
+import { LiveNote, streamNotes } from './notes-stream';
 
 export type NotesPhase = 'idle' | 'generating' | 'error' | 'done';
 
@@ -14,10 +18,15 @@ export interface NotesGenState {
   startedAt: number | null;
   noteId: string | null;
   error: unknown;
+  /** Server stage while writing; the note so far (kept in memory only). */
+  stage: 'checking' | 'generating' | 'saving' | null;
+  live: NoteContentJson | null;
+  /** A section is being written right now. */
+  writing: boolean;
 }
 
 const STORAGE_PREFIX = 'eg.notesGen.';
-const IDLE: NotesGenState = { phase: 'idle', requestKey: null, startedAt: null, noteId: null, error: null };
+const IDLE: NotesGenState = { phase: 'idle', requestKey: null, startedAt: null, noteId: null, error: null, stage: null, live: null, writing: false };
 
 function newKey(): string {
   return `n-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
@@ -30,7 +39,7 @@ function newKey(): string {
  */
 @Injectable({ providedIn: 'root' })
 export class NotesStore {
-  private readonly api = inject(NotesApi);
+  private readonly auth = inject(AuthService);
   private readonly states = new Map<string, WritableSignal<NotesGenState>>();
   private readonly subs = new Map<string, Subscription>();
 
@@ -56,24 +65,41 @@ export class NotesStore {
     this.set(target, lang, IDLE);
   }
 
+  /**
+   * Streams the note (POST /notes/generate/stream, protocol 2): finished
+   * pieces appear as they are written. Same requestKey on retry / reload →
+   * the server returns the saved note or rejoins the running generation.
+   */
   private run(target: NotesTarget, lang: PracticeLanguage): void {
     const key = notesTargetKey(target, lang);
     const st = this.entry(target, lang);
     this.subs.get(key)?.unsubscribe();
+    const live = new LiveNote();
+    const body = {
+      examId: target.examId,
+      ...(target.scope === 'node' ? { nodeId: target.id } : { topicId: target.id }),
+      language: lang,
+      coverage: 'complete',
+      requestKey: st().requestKey ?? newKey(),
+      protocol: 2,
+    };
     this.subs.set(
       key,
-      this.api
-        .generate({
-          examId: target.examId,
-          ...(target.scope === 'node' ? { nodeId: target.id } : { topicId: target.id }),
-          language: lang,
-          coverage: 'complete',
-          requestKey: st().requestKey ?? newKey(),
-        })
-        .subscribe({
-          next: (note) => this.set(target, lang, { ...st(), phase: 'done', noteId: note.id, error: null }),
-          error: (error: unknown) => this.set(target, lang, { ...st(), phase: 'error', error }),
-        }),
+      streamNotes(apiUrl('/notes/generate/stream'), this.auth.getToken(), body).subscribe({
+        next: (e) => {
+          if (e.type === 'done') {
+            this.set(target, lang, { ...st(), phase: 'done', noteId: e.note.id, error: null, live: null, writing: false });
+          } else if (e.type === 'status') {
+            st.set({ ...st(), stage: e.stage });
+          } else if (live.apply(e)) {
+            st.set({ ...st(), live: live.isEmpty ? null : live.content(), writing: live.writing });
+          }
+        },
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) this.auth.handleUnauthorized();
+          this.set(target, lang, { ...st(), phase: 'error', error, writing: false });
+        },
+      }),
     );
   }
 
@@ -82,8 +108,8 @@ export class NotesStore {
     this.entry(target, lang).set(next);
     try {
       if (next.phase === 'generating' || next.phase === 'done') {
-        const { error: _e, ...rest } = next;
-        sessionStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(rest));
+        const { phase, requestKey, startedAt, noteId } = next;
+        sessionStorage.setItem(STORAGE_PREFIX + key, JSON.stringify({ phase, requestKey, startedAt, noteId }));
       } else {
         sessionStorage.removeItem(STORAGE_PREFIX + key);
       }
@@ -109,7 +135,7 @@ export class NotesStore {
 function load(key: string): NotesGenState | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_PREFIX + key);
-    return raw ? ({ ...IDLE, ...JSON.parse(raw), error: null } as NotesGenState) : null;
+    return raw ? ({ ...IDLE, ...JSON.parse(raw), error: null, live: null, stage: null, writing: false } as NotesGenState) : null;
   } catch {
     return null;
   }

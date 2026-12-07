@@ -1,0 +1,83 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let s = load.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton width="60%" height="36px" />
+      <ui-skeleton height="220px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('notes.loadFailed')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="load.reload()">
+      <a class="link-btn" routerLink="/notes">{{ t('nav.notes') }}</a>
+    </ui-state>
+  } @else if (note(); as n) {
+    <header class="head">
+      <p class="eyebrow">{{ title() }}</p>
+      <h1 [lang]="n.language">{{ noteTitle() }}</h1>
+      <a class="link-btn back" [routerLink]="['/notes/view', n.id]"><ui-icon name="arrowLeft" [size]="16" />{{ t('notes.fullNote') }}</a>
+    </header>
+
+    @if (tool() === 'revision') {
+      @if (!blocks().length) {
+        <ui-state icon="fileText" [title]="t('notes.noRevision')" />
+      }
+      <div class="blocks" [lang]="n.language">
+        @for (k of blocks(); track k) {
+          <section class="card block" [class]="'card block ' + k">
+            <h2>{{ blockTitle(k) }}</h2>
+            @if (k === 'formulas') {
+              <ul class="formulas">
+                @for (f of n.content?.formulas ?? []; track $index) {
+                  <li>
+                    @if (f.name) {
+                      <strong>{{ f.name }}</strong>
+                    }
+                    @if (f.expression) {
+                      <span class="expr" lang="en">{{ f.expression }}</span>
+                    }
+                    @if (f.meaning) {
+                      <span class="muted">{{ f.meaning }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <ul class="bullets">
+                @for (x of strings(k); track $index) {
+                  <li>
+                    @if (k === 'mistakes') {
+                      <ui-icon name="x" [size]="16" />
+                    } @else if (k === 'tips') {
+                      <ui-icon name="sparkles" [size]="16" />
+                    } @else {
+                      <ui-icon name="check" [size]="16" />
+                    }
+                    <span>{{ x }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      @if (card(); as c) {
+        <p class="count" aria-live="polite">{{ t('notes.cardCount', { n: i18n.number(index() + 1), total: i18n.number(cards().length) }) }}</p>
+        <button type="button" class="flip" [class.back]="flipped()" [attr.aria-pressed]="flipped()"
+                [attr.aria-label]="t('notes.flipHint')" (click)="flipped.set(!flipped())" [lang]="n.language">
+          <span class="side-label">{{ t(flipped() ? 'notes.answer' : 'notes.question') }}</span>
+          <span class="face" aria-live="polite">{{ flipped() ? c.back : c.front }}</span>
+        </button>
+        <p class="hint">{{ t('notes.flipHint') }}</p>
+        <div class="nav">
+          <ui-button variant="secondary" (click)="go(-1)"><ui-icon name="arrowLeft" [size]="16" />{{ t('notes.prevCard') }}</ui-button>
+          <ui-button (click)="go(1)">{{ t('notes.nextCard') }}<ui-icon name="chevronRight" [size]="16" /></ui-button>
+        </div>
+      } @else {
+        <ui-state icon="layers" [title]="t('notes.noFlashcards')" />
+      }
+    }
+  }
+</div>

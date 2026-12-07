@@ -60,3 +60,6 @@
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 .elapsed { font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+.live { display: flex; flex-direction: column; gap: var(--space-3); }
+.live-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }

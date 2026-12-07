@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { isRetryableError } from '../../core/i18n/language.service';
 import { inline, parseMarkdown } from '../../shared/markdown';
-import { isConceptId, legacyFigures, nextTopics, notesLink, presentSections, scopeOf, toFigure } from './notes-logic';
+import { flashcardsFrom, isConceptId, itemLink, revisionBlocks, legacyFigures, nextTopics, notesLink, pathGroups, presentSections, scopeOf, toFigure } from './notes-logic';
 
 describe('safe markdown', () => {
   it('parses inline bold, italic and code, leaving unclosed markers as text', () => {
@@ -65,9 +65,10 @@ describe('note sections and links', () => {
   });
 
   it('builds topic and concept-node links', () => {
-    expect(isConceptId('math.ratio.1')).toBe(true);
+    expect(isConceptId('rm.ratio.1')).toBe(true);
+    expect(isConceptId('quant.number_system')).toBe(false);
     expect(isConceptId('ssc-cgl-ratio')).toBe(false);
-    expect(notesLink('e', 'math.a', scopeOf('math.a', 's'))).toEqual({ commands: ['/notes', 'e', 'math.a'], queryParams: { scope: 'node', subject: 's' } });
+    expect(notesLink('e', 'ph.a', scopeOf('ph.a', 's'))).toEqual({ commands: ['/notes', 'e', 'ph.a'], queryParams: { scope: 'node', subject: 's' } });
     expect(notesLink('e', 't1', scopeOf('t1', 's'))).toEqual({ commands: ['/notes', 'e', 't1'], queryParams: { subject: 's' } });
   });
 });
@@ -83,5 +84,46 @@ describe('retryable errors', () => {
     expect(isRetryableError(http(503, { code: 'REVISION_BUSY' }))).toBe(true);
     expect(isRetryableError(http(429, { code: 'NOTES_HOURLY' }))).toBe(false);
     expect(isRetryableError(http(502, { code: 'AI_DECLINED', retryable: false }))).toBe(false);
+  });
+});
+
+describe('learning path', () => {
+  const it0 = (id: string, topicId: string, unitName: string | null, latestNoteId: string | null = null) =>
+    ({ id, topicId, topicName: topicId.toUpperCase(), unitName, latestNoteId });
+
+  it('groups consecutive units of one topic under a header', () => {
+    const g = pathGroups([it0('a', 'a', null), it0('b1', 'b', 'x'), it0('b2', 'b', 'y'), it0('c', 'c', null), it0('d', 'd', null)]);
+    expect(g.map((x) => [x.topic, x.items.map((i) => i.id)])).toEqual([[null, ['a']], ['B', ['b1', 'b2']], [null, ['c']], [null, ['d']]]);
+  });
+
+  it('opens the latest note, else the topic notes page', () => {
+    expect(itemLink('e', 's', it0('quant.ns', 'quant.ns', null, 'n1')).commands).toEqual(['/notes/view', 'n1']);
+    expect(itemLink('e', 's', it0('quant.ns', 'quant.ns', null))).toEqual({ commands: ['/notes', 'e', 'quant.ns'], queryParams: { subject: 's' } });
+  });
+});
+
+describe('note revision tools', () => {
+  it('builds flashcards from concepts and formulas', () => {
+    expect(flashcardsFrom({
+      concepts: [{ term: 'GDP', definition: 'Value of output' }, { term: 'x' }],
+      formulas: [{ name: 'SI', expression: 'SI = PRT/100', meaning: 'Simple interest' }, { expression: 'a=b', meaning: 'M' }, { name: 'no back' }],
+    })).toEqual([
+      { front: 'GDP', back: 'Value of output' },
+      { front: 'SI', back: 'SI = PRT/100\n\nSimple interest' },
+      { front: 'M', back: 'a=b' },
+    ]);
+    expect(flashcardsFrom(null)).toEqual([]);
+  });
+
+  it('lists revision blocks the note has', () => {
+    expect(revisionBlocks({ mistakes: ['m'], keyPoints: [' '], tips: [], quickRevision: ['q'] })).toEqual(['quickRevision', 'mistakes']);
+  });
+});
+
+describe('topic summary', () => {
+  it('keeps only lists with content, as lines', async () => {
+    const { summaryBlocks } = await import('./topic-summary');
+    const b = summaryBlocks({ keyConcepts: [' '], definitions: [{ term: 'A', definition: 'B' }, { term: 'x' }], formulas: [{ expression: 'a=b' }, { name: 'N', expression: 'c=d' }] });
+    expect(b.map((x) => [x.title, x.items])).toEqual([['notes.sumDefinitions', ['A: B']], ['notes.sumFormulas', ['a=b', 'N: c=d']]]);
   });
 });

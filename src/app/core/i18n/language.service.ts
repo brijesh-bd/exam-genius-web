@@ -53,6 +53,7 @@ const API_CODES: Record<string, I18nKey> = {
   AI_BAD_REQUEST: 'api.aiUnavailable',
   AI_DECLINED: 'api.aiUnavailable',
   REVISION_BUSY: 'api.revisionBusy',
+  COVERAGE_INCOMPLETE: 'api.coverageIncomplete',
 };
 
 /** The backend error code of a failed request, if any. */

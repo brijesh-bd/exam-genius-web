@@ -17,6 +17,8 @@ import { practiceLink } from '../practice/practice-link';
 import { elapsedSeconds, formatDuration } from '../practice/practice-store';
 import { NotesTarget } from './notes-logic';
 import { NotesStore } from './notes-store';
+import { TopicSummaryPanel } from './topic-summary';
+import { NoteContentView } from './note-content';
 
 /** After this long the waiting screen says writing can take a couple of minutes. */
 export const NOTES_SLOW_AFTER = 20;
@@ -27,7 +29,7 @@ export const NOTES_SLOW_AFTER = 20;
  */
 @Component({
   selector: 'app-topic-notes',
-  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage],
+  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, TopicSummaryPanel, NoteContentView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topic-notes.html',
   styleUrl: './topic-notes.scss',

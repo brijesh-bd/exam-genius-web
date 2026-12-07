@@ -32,6 +32,8 @@
         @if (practice(); as p) {
           <a class="tool" [routerLink]="p.commands" [queryParams]="p.queryParams"><ui-icon name="target" [size]="16" />{{ t('notes.practise') }}</a>
         }
+        <a class="tool" [routerLink]="['/notes/view', n.id, 'revision']"><ui-icon name="sparkles" [size]="16" />{{ t('notes.revision') }}</a>
+        <a class="tool" [routerLink]="['/notes/view', n.id, 'flashcards']"><ui-icon name="layers" [size]="16" />{{ t('notes.flashcards') }}</a>
         <button type="button" class="tool" (click)="print()"><ui-icon name="fileText" [size]="16" />{{ t('notes.print') }}</button>
         <button type="button" class="tool danger" (click)="confirmDelete.set(true)"><ui-icon name="x" [size]="16" />{{ t('notes.delete') }}</button>
       </div>
