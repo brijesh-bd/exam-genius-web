@@ -1,0 +1,158 @@
+<div class="page wrap">
+  @let s = res.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton width="60%" height="32px" />
+      <ui-skeleton height="200px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="res.reload()">
+      <a class="link-btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
+    </ui-state>
+  } @else {
+    @let r = s.data;
+    <section class="summary card" aria-labelledby="result-title">
+      <p class="eyebrow">{{ t('result.title') }}</p>
+      <h1 id="result-title" lang="en">{{ r.examName }}</h1>
+      @if (r.autoSubmitted) {
+        <p class="warn"><ui-icon name="clock" [size]="16" />{{ t('mock.autoSubmitted') }}</p>
+      }
+
+      <div class="score">
+        <span class="score-label">{{ t('result.score') }}</span>
+        <strong>{{ score() }}</strong>
+        <span class="acc">{{ t('result.accuracy') }}: {{ accuracy() }}</span>
+      </div>
+
+      <dl class="counts">
+        <div class="count correct"><dt><ui-icon name="check" [size]="16" /> {{ t('result.correct') }}</dt><dd>{{ i18n.number(r.correct) }}</dd></div>
+        <div class="count wrong"><dt><ui-icon name="x" [size]="16" /> {{ t('result.wrong') }}</dt><dd>{{ i18n.number(r.incorrect) }}</dd></div>
+        <div class="count"><dt><span aria-hidden="true">–</span> {{ t('result.skipped') }}</dt><dd>{{ i18n.number(r.unattempted) }}</dd></div>
+        <div class="count"><dt><ui-icon name="clock" [size]="16" /> {{ t('result.time') }}</dt><dd class="mono">{{ time() }}</dd></div>
+        @if (an(); as a) {
+          @if (a.negativeMarks > 0) {
+            <div class="count wrong"><dt>{{ t('mock.negativeLost') }}</dt><dd>−{{ i18n.number(a.negativeMarks) }}</dd></div>
+          }
+        }
+      </dl>
+
+      <div class="actions">
+        <a class="link-btn solid" routerLink="/mock-tests">{{ t('mock.another') }}</a>
+      </div>
+    </section>
+
+    @defer (on viewport) {
+      @let ast = analysis.state();
+      @if (ast.status === 'loading') {
+        <ui-skeleton height="160px" radius="var(--radius-lg)" />
+      } @else if (an(); as a) {
+        @if (insights().length || a.ai) {
+          <section class="card" aria-labelledby="insight-title">
+            <h2 id="insight-title">{{ t('mock.analysis') }}</h2>
+            @if (insights().length) {
+              <ul class="insights">
+                @for (line of insights(); track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            }
+            @if (a.ai) {
+              <div class="ai">
+                <h3><ui-icon name="sparkles" [size]="16" /> {{ t('mock.aiSummary') }}</h3>
+                <app-ai-text [text]="a.ai.summary" lang="en" />
+                @if (a.ai.tips.length) {
+                  <ul>
+                    @for (tip of a.ai.tips; track $index) {
+                      <li lang="en">{{ tip }}</li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (a.subjects.length) {
+          <section class="card" aria-labelledby="subj-title">
+            <h2 id="subj-title">{{ t('mock.bySubject') }}</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('mock.subject') }}</th>
+                    <th scope="col">{{ t('result.score') }}</th>
+                    <th scope="col">{{ t('result.correct') }}</th>
+                    <th scope="col">{{ t('result.wrong') }}</th>
+                    <th scope="col">{{ t('result.accuracy') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (sub of a.subjects; track sub.subjectId) {
+                    <tr>
+                      <th scope="row" lang="en">{{ sub.subjectName }}</th>
+                      <td>{{ i18n.number(sub.score) }} / {{ i18n.number(sub.maxScore) }}</td>
+                      <td>{{ i18n.number(sub.correct) }}</td>
+                      <td>{{ i18n.number(sub.incorrect) }}</td>
+                      <td>
+                        <span class="bar-cell">
+                          <span class="meter" aria-hidden="true"><span [style.width.%]="sub.accuracy"></span></span>
+                          {{ pct(sub.accuracy) }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (a.recommendations.length && a.examId) {
+          <section class="card" aria-labelledby="weak-title">
+            <h2 id="weak-title">{{ t('mock.weakTopics') }}</h2>
+            <p class="note">{{ t('mock.weakText') }}</p>
+            <ul class="weak">
+              @for (w of a.recommendations; track w.topicId) {
+                <li>
+                  <div>
+                    <strong lang="en">{{ w.topicName }}</strong>
+                    <span class="muted small">
+                      @if (w.subjectName) { <span lang="en">{{ w.subjectName }}</span> · }
+                      {{ t('mock.wrongOf', { w: i18n.number(w.incorrect), n: i18n.number(w.attempted) }) }}
+                    </span>
+                  </div>
+                  <a class="link-btn outline" [routerLink]="['/practice', a.examId, w.topicId]">{{ t('mock.practiseTopic') }}</a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    } @placeholder {
+      <ui-skeleton height="160px" radius="var(--radius-lg)" />
+    }
+
+    <section class="review" aria-labelledby="review-title">
+      <h2 id="review-title">{{ t('result.review') }}</h2>
+      <div class="filters" role="group" [attr.aria-label]="t('result.filter')">
+        @for (f of filters; track f.id) {
+          <button type="button" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+            {{ t(f.key, { n: i18n.number(counts()[f.id]) }) }}
+          </button>
+        }
+      </div>
+      @if (reviews().length) {
+        <ol class="items">
+          @for (rv of reviews(); track rv.questionId) {
+            <li class="item" [class]="status(rv)">
+              <app-review-item [review]="rv" [num]="num(rv)" [setLang]="setLang()" />
+            </li>
+          }
+        </ol>
+      } @else {
+        <ui-state icon="check" [title]="t('result.none')" />
+      }
+    </section>
+  }
+</div>

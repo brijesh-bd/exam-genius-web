@@ -55,7 +55,32 @@ export const routes: Routes = [
       },
       { path: 'notes', title: 'Notes · ExamGenius AI', ...comingSoon('page.notes', 'fileText') },
       { path: 'notes/:topicId', title: 'Notes · ExamGenius AI', ...comingSoon('page.notes', 'fileText') },
-      { path: 'mock-tests', title: 'Mock Tests · ExamGenius AI', ...comingSoon('page.mock', 'clipboard') },
+      {
+        path: 'mock-tests',
+        title: 'Mock Tests · ExamGenius AI',
+        loadComponent: () => import('./features/mock-test/mock-dashboard').then((m) => m.MockDashboardPage),
+      },
+      {
+        path: 'mock-tests/custom',
+        title: 'Custom mock test · ExamGenius AI',
+        loadComponent: () => import('./features/mock-test/mock-custom').then((m) => m.MockCustomPage),
+      },
+      {
+        path: 'mock-tests/start',
+        title: 'Instructions · ExamGenius AI',
+        loadComponent: () => import('./features/mock-test/mock-start').then((m) => m.MockStartPage),
+      },
+      {
+        path: 'mock-tests/exam/:sessionId',
+        title: 'Mock test · ExamGenius AI',
+        canDeactivate: [(c: { canLeave?: () => boolean }) => c.canLeave?.() ?? true],
+        loadComponent: () => import('./features/mock-test/mock-exam').then((m) => m.MockExamPage),
+      },
+      {
+        path: 'mock-tests/result/:resultId',
+        title: 'Mock test result · ExamGenius AI',
+        loadComponent: () => import('./features/mock-test/mock-result').then((m) => m.MockResultPage),
+      },
       {
         path: 'profile',
         title: 'Profile · ExamGenius AI',

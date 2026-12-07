@@ -1,0 +1,92 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let s = dash.state();
+  @if (!spec()) {
+    <ui-state icon="clipboard" [title]="t('mock.badLink')">
+      <a class="link-btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
+    </ui-state>
+  } @else if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton width="70%" height="32px" />
+      <ui-skeleton height="240px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="dash.reload()" />
+  } @else if (!summary()) {
+    <ui-state icon="clipboard" [title]="t('mock.unavailable')">
+      <a class="link-btn" routerLink="/mock-tests" [queryParams]="{ exam: spec()!.examId }">{{ t('nav.mock') }}</a>
+    </ui-state>
+  } @else {
+    @let m = summary()!;
+    <header class="head">
+      <p class="eyebrow">{{ t('mock.instructions') }}</p>
+      <h1 lang="en">{{ m.title }}</h1>
+      <ul class="facts">
+        @if (m.questions) {
+          <li><ui-icon name="layers" [size]="14" />{{ t('mock.nQuestions', { n: i18n.number(m.questions) }) }}</li>
+        }
+        @if (m.marks) {
+          <li><ui-icon name="target" [size]="14" />{{ t('mock.nMarks', { n: i18n.number(m.marks) }) }}</li>
+        }
+        @if (m.minutes) {
+          <li><ui-icon name="clock" [size]="14" />{{ t('mock.nMinutes', { n: i18n.number(m.minutes) }) }}</li>
+        }
+      </ul>
+    </header>
+
+    @if (m.sections.length) {
+      <section class="card" aria-labelledby="sec-title">
+        <h2 id="sec-title">{{ t('mock.sections') }}</h2>
+        <ol class="sections">
+          @for (sec of m.sections; track sec.name) {
+            <li>
+              <span lang="en">{{ sec.name }}</span>
+              <span class="muted">
+                {{ t('mock.nQuestions', { n: i18n.number(sec.questions) }) }}
+                @if (m.sectional && sec.minutes) { · {{ t('mock.nMinutes', { n: i18n.number(sec.minutes) }) }} }
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    <section class="card" aria-labelledby="rules-title">
+      <h2 id="rules-title">{{ t('mock.rulesTitle') }}</h2>
+      <ul class="rules">
+        <li>{{ t('mock.ruleTimer') }}</li>
+        @if (m.sectional) {
+          <li>{{ t('mock.ruleSectional') }}</li>
+        }
+        <li>{{ t(m.negative ? 'mock.ruleNegative' : 'mock.ruleNoNegative') }}</li>
+        <li>{{ t('mock.rulePalette') }}</li>
+        <li>{{ t('mock.ruleSaved') }}</li>
+        <li>{{ t('mock.ruleAuto') }}</li>
+      </ul>
+      <p class="note"><ui-icon name="languages" [size]="16" />{{ t('mock.langNote', { lang: t(i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn') }) }}</p>
+
+      <label class="agree">
+        <input type="checkbox" [checked]="agreed()" (change)="agreed.set($any($event.target).checked)" />
+        <span>{{ t('mock.agree') }}</span>
+      </label>
+
+      @if (error()) {
+        <div class="error" role="alert">
+          <ui-icon name="alert" [size]="18" />
+          <div>
+            <p>{{ errorText() }}</p>
+            @if (offer() > 0) {
+              <ui-button size="sm" variant="secondary" (click)="start(true)">{{ t('mock.startWith', { n: i18n.number(offer()) }) }}</ui-button>
+            }
+          </div>
+        </div>
+      }
+
+      <ui-button size="lg" [fullWidth]="true" [disabled]="!agreed()" [loading]="starting()" (click)="start()">
+        {{ t(starting() ? 'mock.starting' : 'mock.begin') }}
+      </ui-button>
+    </section>
+  }
+</div>

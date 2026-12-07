@@ -26,6 +26,12 @@ const API_CODES: Record<string, I18nKey> = {
   AI_HOURLY_LIMIT: 'api.aiHourly',
   NOT_LEAF: 'api.notLeaf',
   MULTIPLE_NODES: 'api.notLeaf',
+  DAILY_MOCKS: 'api.dailyMocks',
+  PATTERN_UNAVAILABLE: 'api.patternUnavailable',
+  PAPER_UNAVAILABLE: 'api.paperUnavailable',
+  MOCK_INSUFFICIENT: 'api.mockInsufficient',
+  MOCK_EXPIRED: 'api.mockExpired',
+  MOCK_CLOSED: 'api.mockClosed',
 };
 
 /** The backend error code of a failed request, if any. */

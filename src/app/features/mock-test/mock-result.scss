@@ -1,0 +1,88 @@
+@use '../../../styles/breakpoints' as bp;
+@use 'mock';
+@use '../practice/result';
+
+@include mock.base;
+@include mock.card;
+@include mock.note;
+@include mock.warn;
+@include mock.link-btn;
+@include result.result-styles;
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 860px;
+}
+
+.small { font-size: var(--fs-sm); }
+
+.counts { @include bp.md { grid-template-columns: repeat(5, 1fr); } }
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  line-height: var(--lh-body);
+}
+
+.ai {
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+
+  h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--color-primary); }
+  ul { margin: 0; padding-inline-start: var(--space-5); }
+  max-width: 70ch;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+
+  th, td { padding: var(--space-2) var(--space-3); text-align: start; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+  thead th { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); }
+  tbody th { font-weight: 600; white-space: normal; min-width: 120px; }
+}
+
+.bar-cell { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.meter {
+  display: inline-block;
+  width: 56px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+
+  span { display: block; height: 100%; background: var(--color-primary); }
+}
+
+.weak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  }
+}

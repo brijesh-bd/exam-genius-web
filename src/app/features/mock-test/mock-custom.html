@@ -1,0 +1,117 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  <header class="head">
+    <p class="eyebrow">{{ t('page.mock') }}</p>
+    <h1>{{ t('mock.customTitle') }}</h1>
+    <p class="muted">{{ t('mock.customText') }}</p>
+  </header>
+
+  @let s = dash.state();
+  @if (!exam()) {
+    <ui-state icon="clipboard" [title]="t('mock.noExam')">
+      <a class="link-btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
+    </ui-state>
+  } @else if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      @for (k of [1, 2, 3, 4]; track k) {
+        <ui-skeleton height="56px" radius="var(--radius-md)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="dash.reload()" />
+  } @else {
+    <section class="card" aria-labelledby="subj-title">
+      <h2 id="subj-title">{{ t('mock.pickSubjects') }}</h2>
+      <p class="note">{{ t('mock.pickSubjectsHint') }}</p>
+      <ul class="subjects">
+        @for (sub of s.data.subjects; track sub.id) {
+          @let st = subjectState(sub);
+          @let n = levelCount(sub);
+          <li class="subject" [class.on]="st !== 'none'">
+            <div class="subject-row">
+              <label class="check">
+                <input type="checkbox" [checked]="st === 'all'" [indeterminate]="st === 'some'" [disabled]="n === 0 && st === 'none'"
+                       (change)="toggleSubject(sub)" />
+                <span class="name" lang="en">{{ sub.name }}</span>
+                <span class="count">{{ t('mock.nAvailable', { n: i18n.number(n) }) }}</span>
+              </label>
+              @if (sub.chapters.length) {
+                <button type="button" class="expand" [attr.aria-expanded]="open() === sub.id"
+                        [attr.aria-controls]="'ch-' + sub.id" (click)="toggleOpen(sub.id)"
+                        [attr.aria-label]="t('mock.chaptersOf', { s: sub.name })">
+                  <ui-icon name="chevronDown" [size]="18" />
+                </button>
+              }
+            </div>
+            @if (open() === sub.id) {
+              <ul class="chapters" [id]="'ch-' + sub.id">
+                @for (ch of sub.chapters; track ch.id) {
+                  @let cn = chapterLevel(ch);
+                  <li>
+                    <label class="check">
+                      <input type="checkbox" [checked]="topicIds().includes(ch.id)" [disabled]="cn === 0 && !topicIds().includes(ch.id)"
+                             (change)="toggleChapter(sub, ch.id)" />
+                      <span class="name" lang="en">{{ ch.name }}</span>
+                      <span class="count">{{ i18n.number(cn) }}</span>
+                    </label>
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="level-title">
+      <h2 id="level-title">{{ t('mock.difficulty') }}</h2>
+      <div class="chips" role="radiogroup" aria-labelledby="level-title">
+        @for (l of levels; track l.id) {
+          <label class="chip" [class.checked]="difficulty() === l.id">
+            <input type="radio" name="level" [checked]="difficulty() === l.id" (change)="difficulty.set(l.id)" />
+            {{ t(l.key) }}
+          </label>
+        }
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="size-title">
+      <h2 id="size-title">{{ t('mock.size') }}</h2>
+      <div class="chips" role="radiogroup" aria-labelledby="size-title">
+        @for (c of counts; track c) {
+          <label class="chip" [class.checked]="count() === c">
+            <input type="radio" name="count" [checked]="count() === c" (change)="count.set(c)" />
+            {{ i18n.number(c) }}
+          </label>
+        }
+      </div>
+
+      <label class="field">
+        <span>{{ t('mock.time') }}</span>
+        <select (change)="setMinutes($any($event.target).value)">
+          <option value="auto" [selected]="minutes() === null">{{ t('mock.timeAuto', { n: i18n.number(autoMinutes()) }) }}</option>
+          @for (m of minuteOptions; track m) {
+            <option [value]="m" [selected]="minutes() === m">{{ t('mock.nMinutes', { n: i18n.number(m) }) }}</option>
+          }
+        </select>
+      </label>
+    </section>
+
+    <div class="summary" aria-live="polite">
+      @if (!hasSelection()) {
+        <p class="note"><ui-icon name="alert" [size]="16" />{{ t('mock.pickOne') }}</p>
+      } @else if (size() < minCount()) {
+        <p class="warn"><ui-icon name="alert" [size]="16" />{{ t('mock.tooFew', { n: i18n.number(available()), min: i18n.number(minCount()) }) }}</p>
+      } @else if (size() < count()) {
+        <p class="warn"><ui-icon name="alert" [size]="16" />{{ t('mock.onlyN', { n: i18n.number(size()) }) }}</p>
+      } @else {
+        <p class="note"><ui-icon name="check" [size]="16" />{{ t('mock.willHave', { n: i18n.number(size()), m: i18n.number(minutes() ?? autoMinutes()) }) }}</p>
+      }
+      <ui-button size="lg" [fullWidth]="true" [disabled]="!canStart()" (click)="next()">
+        {{ t('mock.continue') }} <ui-icon name="chevronRight" [size]="18" />
+      </ui-button>
+    </div>
+  }
+</div>
