@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, firstValueFrom, tap } from 'rxjs';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { AuthResponse, RegisterRequest, User } from '../api/api.models';
 import { apiUrl } from '../api/api-url';
 import { TokenStorage } from './token-storage';
@@ -33,6 +33,14 @@ export class AuthService {
     return this.http
       .post<AuthResponse>(apiUrl('/auth/register'), body)
       .pipe(tap((r) => this.startSession(r, remember)));
+  }
+
+  /** Saves the user's target exam (PATCH /auth/me) and updates the session user. */
+  updateTargetExam(targetExamId: string): Observable<User> {
+    return this.http.patch<{ user: User }>(apiUrl('/auth/me'), { targetExamId }).pipe(
+      map((r) => r.user),
+      tap((user) => this._user.set(user)),
+    );
   }
 
   /**

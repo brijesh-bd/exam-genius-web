@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { I18nKey } from '../../core/i18n/en';
+import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Icon, IconName } from '../../shared/ui/icon';
 import { Logo } from '../../shared/ui/logo';

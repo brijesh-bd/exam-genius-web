@@ -2,8 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { ApiErrorBody } from '../api/api.models';
-import { EN, I18nKey } from './en';
-import { HI } from './hi';
+import { EN, HI, I18nKey } from './i18n';
 
 export type Lang = 'en' | 'hi';
 const STORAGE_KEY = 'eg.lang';
@@ -34,8 +33,14 @@ export class LanguageService {
   }
 
   /** Reads the language signal, so OnPush templates re-render when it changes. */
-  t(key: I18nKey): string {
-    return (this.lang() === 'hi' ? HI : EN)[key];
+  t(key: I18nKey, params?: Record<string, string | number>): string {
+    const text = (this.lang() === 'hi' ? HI : EN)[key];
+    return params ? text.replace(/\{(\w+)\}/g, (m, p: string) => String(params[p] ?? m)) : text;
+  }
+
+  /** Locale-aware number formatting for the current language. */
+  number(value: number, options?: Intl.NumberFormatOptions): string {
+    return new Intl.NumberFormat(this.lang() === 'hi' ? 'hi-IN' : 'en-IN', options).format(value);
   }
 
   set(lang: Lang): void {

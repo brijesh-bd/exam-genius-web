@@ -1,0 +1,74 @@
+<div class="page">
+  <a class="back" routerLink="/"><ui-icon name="arrowLeft" [size]="18" />{{ t('nav.home') }}</a>
+
+  @let s = subject.state();
+  @if (s.status === 'loading') {
+    <div class="head" aria-busy="true">
+      <ui-skeleton width="48px" height="48px" radius="var(--radius-md)" />
+      <div class="head-text"><ui-skeleton width="200px" height="28px" /><ui-skeleton width="80px" height="14px" /></div>
+    </div>
+    <ui-skeleton height="48px" radius="var(--radius-md)" />
+    <ul class="topics">
+      @for (k of skeletons; track k) {
+        <li class="topic"><ui-skeleton width="60%" /><ui-skeleton width="160px" height="36px" radius="var(--radius-md)" /></li>
+      }
+    </ul>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+              (retry)="subject.reload()" />
+  } @else if (!s.data) {
+    <ui-state icon="layers" [title]="t('subject.notFound')">
+      <a class="link-btn" routerLink="/">{{ t('common.goHome') }}</a>
+    </ui-state>
+  } @else {
+    <header class="head">
+      <span class="icon"><ui-icon [name]="icon()" [size]="24" /></span>
+      <div class="head-text">
+        <h1 lang="en">{{ s.data.name }}</h1>
+        <p>{{ t('home.topicCount', { n: i18n.number(s.data.topics.length) }) }}</p>
+      </div>
+    </header>
+
+    @if (!s.data.topics.length) {
+      <ui-state icon="layers" [title]="t('subject.empty')" />
+    } @else {
+      <div class="search" role="search">
+        <label for="topic-search" class="visually-hidden">{{ t('subject.searchLabel') }}</label>
+        <ui-icon class="search-icon" name="search" />
+        <input id="topic-search" type="search" [value]="query()" (input)="onSearch($event)"
+               [placeholder]="t('subject.searchPh')" autocomplete="off" enterkeyhint="search" />
+        @if (query()) {
+          <button type="button" class="clear" [attr.aria-label]="t('subject.clear')" (click)="query.set('')">
+            <ui-icon name="x" [size]="18" />
+          </button>
+        }
+      </div>
+
+      <p class="visually-hidden" aria-live="polite">{{ t('subject.resultCount', { n: topics().length }) }}</p>
+
+      @if (topics().length) {
+        <ul class="topics">
+          @for (topic of topics(); track topic.id; let i = $index) {
+            <li class="topic">
+              <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="name" lang="en">{{ topic.name }}</span>
+              <span class="topic-actions">
+                <a class="btn" [routerLink]="['/notes', topic.id]" [attr.aria-label]="t('subject.notesFor', { topic: topic.name })">
+                  <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
+                </a>
+                <a class="btn primary" [routerLink]="['/practice', topic.id]"
+                   [attr.aria-label]="t('subject.practiceFor', { topic: topic.name })">
+                  <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
+                </a>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ui-state icon="search" [title]="t('subject.noMatch', { q: query() })">
+          <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+        </ui-state>
+      }
+    }
+  }
+</div>

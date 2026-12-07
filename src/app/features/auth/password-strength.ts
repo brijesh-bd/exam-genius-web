@@ -1,4 +1,4 @@
-import { I18nKey } from '../../core/i18n/en';
+import { I18nKey } from '../../core/i18n/i18n';
 
 export type StrengthScore = 0 | 1 | 2 | 3 | 4;
 

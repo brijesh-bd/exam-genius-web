@@ -1,0 +1,169 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host { display: block; }
+
+.head {
+  margin-bottom: var(--space-6);
+
+  h1 { margin: 0 0 var(--space-2); font-size: var(--fs-3xl); }
+  p { margin: 0; max-width: 60ch; color: var(--color-text-muted); }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+
+.cat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-3);
+
+  @include bp.sm { grid-template-columns: repeat(2, 1fr); }
+  @include bp.lg { grid-template-columns: repeat(3, 1fr); }
+}
+
+.exam {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color var(--duration) var(--ease);
+
+  &:hover { border-color: var(--color-primary); }
+
+  // Visually hidden native radio keeps keyboard + screen reader behaviour.
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &.checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.badge {
+  padding: 2px var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: transparent;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+
+  .checked & {
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+// Sticky action bar (above the bottom nav on mobile).
+.bar {
+  position: sticky;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+
+  @include bp.md {
+    bottom: 0;
+    margin: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+}
+
+.bar-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+
+  ui-button { flex: 1; max-width: 280px; }
+}
+
+.cancel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+
+  &:hover { text-decoration: underline; }
+}
+
+.msg {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.error { color: var(--color-danger); }

@@ -15,3 +15,10 @@ export function safeReturnUrl(raw: string | null | undefined): string {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/';
   return raw;
 }
+
+/**
+ * First-time users (no target exam saved) must choose one before using the app.
+ * Apply after authGuard on the signed-in shell.
+ */
+export const examSelectedGuard: CanActivateFn = () =>
+  inject(AuthService).user()?.targetExamId ? true : inject(Router).createUrlTree(['/exam']);

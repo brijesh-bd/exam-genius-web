@@ -1,0 +1,128 @@
+<div class="page">
+  <section class="hero">
+    <h1>{{ greeting() }}</h1>
+    <div class="exam">
+      <ui-icon name="graduation" />
+      <span class="exam-label">{{ t('home.preparingFor') }}</span>
+      @switch (exam.state().status) {
+        @case ('loading') {
+          <ui-skeleton width="120px" height="20px" />
+        }
+        @case ('ok') {
+          @if (exam.state(); as s) {
+            @if (s.status === 'ok') {
+              <strong lang="en">{{ s.data?.name ?? '—' }}</strong>
+            }
+          }
+        }
+        @case ('error') {
+          <strong>—</strong>
+        }
+      }
+      <a class="change" routerLink="/exam">{{ t('common.change') }}</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="qa-title">
+    <h2 id="qa-title" class="section-title">{{ t('home.quickActions') }}</h2>
+    <ul class="actions">
+      @for (a of actions; track a.path) {
+        <li>
+          <a class="action" [routerLink]="a.path">
+            <span class="action-icon"><ui-icon [name]="a.icon" /></span>
+            <span class="action-text">
+              <strong>{{ t(a.title) }}</strong>
+              <span>{{ t(a.sub) }}</span>
+            </span>
+            <ui-icon class="chev" name="chevronRight" [size]="18" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="progress-title" [attr.aria-busy]="summary.state().status === 'loading'">
+    @switch (summary.state().status) {
+      @case ('loading') {
+        <div class="stats">
+          @for (s of [1, 2, 3]; track s) {
+            <div class="stat"><ui-skeleton width="60%" height="14px" /><ui-skeleton width="40%" height="28px" /></div>
+          }
+        </div>
+      }
+      @case ('error') {
+        <h2 id="progress-title" class="section-title">{{ t('home.progress') }}</h2>
+        <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+                  (retry)="summary.reload()" />
+      }
+      @case ('ok') {
+        @if (stats(); as list) {
+          <h2 id="progress-title" class="section-title">{{ t('home.progress') }}</h2>
+          <dl class="stats">
+            @for (s of list; track s.label) {
+              <div class="stat">
+                <dt>{{ t(s.label) }}</dt>
+                <dd>{{ s.value }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <div class="start">
+            <span class="start-icon"><ui-icon name="sparkles" [size]="24" /></span>
+            <div>
+              <h2 id="progress-title">{{ t('home.startTitle') }}</h2>
+              <p>{{ t('home.startText') }}</p>
+              <div class="start-cta">
+                <a class="btn primary" routerLink="/practice">{{ t('nav.practice') }}</a>
+                <a class="btn" routerLink="/notes">{{ t('nav.notes') }}</a>
+                <a class="btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
+
+  <section aria-labelledby="subjects-title" [attr.aria-busy]="syllabus.state().status === 'loading'">
+    <h2 id="subjects-title" class="section-title">{{ t('home.subjects') }}</h2>
+    @switch (syllabus.state().status) {
+      @case ('loading') {
+        <div class="subjects">
+          @for (s of skeletons; track s) {
+            <div class="subject"><ui-skeleton width="44px" height="44px" radius="var(--radius-md)" />
+              <div class="subject-text"><ui-skeleton width="70%" /><ui-skeleton width="40%" height="12px" /></div></div>
+          }
+        </div>
+      }
+      @case ('error') {
+        <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
+                  (retry)="syllabus.reload()" />
+      }
+      @case ('ok') {
+        @if (syllabus.state(); as s) {
+          @if (s.status === 'ok') {
+            @if (s.data.subjects.length) {
+              <ul class="subjects">
+                @for (sub of s.data.subjects; track sub.id) {
+                  <li>
+                    <a class="subject" [routerLink]="['/subjects', sub.id]">
+                      <span class="subject-icon"><ui-icon [name]="icon(sub.id)" [size]="22" /></span>
+                      <span class="subject-text">
+                        <strong lang="en">{{ sub.name }}</strong>
+                        <span>{{ t('home.topicCount', { n: i18n.number(sub.topics.length) }) }}</span>
+                      </span>
+                      <ui-icon class="chev" name="chevronRight" [size]="18" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <ui-state icon="layers" [title]="t('home.subjectsEmpty')" />
+            }
+          }
+        }
+      }
+    }
+  </section>
+</div>

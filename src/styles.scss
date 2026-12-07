@@ -26,7 +26,16 @@ h1, h2, h3 { line-height: var(--lh-heading); }
 }
 
 .muted { color: var(--color-text-muted); }
-.page { max-width: 1200px; margin: var(--space-8) auto; padding: 0 var(--space-4); }
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-8);
+}
+
+@media (min-width: 960px) {
+  .page { padding: var(--space-8) var(--space-6) var(--space-12); }
+}
 
 .btn-text {
   font: inherit;

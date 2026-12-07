@@ -1,0 +1,69 @@
+<div class="page">
+  <h1>{{ t('profile.title') }}</h1>
+
+  @if (user(); as u) {
+    <section class="card who">
+      <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+      <div class="who-text">
+        <strong class="name">{{ u.name }}</strong>
+        <span class="muted">{{ mobile() }}</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="acc-title">
+      <h2 id="acc-title">{{ t('profile.account') }}</h2>
+      <dl>
+        <div class="row">
+          <dt>{{ t('profile.name') }}</dt>
+          <dd>{{ u.name }}</dd>
+        </div>
+        <div class="row">
+          <dt>{{ t('profile.mobile') }}</dt>
+          <!-- Masked: only the last 4 digits are shown. -->
+          <dd>{{ mobile() }}</dd>
+        </div>
+        <div class="row">
+          <dt>{{ t('profile.email') }}</dt>
+          <dd [class.muted]="!u.email">{{ u.email || t('profile.notSet') }}</dd>
+        </div>
+        <div class="row">
+          <dt>{{ t('profile.exam') }}</dt>
+          <dd class="exam">
+            @let ex = exam.state();
+            @if (ex.status === 'loading') {
+              <ui-skeleton width="120px" />
+            } @else if (ex.status === 'ok' && ex.data) {
+              <span lang="en">{{ ex.data.name }}</span>
+            } @else {
+              <span lang="en">{{ u.targetExamId }}</span>
+            }
+            <a class="change" routerLink="/exam">{{ t('common.change') }}</a>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="pref-title">
+      <h2 id="pref-title">{{ t('profile.prefs') }}</h2>
+      <dl>
+        <div class="row">
+          <dt>{{ t('profile.language') }}</dt>
+          <dd><language-toggle /></dd>
+        </div>
+        <div class="row">
+          <dt id="theme-label">{{ t('profile.theme') }}</dt>
+          <dd>
+            <button type="button" class="theme" (click)="theme.toggle()" aria-describedby="theme-label">
+              <ui-icon [name]="theme.theme() === 'dark' ? 'moon' : 'sun'" [size]="18" />
+              {{ t(theme.theme() === 'dark' ? 'profile.themeDark' : 'profile.themeLight') }}
+            </button>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <ui-button variant="secondary" size="lg" [fullWidth]="true" (click)="auth.logout()">
+      <ui-icon name="logOut" [size]="18" /> {{ t('menu.signOut') }}
+    </ui-button>
+  }
+</div>
