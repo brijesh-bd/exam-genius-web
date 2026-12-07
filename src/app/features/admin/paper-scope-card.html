@@ -1,0 +1,86 @@
+@let s = scope();
+@let c = config();
+<header class="top">
+  <span class="ic" [class.on]="s.patternAvailable"><ui-icon name="layers" [size]="18" /></span>
+  <span class="name">
+    <strong lang="en">{{ s.examName }}</strong>
+    <span class="muted" lang="en">{{ s.stage }} · {{ t(s.language === 'hi' ? 'paper.hindi' : 'paper.english') }}</span>
+  </span>
+</header>
+
+<p class="badges">
+  <span class="badge ok">{{ t('paper.statusPublished') }}: {{ n(count('published')) }}</span>
+  <span class="badge warn">{{ t('paper.inReview') }}: {{ n(count('pending_review') + count('approved')) }}</span>
+  <span class="badge bad">{{ t('paper.statusFailed') }}: {{ n(count('failed')) }}</span>
+  @if (s.activeJobStatus) {
+    <span class="badge" [class]="'badge ' + jobTone(s.activeJobStatus)">{{ jobLabel(s.activeJobStatus) }}</span>
+  }
+</p>
+
+@if (!s.patternAvailable) {
+  <p class="callout bad"><ui-icon name="lock" [size]="16" />{{ t('admin.reasonNotVerified') }}</p>
+} @else {
+  <fieldset>
+    <legend>{{ t('paper.replenishGroup') }}</legend>
+    <label class="switch">
+      <span class="label"><strong>{{ t('paper.replenish') }}</strong><span class="muted">{{ t('paper.replenishSub') }}</span></span>
+      <input type="checkbox" role="switch" [checked]="c.replenishEnabled" (change)="edit({ replenishEnabled: $any($event.target).checked })" />
+    </label>
+    @for (st of steppers; track st.field) {
+      <div class="stepper">
+        <span [id]="s.scope + '-' + st.field">{{ t(st.label) }}</span>
+        <button type="button" class="step" [attr.aria-label]="t('paper.fewer') + ': ' + t(st.label)"
+                [disabled]="c[st.field] <= min(st.field)" (click)="step(st.field, -1)">
+          <ui-icon name="minus" [size]="18" />
+        </button>
+        <output [attr.aria-labelledby]="s.scope + '-' + st.field">{{ n(c[st.field]) }}</output>
+        <button type="button" class="step" [attr.aria-label]="t('paper.more') + ': ' + t(st.label)"
+                [disabled]="c[st.field] >= max(st.field)" (click)="step(st.field, 1)">
+          <ui-icon name="plus" [size]="18" />
+        </button>
+      </div>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('paper.aiGroup') }}</legend>
+    <label class="switch">
+      <span class="label"><strong>{{ t('paper.allowAi') }}</strong><span class="muted">{{ t('paper.allowAiSub') }}</span></span>
+      <input type="checkbox" role="switch" [checked]="c.allowAiTopUp" (change)="edit({ allowAiTopUp: $any($event.target).checked })" />
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('paper.autoPublishTitle') }}</legend>
+    <label class="switch">
+      <span class="label">
+        <strong>{{ t('paper.autoPublish') }}</strong>
+        <span class="muted">{{ superAdmin() ? t('paper.autoPublishSub') : t('paper.superOnly') }}</span>
+      </span>
+      <input type="checkbox" role="switch" [checked]="c.autoPublish" [disabled]="!superAdmin()"
+             (change)="toggleAuto($any($event.target).checked); $any($event.target).checked = config().autoPublish" />
+    </label>
+    @if (confirmAuto()) {
+      <div class="confirm danger" role="group" [attr.aria-label]="t('paper.autoPublish')">
+        <p class="title">{{ t('paper.autoPublish') }}</p>
+        <p>{{ t('paper.autoPublishWarning') }}</p>
+        <div class="actions">
+          <ui-button variant="ghost" (click)="confirmAuto.set(false)">{{ t('paper.cancel') }}</ui-button>
+          <ui-button variant="danger" (click)="acceptAuto()">{{ t('paper.autoPublishEnable') }}</ui-button>
+        </div>
+      </div>
+    }
+    @if (c.autoPublish) {
+      <p class="callout warn"><ui-icon name="alert" [size]="16" />{{ t('paper.autoPublishOnNote') }}</p>
+    }
+  </fieldset>
+
+  @if (message(); as m) {
+    <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" />{{ m.text }}</p>
+  }
+
+  <div class="save">
+    @if (dirty()) { <span class="muted">{{ t('paper.unsaved') }}</span> }
+    <ui-button [loading]="saving()" [disabled]="!dirty()" (click)="save()"><ui-icon name="check" [size]="16" />{{ t('paper.save') }}</ui-button>
+  </div>
+}

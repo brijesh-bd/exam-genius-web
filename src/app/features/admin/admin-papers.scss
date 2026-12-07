@@ -1,0 +1,82 @@
+@use 'admin';
+
+@include admin.page;
+@include admin.chips;
+@include admin.stats;
+@include admin.kit;
+
+.small { font-size: var(--fs-sm); }
+.card h3, .list-head h3 { display: flex; gap: var(--space-2); align-items: center; }
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  li { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  a { font-weight: 600; color: var(--color-primary); }
+  .muted { font-size: var(--fs-sm); }
+}
+
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  span { flex: 1; font-size: var(--fs-sm); font-weight: 600; }
+  output { min-width: 2ch; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  &:disabled { color: var(--color-text-subtle); cursor: not-allowed; }
+}
+
+.list { display: flex; flex-direction: column; gap: var(--space-3); }
+.list-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  h3 { margin: 0; font-size: var(--fs-xl); }
+}
+
+.papers { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.paper {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  &:hover { border-color: var(--color-primary); }
+}
+
+.ic {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  &.ok { color: var(--color-success-ink); background: var(--color-success-soft); }
+  &.warn { color: var(--color-warning-ink); background: var(--color-warning-soft); }
+  &.bad { color: var(--color-danger-ink); background: var(--color-danger-soft); }
+  &.info { color: var(--color-primary); background: var(--color-primary-soft); }
+}
+
+.text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.go { flex-shrink: 0; align-self: center; color: var(--color-text-muted); }

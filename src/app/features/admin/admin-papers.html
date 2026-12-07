@@ -1,0 +1,176 @@
+<header class="intro">
+  <h2>{{ t('paper.bankTitle') }}</h2>
+  <p class="muted">{{ t('paper.bankSub') }}</p>
+</header>
+
+<app-paper-nav />
+
+@let st = stats.state();
+@if (st.status === 'loading') {
+  <ui-skeleton height="96px" radius="var(--radius-md)" />
+} @else if (st.status === 'error') {
+  <p class="callout bad"><ui-icon name="alert" [size]="18" />{{ errorText(st.error) }}</p>
+} @else {
+  <ul class="stats">
+    <li class="ok"><strong>{{ n(st.data.papers['published']) }}</strong><span>{{ t('paper.statusPublished') }}</span></li>
+    <li class="warn"><strong>{{ n(st.data.papers['pending_review']) }}</strong><span>{{ t('paper.statusPending') }}</span></li>
+    <li class="bad"><strong>{{ n(st.data.papers['failed']) }}</strong><span>{{ t('paper.statusFailed') }}</span></li>
+    <li class="bad"><strong>{{ n(st.data.jobs['failed']) }}</strong><span>{{ t('job.failed') }}</span></li>
+  </ul>
+
+  <section class="card" aria-labelledby="ai-month">
+    <h3 id="ai-month"><ui-icon name="sparkles" [size]="18" /> {{ t('paper.aiThisMonth') }}</h3>
+    <app-paper-budget [used]="st.data.aiQuestionsThisMonth" [budget]="st.data.aiBudget" />
+  </section>
+
+  @if (st.data.topPapers.length) {
+    <section class="card" aria-labelledby="top-papers">
+      <h3 id="top-papers"><ui-icon name="chart" [size]="18" /> {{ t('paper.mostAttempted') }}</h3>
+      <ol class="top">
+        @for (u of st.data.topPapers.slice(0, 5); track u.paperId) {
+          <li>
+            <a [routerLink]="['/admin/papers', u.paperId]">{{ u.title }}</a>
+            <span class="muted">{{ t('paper.usageLine', { attempts: n(u.attempts), completed: n(u.completed), average: u.averagePercent === null ? '—' : u.averagePercent.toFixed(1) }) }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+}
+
+@if (message(); as m) {
+  <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" />{{ m.text }}</p>
+}
+
+@if (!genOpen()) {
+  <ui-button (click)="openGenerate()" [fullWidth]="true"><ui-icon name="sparkles" [size]="18" />{{ t('paper.generate') }}</ui-button>
+} @else {
+  <section class="confirm" aria-labelledby="gen-title">
+    <p class="title" id="gen-title"><ui-icon name="sparkles" [size]="18" /> {{ t('paper.generate') }}</p>
+    <p class="callout"><ui-icon name="alert" [size]="16" />{{ t('paper.generateHelp') }}</p>
+    @let sc = scopes();
+    @if (!sc || sc.status === 'loading') {
+      <ui-skeleton height="48px" radius="var(--radius-sm)" />
+    } @else if (sc.status === 'error') {
+      <p class="error">{{ errorText(sc.error) }}</p>
+    } @else {
+      <label class="field">
+        {{ t('paper.examStage') }}
+        <select [value]="scope()" (change)="scope.set($any($event.target).value)">
+          <option value="">—</option>
+          @for (s of readyScopes(); track s.scope) {
+            <option [value]="s.scope">{{ scopeLabel(s) }}</option>
+          }
+        </select>
+      </label>
+      @if (!readyScopes().length) {
+        <p class="callout warn"><ui-icon name="alert" [size]="16" />{{ t('paper.noReadyStage') }}</p>
+      }
+      <div class="stepper">
+        <span id="gen-count">{{ t('paper.count') }}</span>
+        <button type="button" class="step" [attr.aria-label]="t('paper.fewer')" [disabled]="count() <= 1" (click)="count.set(count() - 1)">
+          <ui-icon name="minus" [size]="18" />
+        </button>
+        <output aria-labelledby="gen-count">{{ n(count()) }}</output>
+        <button type="button" class="step" [attr.aria-label]="t('paper.more')" [disabled]="count() >= 5" (click)="count.set(count() + 1)">
+          <ui-icon name="plus" [size]="18" />
+        </button>
+      </div>
+    }
+    <div class="actions">
+      <ui-button variant="ghost" (click)="genOpen.set(false)">{{ t('paper.cancel') }}</ui-button>
+      <ui-button [loading]="busy()" [disabled]="!canQueue()" (click)="queue()">{{ t('paper.queue') }}</ui-button>
+    </div>
+  </section>
+}
+
+<section class="list" aria-labelledby="paper-list">
+  <div class="list-head">
+    <h3 id="paper-list">{{ t('paper.listTitle') }}</h3>
+    <ui-button variant="ghost" size="sm" (click)="refresh()"><ui-icon name="refresh" [size]="16" />{{ t('paper.refresh') }}</ui-button>
+  </div>
+
+  <label class="search">
+    <span class="visually-hidden">{{ t('paper.searchHint') }}</span>
+    <ui-icon name="search" [size]="18" />
+    <input type="search" [placeholder]="t('paper.searchHint')" [value]="text()" (input)="text.set($any($event.target).value)" />
+  </label>
+
+  <div class="chips" role="group" [attr.aria-label]="t('admin.filterAllStatus')">
+    @for (s of filters; track s) {
+      <button type="button" class="chip" [attr.aria-pressed]="status() === s" (click)="setStatus(s)">{{ t(statusKeys[s]) }}</button>
+    }
+    <button type="button" class="chip" [attr.aria-pressed]="status() === null" (click)="setStatus(null)">{{ t('admin.filterAllStatus') }}</button>
+  </div>
+
+  @if (exams().length > 1) {
+    <div class="chips" role="group" [attr.aria-label]="t('paper.allExams')">
+      <button type="button" class="chip" [attr.aria-pressed]="exam() === null" (click)="setExam(null)">{{ t('paper.allExams') }}</button>
+      @for (e of exams(); track e) {
+        <button type="button" class="chip" lang="en" [attr.aria-pressed]="exam() === e" (click)="setExam(e)">{{ e }}</button>
+      }
+    </div>
+  }
+  @if (stages().length > 1) {
+    <div class="chips" role="group" [attr.aria-label]="t('paper.allStages')">
+      <button type="button" class="chip" [attr.aria-pressed]="stage() === null" (click)="stage.set(null)">{{ t('paper.allStages') }}</button>
+      @for (s of stages(); track s) {
+        <button type="button" class="chip" lang="en" [attr.aria-pressed]="stage() === s" (click)="stage.set(s)">{{ s }}</button>
+      }
+    </div>
+  }
+  <div class="chips" role="group" [attr.aria-label]="t('paper.allLanguages')">
+    <button type="button" class="chip" [attr.aria-pressed]="language() === null" (click)="language.set(null)">{{ t('paper.allLanguages') }}</button>
+    <button type="button" class="chip" [attr.aria-pressed]="language() === 'en'" (click)="language.set('en')">{{ t('paper.english') }}</button>
+    <button type="button" class="chip" [attr.aria-pressed]="language() === 'hi'" (click)="language.set('hi')">{{ t('paper.hindi') }}</button>
+  </div>
+
+  @let s = list.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      @for (k of [1, 2, 3]; track k) {
+        <ui-skeleton height="112px" radius="var(--radius-md)" />
+      }
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="list.reload()" />
+  } @else if (!items().length) {
+    <ui-state icon="fileText" [title]="t('paper.none')" />
+  } @else {
+    <ul class="papers">
+      @for (p of items(); track p.id) {
+        <li>
+          <a class="paper" [routerLink]="['/admin/papers', p.id]">
+            <span class="ic" [class]="'ic ' + tone(p.status)"><ui-icon name="fileText" [size]="20" /></span>
+            <span class="text">
+              <strong>{{ p.title }}</strong>
+              <span class="muted" lang="en">{{ meta(p) }}</span>
+              <span class="badges">
+                <span class="badge" [class]="'badge ' + tone(p.status)">{{ t(statusKeys[p.status]) }}</span>
+                <span class="badge">{{ t('paper.version', { version: p.version }) }}</span>
+                @if (p.errorCount > 0) {
+                  <span class="badge bad"><ui-icon name="alert" [size]="12" />{{ t('paper.errors', { count: n(p.errorCount) }) }}</span>
+                }
+                @if (p.warningCount > 0) {
+                  <span class="badge warn"><ui-icon name="alert" [size]="12" />{{ t('paper.warnings', { count: n(p.warningCount) }) }}</span>
+                }
+                @if (!p.errorCount && !p.warningCount && p.validationPassed) {
+                  <span class="badge ok"><ui-icon name="check" [size]="12" />{{ t('paper.checksOk') }}</span>
+                }
+                @if (p.aiQuestions > 0) {
+                  <span class="badge ai"><ui-icon name="sparkles" [size]="12" />{{ t('paper.aiQuestions', { count: n(p.aiQuestions) }) }}</span>
+                }
+                @if (p.autoPublished) {
+                  <span class="badge info">{{ t('paper.autoPublished') }}</span>
+                }
+              </span>
+              <span class="muted small">{{ figures(p) }}</span>
+            </span>
+            <ui-icon name="chevronRight" [size]="18" class="go" />
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
-import { adminGuard } from './features/admin/admin-guard';
+import { adminGuard, permissionGuard } from './features/admin/admin-guard';
 
 export const routes: Routes = [
   {
@@ -149,6 +149,10 @@ export const routes: Routes = [
           { path: '', title: 'Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-dashboard').then((m) => m.AdminDashboardPage) },
           { path: 'users', title: 'Users · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-users').then((m) => m.AdminUsersPage) },
           { path: 'activity', title: 'Activity · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-activity').then((m) => m.AdminActivityPage) },
+          { path: 'papers', title: 'Paper bank · Admin · ExamGenius AI', canActivate: [permissionGuard('papers')], loadComponent: () => import('./features/admin/admin-papers').then((m) => m.AdminPapersPage) },
+          { path: 'papers/jobs', title: 'Paper jobs · Admin · ExamGenius AI', canActivate: [permissionGuard('papers')], loadComponent: () => import('./features/admin/admin-paper-jobs').then((m) => m.AdminPaperJobsPage) },
+          { path: 'papers/automation', title: 'Paper automation · Admin · ExamGenius AI', canActivate: [permissionGuard('papers')], loadComponent: () => import('./features/admin/admin-paper-automation').then((m) => m.AdminPaperAutomationPage) },
+          { path: 'papers/:paperId', title: 'Paper preview · Admin · ExamGenius AI', canActivate: [permissionGuard('papers')], loadComponent: () => import('./features/admin/admin-paper').then((m) => m.AdminPaperPage) },
           { path: 'patterns', title: 'Exam patterns · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-patterns').then((m) => m.AdminPatternsPage) },
         ],
       },

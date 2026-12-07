@@ -1,0 +1,158 @@
+<a class="back" routerLink="/admin/papers"><ui-icon name="arrowLeft" [size]="18" />{{ t('paper.back') }}</a>
+
+<app-paper-nav />
+
+@let s = paper();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    <ui-skeleton height="140px" radius="var(--radius-lg)" />
+    <ui-skeleton height="96px" radius="var(--radius-lg)" />
+    <ui-skeleton height="220px" radius="var(--radius-lg)" />
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="load()" />
+} @else {
+  @let p = s.data;
+
+  <section class="card head">
+    <h2>{{ p.title || t('paper.previewTitle') }}</h2>
+    <p class="muted" lang="en">{{ meta(p) }}</p>
+    <p class="badges">
+      <span class="badge" [class]="'badge ' + tone(p.status)">{{ t(statusKeys[p.status]) }}</span>
+      <span class="badge">{{ t('paper.version', { version: p.version }) }}</span>
+      @if (p.aiQuestions > 0) {
+        <span class="badge ai"><ui-icon name="sparkles" [size]="12" />{{ t('paper.aiQuestions', { count: n(p.aiQuestions) }) }}</span>
+      }
+      @if (p.autoPublished) {
+        <span class="badge info">{{ t('paper.autoPublished') }}</span>
+      }
+    </p>
+    <p>{{ figures(p) }}</p>
+    @if (p.reviewComment) {
+      <p class="callout"><ui-icon name="pencil" [size]="16" />{{ t('paper.reviewNote', { note: p.reviewComment }) }}</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="paper-actions">
+    <h3 id="paper-actions">{{ t('admin.actionsTitle') }}</h3>
+    <div class="actions">
+      @for (a of actions(); track a) {
+        <ui-button [variant]="ui[a].variant" [loading]="busy() === a" [disabled]="!!busy() && busy() !== a" (click)="act(a, p)">
+          <ui-icon [name]="ui[a].icon" [size]="16" />{{ t(ui[a].label) }}
+        </ui-button>
+      }
+    </div>
+
+    @if (pending(); as pend) {
+      <div class="confirm" [class.danger]="pend.kind === 'unpublish' || pend.kind === 'reject'" role="group" aria-labelledby="confirm-title">
+        @switch (pend.kind) {
+          @case ('reject') {
+            <p class="title" id="confirm-title">{{ t('paper.reject') }}</p>
+            <label class="field">
+              {{ t('paper.rejectReason') }}
+              <textarea rows="3" maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+            </label>
+          }
+          @case ('unpublish') {
+            <p class="title" id="confirm-title">{{ t('paper.unpublish') }}</p>
+            <p>{{ t('paper.unpublishConfirm') }}</p>
+          }
+          @default {
+            <p class="title" id="confirm-title">{{ t('paper.reviewWarnings', { count: n(pend.warnings.length) }) }}</p>
+            <ul>
+              @for (w of pend.warnings; track $index) {
+                <li>{{ w.message || w.code }}</li>
+              }
+            </ul>
+            <p>{{ t('paper.reviewWarningsBody') }}</p>
+          }
+        }
+        <div class="actions">
+          <ui-button variant="ghost" [disabled]="!!busy()" (click)="pending.set(null)">{{ t('paper.cancel') }}</ui-button>
+          <ui-button [variant]="pend.kind === 'unpublish' || pend.kind === 'reject' ? 'danger' : 'primary'"
+                     [loading]="!!busy()" [disabled]="pend.kind === 'reject' && !reason().trim()" (click)="confirm(p)">
+            {{ t(pend.kind === 'approve' ? 'paper.approve' : pend.kind === 'publish' ? 'paper.publish' : pend.kind === 'unpublish' ? 'paper.unpublish' : 'paper.reject') }}
+          </ui-button>
+        </div>
+      </div>
+    }
+
+    @if (message(); as m) {
+      <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" />{{ m.text }}</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="paper-validation">
+    <h3 id="paper-validation">{{ t('paper.validation') }}</h3>
+    @if (!p.errors.length && !p.warnings.length) {
+      <p class="callout ok"><ui-icon name="check" [size]="16" />{{ t('paper.allChecksPassed') }}</p>
+    }
+    @if (p.errors.length) {
+      <div class="issues bad">
+        <p class="title"><ui-icon name="alert" [size]="16" />{{ t('paper.errorsTitle', { count: n(p.errors.length) }) }}</p>
+        <p class="muted">{{ t('paper.errorsHint') }}</p>
+        <ul>
+          @for (e of p.errors; track $index) {
+            <li>{{ e.message }} <span class="code">{{ e.code }}@if (e.index !== null) { · Q{{ e.index + 1 }} }</span></li>
+          }
+        </ul>
+      </div>
+    }
+    @if (p.warnings.length) {
+      <div class="issues warn">
+        <p class="title"><ui-icon name="alert" [size]="16" />{{ t('paper.warningsTitle', { count: n(p.warnings.length) }) }}</p>
+        <p class="muted">{{ t('paper.warningsHint') }}</p>
+        <ul>
+          @for (w of p.warnings; track $index) {
+            <li>{{ w.message }} <span class="code">{{ w.code }}@if (w.index !== null) { · Q{{ w.index + 1 }} }</span></li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  <h3 class="qhead">{{ t('paper.questions', { count: n(p.questions.length) }) }}</h3>
+  <ol class="questions">
+    @for (q of p.questions; track $index; let i = $index) {
+      <li class="card q" [class.flagged]="flagged().has(i)">
+        <p class="badges">
+          <span class="badge" [class.bad]="flagged().has(i)" [class.info]="!flagged().has(i)">Q{{ i + 1 }}</span>
+          @if (q.section) { <span class="badge" lang="en">{{ q.section }}</span> }
+          @if (q.difficulty) { <span class="badge" lang="en">{{ q.difficulty }}</span> }
+          <span class="badge">+{{ marks(q.marks) }} / −{{ marks(q.negative) }}</span>
+          @if (q.aiGenerated) {
+            <span class="badge ai"><ui-icon name="sparkles" [size]="12" />{{ t('paper.aiTag') }}</span>
+          }
+        </p>
+        @if (q.topicName) { <p class="muted small">{{ q.topicName }}</p> }
+        <p class="qtext" [attr.lang]="p.language">{{ q.question }}</p>
+        @if (q.visual) {
+          <app-question-visual [visual]="q.visual" />
+        }
+        <ol class="options" [attr.lang]="p.language">
+          @for (o of q.options; track $index; let oi = $index) {
+            <li [class.correct]="oi === q.correctIndex">
+              <span class="letter">{{ letters[oi] ?? oi + 1 }}</span>
+              <span class="otext">{{ o }}</span>
+              @if (oi === q.correctIndex) {
+                <ui-icon name="check" [size]="18" /><span class="visually-hidden">{{ t('result.correctAnswer') }}</span>
+              }
+            </li>
+          }
+        </ol>
+        @if (q.explanation) {
+          <p class="explain" [attr.lang]="p.language">{{ t('paper.explanation', { text: q.explanation }) }}</p>
+        }
+        @if (canReplace()) {
+          <div class="actions end">
+            <ui-button variant="secondary" size="sm" [loading]="busy() === 'replace-' + i" [disabled]="!!busy() && busy() !== 'replace-' + i"
+                       (click)="replace(p, i)">
+              <ui-icon name="refresh" [size]="16" />{{ t('paper.replace') }}
+            </ui-button>
+          </div>
+        }
+      </li>
+    }
+  </ol>
+}

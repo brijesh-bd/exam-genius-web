@@ -1,0 +1,28 @@
+@use '../../../styles/breakpoints' as bp;
+@use 'admin';
+
+@include admin.page;
+@include admin.kit;
+
+.small { margin: 0; font-size: var(--fs-sm); }
+.card p { margin: 0; }
+.card h3 { display: flex; gap: var(--space-2); align-items: center; }
+.section { margin: 0; font-size: var(--fs-xl); }
+
+.switch {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  .label { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: var(--fs-sm); }
+  input { flex-shrink: 0; width: 22px; height: 22px; accent-color: var(--color-primary); cursor: pointer; }
+  input:disabled { cursor: not-allowed; }
+}
+
+.scopes {
+  display: grid;
+  gap: var(--space-3);
+  align-items: start;
+  @include bp.lg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

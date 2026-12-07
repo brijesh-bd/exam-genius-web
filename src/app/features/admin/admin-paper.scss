@@ -1,0 +1,73 @@
+@use 'admin';
+
+@include admin.page;
+@include admin.kit;
+
+.small { margin: 0; font-size: var(--fs-sm); }
+.card p { margin: 0; }
+
+.back {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.head h2 { margin: 0; font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border-inline-start: 4px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  .title { display: flex; gap: var(--space-2); align-items: center; font-weight: 600; }
+  &.bad { border-color: var(--color-danger); .title { color: var(--color-danger-ink); } }
+  &.warn { border-color: var(--color-warning); .title { color: var(--color-warning-ink); } }
+  ul { margin: var(--space-1) 0 0; padding-inline-start: var(--space-5); }
+  li { padding: 2px 0; overflow-wrap: anywhere; }
+  .code { font-size: var(--fs-xs); color: var(--color-text-muted); }
+}
+
+.qhead { margin: 0; font-size: var(--fs-xl); }
+
+.questions { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.q.flagged { border: 2px solid var(--color-danger); }
+.qtext { font-size: var(--fs-lg); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    &.correct { color: var(--color-success-ink); background: var(--color-success-soft); border-color: var(--color-success); }
+  }
+  .letter { flex-shrink: 0; font-weight: 700; }
+  .otext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+}
+
+.explain {
+  padding: var(--space-3);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.actions.end { justify-content: flex-end; }

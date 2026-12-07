@@ -1,0 +1,89 @@
+@use 'admin';
+
+:host { display: flex; flex-direction: column; }
+.muted { color: var(--color-text-muted); }
+@include admin.badges;
+@include admin.kit;
+
+:host {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+p { margin: 0; }
+
+.top { display: flex; gap: var(--space-3); align-items: center; }
+.ic {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  &.on { color: var(--color-primary); background: var(--color-primary-soft); }
+}
+.name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.switch {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  .label { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: var(--fs-sm); }
+  input { flex-shrink: 0; width: 22px; height: 22px; accent-color: var(--color-primary); cursor: pointer; }
+  input:disabled { cursor: not-allowed; }
+}
+
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  span { flex: 1; font-size: var(--fs-sm); }
+  output { min-width: 3ch; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  &:disabled { color: var(--color-text-subtle); cursor: not-allowed; }
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+  .muted { font-size: var(--fs-sm); }
+}

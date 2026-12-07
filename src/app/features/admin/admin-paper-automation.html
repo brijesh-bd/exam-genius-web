@@ -1,0 +1,95 @@
+<header class="intro">
+  <h2>{{ t('paper.automationTitle') }}</h2>
+  <p class="muted">{{ t('paper.automationSub') }}</p>
+</header>
+
+<app-paper-nav />
+
+<p class="callout"><ui-icon name="lock" [size]="16" />{{ t('paper.automationHelp') }}</p>
+@if (!superAdmin()) {
+  <p class="callout warn"><ui-icon name="alert" [size]="16" />{{ t('paper.automationAdminNote') }}</p>
+}
+
+@if (message(); as m) {
+  <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" />{{ m.text }}</p>
+}
+
+@let s = config.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3]; track k) {
+      <ui-skeleton height="140px" radius="var(--radius-lg)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="config.reload()" />
+} @else {
+  @let c = s.data;
+
+  <section class="card" aria-labelledby="ai-budget">
+    <h3 id="ai-budget"><ui-icon name="sparkles" [size]="18" /> {{ t('paper.aiBudgetTitle') }}</h3>
+    <app-paper-budget [used]="c.aiQuestionsThisMonth" [budget]="c.global.monthlyAiQuestionBudget" />
+    @if (!superAdmin()) {
+      <p class="muted small">{{ t('paper.superOnly') }}</p>
+    } @else if (!editBudget()) {
+      <div class="actions">
+        <ui-button variant="secondary" (click)="startBudget(c.global.monthlyAiQuestionBudget)">
+          <ui-icon name="pencil" [size]="16" />{{ t('paper.editBudget') }}
+        </ui-button>
+      </div>
+    } @else {
+      <div class="confirm">
+        <label class="field">
+          {{ t('paper.aiBudgetLabel') }}
+          <input type="number" inputmode="numeric" min="0" step="1" [value]="budgetText()" (input)="budgetText.set($any($event.target).value)" />
+        </label>
+        <div class="actions">
+          <ui-button variant="ghost" [disabled]="saving()" (click)="editBudget.set(false)">{{ t('paper.cancel') }}</ui-button>
+          <ui-button [loading]="saving()" [disabled]="budgetValue() === null" (click)="saveBudget()">{{ t('admin.confirm') }}</ui-button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="auto-publish">
+    <h3 id="auto-publish"><ui-icon name="globe" [size]="18" /> {{ t('paper.autoPublishTitle') }}</h3>
+    <label class="switch">
+      <span class="label">
+        <strong>{{ t('paper.emergencyStop') }}</strong>
+        <span class="muted">{{ superAdmin() ? t('paper.emergencyStopSub') : t('paper.superOnly') }}</span>
+      </span>
+      <input type="checkbox" role="switch" [checked]="c.global.autoPublishDisabled" [disabled]="!superAdmin() || saving()"
+             (change)="askStop($any($event.target).checked); $any($event.target).checked = c.global.autoPublishDisabled" />
+    </label>
+    @if (stopTo() !== null) {
+      <div class="confirm" [class.danger]="!stopTo()" role="group" [attr.aria-label]="t('paper.emergencyStop')">
+        <p class="title">{{ t('paper.emergencyStop') }}</p>
+        <p>{{ stopTo() ? t('paper.stopOnConfirm') : t('paper.stopOffConfirm') }}</p>
+        <div class="actions">
+          <ui-button variant="ghost" [disabled]="saving()" (click)="stopTo.set(null)">{{ t('paper.cancel') }}</ui-button>
+          <ui-button [variant]="stopTo() ? 'primary' : 'danger'" [loading]="saving()" (click)="confirmStop()">{{ t('admin.confirm') }}</ui-button>
+        </div>
+      </div>
+    }
+    <p class="badges">
+      @if (c.global.autoPublishDisabled) {
+        <span class="badge bad"><ui-icon name="lock" [size]="12" />{{ t('paper.stopActive') }}</span>
+      } @else {
+        <span class="badge">{{ t('paper.stopInactive') }}</span>
+      }
+      <span class="badge" [class.warn]="autoOn() > 0" [class.ok]="autoOn() === 0">{{ t('paper.autoPublishStages', { count: n(autoOn()) }) }}</span>
+    </p>
+  </section>
+
+  <h3 class="section">{{ t('paper.stageSettings') }}</h3>
+  @if (!c.scopes.length) {
+    <ui-state icon="layers" [title]="t('paper.noStages')" />
+  } @else {
+    <div class="scopes">
+      @for (sc of c.scopes; track sc.scope) {
+        <app-paper-scope-card [scope]="sc" [superAdmin]="superAdmin()" (saved)="config.reload()" />
+      }
+    </div>
+  }
+}

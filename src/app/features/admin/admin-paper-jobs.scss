@@ -1,0 +1,89 @@
+@use '../../../styles/breakpoints' as bp;
+@use 'admin';
+
+@include admin.page;
+@include admin.chips;
+@include admin.stats;
+@include admin.kit;
+
+.small { font-size: var(--fs-sm); }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  .search { flex: 1 1 240px; }
+}
+
+.jobs { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.jobs > li {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  &.open { border-color: var(--color-primary); }
+}
+
+.row-btn {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  text-align: start;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ic {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  &.ok { color: var(--color-success-ink); background: var(--color-success-soft); }
+  &.bad { color: var(--color-danger-ink); background: var(--color-danger-soft); }
+  &.info { color: var(--color-primary); background: var(--color-primary-soft); }
+}
+
+.text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.go { flex-shrink: 0; align-self: center; color: var(--color-text-muted); }
+
+.err { margin: 0 var(--space-4) var(--space-3); overflow-wrap: anywhere; }
+.actions.end { justify-content: flex-end; padding: 0 var(--space-4) var(--space-3); }
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  h3 { margin: 0; font-size: var(--fs-base); }
+  dl {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    @include bp.sm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @include bp.lg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  dt { font-size: var(--fs-xs); color: var(--color-text-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-size: var(--fs-sm);
+  li { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+}

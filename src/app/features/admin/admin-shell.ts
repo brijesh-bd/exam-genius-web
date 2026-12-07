@@ -21,6 +21,7 @@ const TABS: readonly Tab[] = [
   { path: '/admin', label: 'admin.overview', icon: 'chart', exact: true, allowed: isAdmin },
   { path: '/admin/users', label: 'admin.usersTitle', icon: 'user', exact: false, allowed: (a) => can(a, 'users') },
   { path: '/admin/activity', label: 'admin.activityTitle', icon: 'history', exact: false, allowed: isSuper },
+  { path: '/admin/papers', label: 'paper.navLabel', icon: 'fileText', exact: false, allowed: (a) => can(a, 'papers') },
   { path: '/admin/patterns', label: 'admin.patternsTitle', icon: 'clipboard', exact: false, allowed: (a) => can(a, 'patterns') },
 ];
 

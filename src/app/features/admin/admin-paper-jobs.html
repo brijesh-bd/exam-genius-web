@@ -1,0 +1,119 @@
+<header class="intro">
+  <h2>{{ t('paper.jobsTitle') }}</h2>
+  <p class="muted">{{ t('paper.jobsSub') }}</p>
+</header>
+
+<app-paper-nav />
+
+@let st = stats.state();
+@if (st.status === 'ok') {
+  <ul class="stats">
+    <li><strong>{{ n(st.data.jobs['queued']) }}</strong><span>{{ t('job.queued') }}</span></li>
+    <li class="info"><strong>{{ n(st.data.jobs['running']) }}</strong><span>{{ t('job.running') }}</span></li>
+    <li class="ok"><strong>{{ n(st.data.jobs['succeeded']) }}</strong><span>{{ t('job.succeeded') }}</span></li>
+    <li class="bad"><strong>{{ n(st.data.jobs['failed']) }}</strong><span>{{ t('job.failed') }}</span></li>
+  </ul>
+}
+
+<div class="row">
+  <label class="search">
+    <span class="visually-hidden">{{ t('job.searchHint') }}</span>
+    <ui-icon name="search" [size]="18" />
+    <input type="search" [placeholder]="t('job.searchHint')" [value]="text()" (input)="text.set($any($event.target).value)" />
+  </label>
+  <ui-button variant="secondary" (click)="refresh()"><ui-icon name="refresh" [size]="16" />{{ t('paper.refresh') }}</ui-button>
+</div>
+
+<div class="chips" role="group" [attr.aria-label]="t('admin.filterAllStatus')">
+  @for (f of filters; track f) {
+    <button type="button" class="chip" [attr.aria-pressed]="status() === f" (click)="status.set(f)">
+      {{ f === null ? t('admin.filterAllStatus') : statusLabel(f) }}
+    </button>
+  }
+</div>
+
+@if (message(); as m) {
+  <p class="msg" [class.ok]="m.ok" role="status"><ui-icon [name]="m.ok ? 'check' : 'alert'" [size]="16" />{{ m.text }}</p>
+}
+
+@let s = jobs.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3]; track k) {
+      <ui-skeleton height="104px" radius="var(--radius-md)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="jobs.reload()" />
+} @else if (!items().length) {
+  <ui-state icon="history" [title]="t('job.none')" />
+} @else {
+  <ul class="jobs">
+    @for (j of items(); track j.id) {
+      @let open = openId() === j.id;
+      <li [class.open]="open">
+        <button type="button" class="row-btn" [attr.aria-expanded]="open" (click)="toggle(j.id)">
+          <span class="ic" [class]="'ic ' + tone(j.status)"><ui-icon [name]="icon(j.status)" [size]="18" /></span>
+          <span class="text">
+            <strong lang="en">{{ name(j) }}</strong>
+            <span class="muted">{{ lang(j.language) }}</span>
+            <span class="badges">
+              <span class="badge" [class]="'badge ' + tone(j.status)">{{ statusLabel(j.status) }}</span>
+              <span class="badge">{{ t('job.progress', { done: n(j.produced), total: n(j.requested) }) }}</span>
+              <span class="badge">{{ t('job.trigger', { trigger: trigger(j.trigger) }) }}</span>
+              @if (j.aiQuestions > 0) {
+                <span class="badge ai">{{ t('paper.aiQuestions', { count: n(j.aiQuestions) }) }}</span>
+              }
+              @if (j.failedPapers > 0) {
+                <span class="badge bad">{{ t('job.failedPapers', { count: n(j.failedPapers) }) }}</span>
+              }
+            </span>
+            <span class="muted small">{{ t('job.created') }}: {{ when(j.createdAt) }} · {{ t('job.updated') }}: {{ when(j.finishedAt ?? j.startedAt ?? j.createdAt) }}</span>
+          </span>
+          <ui-icon [name]="open ? 'chevronDown' : 'chevronRight'" [size]="18" class="go" />
+        </button>
+
+        @if (j.errorMessage) {
+          <p class="callout bad err"><ui-icon name="alert" [size]="16" />{{ j.errorCode }}: {{ j.errorMessage }}</p>
+        }
+        @if (j.status === 'failed') {
+          <div class="actions end">
+            <ui-button variant="secondary" size="sm" [loading]="retrying() === j.id" [disabled]="!!retrying() && retrying() !== j.id" (click)="retry(j)">
+              <ui-icon name="refresh" [size]="16" />{{ t('job.retry') }}
+            </ui-button>
+          </div>
+        }
+
+        @if (open) {
+          <div class="detail">
+            <h3>{{ t('job.detail') }}</h3>
+            <dl>
+              <div><dt>{{ t('job.scope') }}</dt><dd lang="en">{{ j.scope }}</dd></div>
+              <div><dt>{{ t('paper.language') }}</dt><dd>{{ lang(j.language) }}</dd></div>
+              <div><dt>{{ t('job.papers') }}</dt><dd>{{ t('job.progress', { done: n(j.produced), total: n(j.requested) }) }}</dd></div>
+              <div><dt>{{ t('job.attempts') }}</dt><dd>{{ n(j.attempts) }}</dd></div>
+              <div><dt>{{ t('job.triggerLabel') }}</dt><dd>{{ trigger(j.trigger) }}</dd></div>
+              <div><dt>{{ t('job.created') }}</dt><dd>{{ when(j.createdAt) }}</dd></div>
+              <div><dt>{{ t('job.started') }}</dt><dd>{{ when(j.startedAt) }}</dd></div>
+              <div><dt>{{ t('job.finished') }}</dt><dd>{{ when(j.finishedAt) }}</dd></div>
+              @if (j.retryOf) {
+                <div><dt>{{ t('job.retryOf') }}</dt><dd lang="en">{{ j.retryOf }}</dd></div>
+              }
+            </dl>
+            <h3>{{ t('job.log') }}</h3>
+            @if (!j.log.length) {
+              <p class="muted">{{ t('job.noLog') }}</p>
+            } @else {
+              <ol class="log">
+                @for (e of j.log; track $index) {
+                  <li><span>{{ e.msg }}</span>@if (e.at) { <span class="muted small">{{ when(e.at) }}</span> }</li>
+                }
+              </ol>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
