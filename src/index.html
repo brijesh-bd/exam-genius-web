@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!--
+    Strict CSP. No inline scripts or eval; Trusted Types blocks string-to-HTML
+    DOM sinks except through Angular's own sanitising policies.
+    connect-src 'self': the API is same-origin (dev proxy / prod reverse proxy).
+    The hosting server should ALSO send this policy as a header, adding
+    `frame-ancestors 'none'` (not allowed in a meta tag). See README.
+    style-src keeps 'unsafe-inline' because Angular injects component styles
+    as <style> tags at runtime.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types angular angular#bundler">
+  <meta name="referrer" content="no-referrer">
+  <title>ExamGenius AI</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

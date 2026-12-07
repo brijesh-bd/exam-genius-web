@@ -1,0 +1,147 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host {
+  display: grid;
+  min-height: 100dvh;
+  background: var(--color-surface);
+
+  @include bp.md {
+    grid-template-columns: 55fr 45fr;
+  }
+}
+
+.brand {
+  display: none;
+
+  @include bp.md {
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding:
+    max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+
+  @include bp.md {
+    padding: var(--space-6) var(--space-8);
+  }
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  @include bp.md {
+    justify-content: flex-end;
+  }
+}
+
+.mobile-logo {
+  @include bp.md {
+    display: none;
+  }
+}
+
+.toggles {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.mobile-intro {
+  min-width: 0;
+  margin-top: var(--space-4);
+
+  @include bp.md {
+    display: none;
+  }
+}
+
+.tagline {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+// Horizontally scrollable chip row (scrolls inside itself, never the page).
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4) var(--space-1);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  li {
+    flex-shrink: 0;
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-radius: var(--radius-full);
+    scroll-snap-align: start;
+  }
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-6) 0;
+
+  @include bp.sm {
+    align-items: center;
+  }
+}
+
+.form-wrap {
+  width: 100%;
+  max-width: 420px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+
+  nav {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+  }
+}
