@@ -3,7 +3,7 @@
 @include notes.base;
 @include notes.card;
 
-.wrap { display: flex; flex-direction: column; gap: var(--space-5); max-width: 860px; }
+.wrap { display: flex; flex-direction: column; gap: var(--space-5); }
 
 .small { font-size: var(--fs-sm); }
 .head .muted { margin-top: var(--space-1); }
