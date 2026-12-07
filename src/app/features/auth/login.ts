@@ -69,6 +69,7 @@ export const IDENTIFIER = /^(?:[6-9]\d{9}|[\w.+-]+@[\w-]+\.[\w.-]+)$/;
             <input type="checkbox" formControlName="remember" />
             {{ t('login.remember') }}
           </label>
+          <a class="link" routerLink="/forgot-password">{{ t('login.forgot') }}</a>
         </div>
 
         <ui-button type="submit" size="lg" [fullWidth]="true" [loading]="busy()">

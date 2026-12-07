@@ -29,6 +29,11 @@ export class AuthService {
       .pipe(tap((r) => this.startSession(r, remember)));
   }
 
+  /** Always answers the same way (the server never tells whether an account exists). */
+  forgotPassword(identifier: string): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/forgot-password'), { identifier: identifier.trim() });
+  }
+
   register(body: RegisterRequest, remember: boolean): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(apiUrl('/auth/register'), body)

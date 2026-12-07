@@ -428,5 +428,17 @@
   "notes.emptyTitle": "No notes yet",
   "notes.emptyText": "Pick an exam and a topic, then tap Notes to create complete study notes.",
   "notes.browse": "Browse topics",
-  "notes.loadMore": "Load more"
+  "notes.loadMore": "Load more",
+  "login.forgot": "Forgot password?",
+  "forgot.title": "Forgot password?",
+  "forgot.subtitle": "Enter the email or mobile number you signed up with. We'll send you instructions to reset your password.",
+  "forgot.submit": "Send reset instructions",
+  "forgot.busy": "Sending…",
+  "forgot.sentTitle": "Check your email or SMS",
+  "forgot.sentBody": "If an account exists for {target}, we'll send password reset instructions to it.",
+  "forgot.sentHint": "It may take a few minutes. Check your spam folder too.",
+  "forgot.resend": "Send again",
+  "forgot.resendIn": "Send again in {s}s",
+  "forgot.other": "Use a different email or mobile",
+  "forgot.back": "Back to sign in"
 }

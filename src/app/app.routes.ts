@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    title: 'Forgot password · ExamGenius AI',
+    loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
     path: 'register',
     canActivate: [guestGuard],
     title: 'Create account · ExamGenius AI',
