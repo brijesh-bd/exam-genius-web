@@ -75,11 +75,12 @@
                         </button>
                       }
                       <span class="actions">
-                        <a class="btn" [routerLink]="['/notes', row.node.nodeId]"
-                           [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(row.node) })">
-                          <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
-                        </a>
                         @if (isLeaf(row.node)) {
+                          @let nl = notesLink(examId(), row.node.nodeId, { scope: 'node', subjectId: subj.id });
+                          <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
+                             [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(row.node) })">
+                            <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
+                          </a>
                           @let link = practiceLink(examId(), row.node.nodeId, { scope: 'node', subjectId: subj.id });
                           <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
                              [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(row.node) })">
@@ -98,11 +99,18 @@
                               }
                               <span [lang]="titleLang(leaf.node)">{{ i18n.title(leaf.node) }}</span>
                             </span>
+                            <span class="actions">
+                            @let nl = notesLink(examId(), leaf.node.nodeId, { scope: 'node', subjectId: subj.id });
+                            <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
+                               [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(leaf.node) })">
+                              <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
+                            </a>
                             @let link = practiceLink(examId(), leaf.node.nodeId, { scope: 'node', subjectId: subj.id });
                             <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
                                [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(leaf.node) })">
                               <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
                             </a>
+                            </span>
                           </li>
                         }
                       </ul>
@@ -133,7 +141,8 @@
                         <span class="num" aria-hidden="true">{{ i + 1 }}</span>
                         <span class="name" lang="en">{{ topic.name }}</span>
                         <span class="actions">
-                          <a class="btn" [routerLink]="['/notes', topic.id]"
+                          @let nl = notesLink(examId(), topic.id, { subjectId: subj.id });
+                          <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
                              [attr.aria-label]="t('subject.notesFor', { topic: topic.name })">
                             <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
                           </a>

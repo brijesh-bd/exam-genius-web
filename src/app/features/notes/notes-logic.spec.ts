@@ -1,0 +1,71 @@
+import { inline, parseMarkdown } from '../../shared/markdown';
+import { isConceptId, legacyFigures, nextTopics, notesLink, presentSections, scopeOf, toFigure } from './notes-logic';
+
+describe('safe markdown', () => {
+  it('parses inline bold, italic and code, leaving unclosed markers as text', () => {
+    expect(inline('a **b** *c* `d` **e')).toEqual([
+      { text: 'a ' }, { text: 'b', b: true }, { text: ' ' }, { text: 'c', i: true }, { text: ' ' }, { text: 'd', code: true }, { text: ' **e' },
+    ]);
+  });
+
+  it('parses headings, lists, quotes and tables', () => {
+    const md = '## Title\n**Sub heading**\ntext line\nmore\n\n- one\n- two\n1. first\n> quote\n| a | b |\n|---|---|\n| 1 | 2 |';
+    const b = parseMarkdown(md);
+    expect(b.map((x) => x.t)).toEqual(['h', 'h', 'p', 'ul', 'ol', 'quote', 'table']);
+    expect(b[0]).toEqual({ t: 'h', level: 2, spans: [{ text: 'Title' }] });
+    expect(b[1]).toMatchObject({ t: 'h', level: 4 });
+    expect(b[3]).toMatchObject({ items: [[{ text: 'one' }], [{ text: 'two' }]] });
+    expect(b[6]).toMatchObject({ t: 'table', headers: [[{ text: 'a' }], [{ text: 'b' }]], rows: [[[{ text: '1' }], [{ text: '2' }]]] });
+  });
+
+  it('keeps a bold label line (ending in a colon) as text, and never produces HTML', () => {
+    expect(parseMarkdown('**Note:**')[0].t).toBe('p');
+    const b = parseMarkdown('<script>alert(1)</script>');
+    expect(b).toEqual([{ t: 'p', spans: [{ text: '<script>alert(1)</script>' }] }]);
+  });
+});
+
+describe('note figures', () => {
+  it('turns a chart into a data table', () => {
+    const f = toFigure({ kind: 'chart', title: 'Sales', unit: '₹', xAxisLabel: 'Year', categories: ['2020', '2021'], series: [{ name: 'A', data: [1, 2.5] }] });
+    expect(f).toEqual({ kind: 'table', title: 'Sales', caption: '', headers: ['Year', 'A (₹)'], rows: [['2020', '1'], ['2021', '2.5']] });
+  });
+
+  it('turns a diagram into steps with links, and rejects broken ones', () => {
+    const ok = toFigure({ kind: 'flowchart', title: 'Flow', nodes: [{ id: 'a', label: 'Start' }, { id: 'b', label: 'End' }], edges: [{ from: 'a', to: 'b' }] });
+    expect(ok).toMatchObject({ kind: 'steps', flow: true, links: [{ from: 'Start', to: 'End', label: '' }] });
+    expect(toFigure({ kind: 'diagram', title: 'X', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'zz' }] })).toBeNull();
+  });
+
+  it('checks tables, formulas, titles and the schema version', () => {
+    expect(toFigure({ kind: 'table', title: 'T', columns: ['a', 'b'], rows: [['1', '2'], { cells: ['3', '4'] }] })).toMatchObject({ rows: [['1', '2'], ['3', '4']] });
+    expect(toFigure({ kind: 'table', title: 'T', columns: ['a', 'b'], rows: [['1']] })).toBeNull();
+    expect(toFigure({ kind: 'formula', title: 'F', expression: 'a = b', variables: [{ symbol: 'a', meaning: 'x' }, { meaning: 'no symbol' }] }))
+      .toMatchObject({ variables: [{ symbol: 'a', meaning: 'x', unit: '' }] });
+    expect(toFigure({ kind: 'table', columns: ['a', 'b'], rows: [['1', '2']] })).toBeNull();
+    expect(toFigure({ v: 99, kind: 'formula', title: 'F', expression: 'x' })).toBeNull();
+  });
+
+  it('collects older top-level figures', () => {
+    const f = legacyFigures({ charts: [{ title: 'C', labels: ['a', 'b'], values: [1, 2] }], flowcharts: [{ title: 'F', steps: ['x', 'y'] }] });
+    expect(f.map((x) => x.kind)).toEqual(['steps', 'table']);
+  });
+});
+
+describe('note sections and links', () => {
+  it('lists only the sections a note has, in reading order', () => {
+    expect(presentSections({ overview: 'o', tips: ['t'], explanation: [{ body: 'b' }], nextTopics: ['n'] })).toEqual(['overview', 'explanation', 'tips', 'more']);
+    expect(presentSections({})).toEqual([]);
+  });
+
+  it('reads next topics as strings or objects', () => {
+    expect(nextTopics({ nextTopics: ['A', { id: 'x', name: 'B' }, { name: '' }, ' '] })).toEqual([{ id: null, name: 'A' }, { id: 'x', name: 'B' }]);
+  });
+
+  it('builds topic and concept-node links', () => {
+    expect(isConceptId('math.ratio.1')).toBe(true);
+    expect(isConceptId('ssc-cgl-ratio')).toBe(false);
+    expect(notesLink('e', 'math.a', scopeOf('math.a', 's'))).toEqual({ commands: ['/notes', 'e', 'math.a'], queryParams: { scope: 'node', subject: 's' } });
+    expect(notesLink('e', 't1', scopeOf('t1', 's'))).toEqual({ commands: ['/notes', 'e', 't1'], queryParams: { subject: 's' } });
+  });
+});

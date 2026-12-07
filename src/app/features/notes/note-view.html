@@ -1,0 +1,79 @@
+<div class="page wrap">
+  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+
+  @let s = load.state();
+  @if (s.status === 'loading') {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      <ui-skeleton width="70%" height="36px" />
+      <ui-skeleton width="40%" height="16px" />
+      @for (k of [1, 2, 3, 4, 5]; track k) {
+        <ui-skeleton height="18px" />
+      }
+      <ui-skeleton height="160px" radius="var(--radius-lg)" />
+    </div>
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('notes.loadFailed')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="load.reload()">
+      <a class="link-btn" routerLink="/notes">{{ t('nav.notes') }}</a>
+    </ui-state>
+  } @else if (note(); as n) {
+    <header class="head">
+      <p class="eyebrow">{{ t('notes.studyNotes') }}</p>
+      <h1 [lang]="n.language">{{ title() }}</h1>
+      <p class="muted"><span lang="en">{{ n.examName }} · {{ n.subjectName }}</span> · {{ date() }}</p>
+
+      <div class="tools">
+        <button type="button" class="tool" [attr.aria-pressed]="n.bookmarked" [disabled]="bookmarking()" (click)="toggleBookmark()">
+          <ui-icon name="book" [size]="16" />{{ t(n.bookmarked ? 'notes.bookmarked' : 'notes.bookmark') }}
+        </button>
+        <button type="button" class="tool" (click)="editing.set(true)" [attr.aria-expanded]="editing()" aria-controls="my-note">
+          <ui-icon name="pencil" [size]="16" />{{ t(n.personalNote ? 'notes.editMyNote' : 'notes.addMyNote') }}
+        </button>
+        @if (practice(); as p) {
+          <a class="tool" [routerLink]="p.commands" [queryParams]="p.queryParams"><ui-icon name="target" [size]="16" />{{ t('notes.practise') }}</a>
+        }
+        <button type="button" class="tool" (click)="print()"><ui-icon name="fileText" [size]="16" />{{ t('notes.print') }}</button>
+        <button type="button" class="tool danger" (click)="confirmDelete.set(true)"><ui-icon name="x" [size]="16" />{{ t('notes.delete') }}</button>
+      </div>
+    </header>
+
+    @if (actionError()) {
+      <p class="error" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(actionError()) }}</p>
+    }
+
+    @if (confirmDelete()) {
+      <section class="confirm" role="alertdialog" aria-labelledby="del-title" aria-describedby="del-text">
+        <h2 id="del-title">{{ t('notes.deleteTitle') }}</h2>
+        <p id="del-text">{{ t('notes.deleteText') }}</p>
+        <div class="confirm-actions">
+          <ui-button variant="secondary" (click)="confirmDelete.set(false)">{{ t('notes.keep') }}</ui-button>
+          <ui-button variant="danger" [loading]="deleting()" (click)="remove()">{{ t('notes.delete') }}</ui-button>
+        </div>
+      </section>
+    }
+
+    @if (editing()) {
+      <section id="my-note" class="mine" aria-labelledby="mine-title">
+        <label id="mine-title" for="mine-text">{{ t('notes.myNote') }}</label>
+        <textarea id="mine-text" rows="5" [maxLength]="max" [value]="draft()" (input)="draft.set($any($event.target).value)"
+                  [attr.aria-describedby]="'mine-count'"></textarea>
+        <p id="mine-count" class="count">{{ t('notes.chars', { n: i18n.number(draft().length), max: i18n.number(max) }) }}</p>
+        <div class="confirm-actions">
+          <ui-button variant="secondary" (click)="cancelEdit()">{{ t('notes.cancel') }}</ui-button>
+          <ui-button [loading]="saving()" (click)="savePersonal()">{{ t('notes.save') }}</ui-button>
+        </div>
+      </section>
+    } @else if (n.personalNote) {
+      <section class="mine read" aria-labelledby="mine-read">
+        <h2 id="mine-read">{{ t('notes.myNote') }}</h2>
+        <p>{{ n.personalNote }}</p>
+      </section>
+    }
+
+    @if (n.content) {
+      <app-note-content [content]="n.content" [lang]="n.language" [examId]="n.examId" [subjectId]="n.subjectId" />
+    } @else {
+      <ui-state icon="fileText" [title]="t('notes.empty')" />
+    }
+  }
+</div>

@@ -1,0 +1,99 @@
+@use 'notes';
+
+@include notes.base;
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1040px;
+}
+
+.head .muted { margin-top: var(--space-1); }
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &:hover { border-color: var(--color-primary); }
+  &[aria-pressed='true'] { color: var(--color-primary); background: var(--color-primary-soft); border-color: var(--color-primary); }
+  &.danger { color: var(--color-danger-ink); &:hover { border-color: var(--color-danger); } }
+  &:disabled { opacity: 0.6; cursor: progress; }
+}
+
+.error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--color-danger-ink);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+}
+
+.confirm, .mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+
+  h2 { margin: 0; font-size: var(--fs-lg); }
+  p { margin: 0; }
+}
+
+.confirm { border: 2px solid var(--color-danger); }
+
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+
+.mine {
+  border: 1px solid var(--color-border);
+  max-width: 72ch;
+
+  label { font-weight: 600; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: var(--space-3);
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    resize: vertical;
+  }
+  .count { font-size: var(--fs-xs); color: var(--color-text-muted); text-align: end; }
+
+  &.read {
+    background: var(--color-warning-soft);
+    border-color: transparent;
+    h2 { font-size: var(--fs-sm); color: var(--color-warning-ink); }
+    p { white-space: pre-line; overflow-wrap: anywhere; }
+  }
+}
+
+@media print {
+  .tools, ui-breadcrumbs { display: none; }
+}

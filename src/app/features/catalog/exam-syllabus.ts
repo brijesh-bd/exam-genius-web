@@ -15,6 +15,7 @@ import { Icon } from '../../shared/ui/icon';
 import { SearchBox } from '../../shared/ui/search-box';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { notesLink } from '../notes/notes-logic';
 import { practiceLink } from '../practice/practice-link';
 
 interface ChapterRow {
@@ -40,6 +41,7 @@ export class ExamSyllabus {
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly practiceLink = practiceLink;
+  protected readonly notesLink = notesLink;
 
   /** Route params + ?subject= query param. */
   readonly category = input.required<string>();

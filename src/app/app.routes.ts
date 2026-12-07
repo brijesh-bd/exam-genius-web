@@ -1,12 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 
-/** Placeholder route ("coming next") for features not built yet. */
-const comingSoon = (titleKey: string, icon: string) => ({
-  loadComponent: () => import('./features/coming-soon/coming-soon').then((m) => m.ComingSoon),
-  data: { titleKey, icon },
-});
-
 export const routes: Routes = [
   {
     path: 'login',
@@ -53,8 +47,21 @@ export const routes: Routes = [
         title: 'Practice · ExamGenius AI',
         loadComponent: () => import('./features/practice/practice-page').then((m) => m.PracticePage),
       },
-      { path: 'notes', title: 'Notes · ExamGenius AI', ...comingSoon('page.notes', 'fileText') },
-      { path: 'notes/:topicId', title: 'Notes · ExamGenius AI', ...comingSoon('page.notes', 'fileText') },
+      {
+        path: 'notes',
+        title: 'Notes · ExamGenius AI',
+        loadComponent: () => import('./features/notes/notes-library').then((m) => m.NotesLibraryPage),
+      },
+      {
+        path: 'notes/view/:id',
+        title: 'Notes · ExamGenius AI',
+        loadComponent: () => import('./features/notes/note-view').then((m) => m.NoteViewPage),
+      },
+      {
+        path: 'notes/:examId/:topicId',
+        title: 'Notes · ExamGenius AI',
+        loadComponent: () => import('./features/notes/topic-notes').then((m) => m.TopicNotesPage),
+      },
       {
         path: 'mock-tests',
         title: 'Mock Tests · ExamGenius AI',

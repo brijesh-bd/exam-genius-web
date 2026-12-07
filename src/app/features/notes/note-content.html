@@ -1,0 +1,268 @@
+@let cn = c();
+@if (sections().length > 2) {
+  <nav class="toc" [attr.aria-label]="t('notes.onThisPage')">
+    <h2>{{ t('notes.onThisPage') }}</h2>
+    <ul>
+      @for (s of sections(); track s) {
+        <li><a [href]="'#sec-' + s" (click)="jump($event, s)">{{ t(keys[s]) }}</a></li>
+      }
+    </ul>
+  </nav>
+}
+
+<div class="body" [lang]="lang()">
+  @if (cn.overview) {
+    <section id="sec-overview" tabindex="-1" class="sec lead" aria-labelledby="h-overview">
+      <h2 id="h-overview">{{ t('notes.sOverview') }}</h2>
+      <app-md [text]="cn.overview" />
+    </section>
+  }
+
+  @if (cn.objectives?.length) {
+    <section id="sec-objectives" tabindex="-1" class="sec" aria-labelledby="h-objectives">
+      <h2 id="h-objectives">{{ t('notes.sObjectives') }}</h2>
+      <ul class="list">
+        @for (o of cn.objectives; track $index) {
+          <li>{{ o }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (paragraphs().length) {
+    <section id="sec-explanation" tabindex="-1" class="sec" aria-labelledby="h-explanation">
+      <h2 id="h-explanation">{{ t('notes.sExplanation') }}</h2>
+      @for (p of paragraphs(); track $index) {
+        <div class="para" [class]="'l' + p.level">
+          @if (p.heading) {
+            @if (p.level === 1) {
+              <h3>{{ p.heading }}</h3>
+            } @else {
+              <h4>{{ p.heading }}</h4>
+            }
+          }
+          <app-md [text]="p.body" [headingBase]="p.level === 1 ? 3 : 4" />
+          @for (f of p.figures; track $index) {
+            <app-note-figure [figure]="f" [lang]="lang()" />
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (cn.timeline?.length) {
+    <section id="sec-timeline" tabindex="-1" class="sec" aria-labelledby="h-timeline">
+      <h2 id="h-timeline">{{ t('notes.sTimeline') }}</h2>
+      <ol class="timeline">
+        @for (e of cn.timeline; track $index) {
+          <li><strong>{{ e.period }}</strong><span>{{ e.event }}</span></li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (cn.concepts?.length) {
+    <section id="sec-concepts" tabindex="-1" class="sec" aria-labelledby="h-concepts">
+      <h2 id="h-concepts">{{ t('notes.sConcepts') }}</h2>
+      <dl class="concepts">
+        @for (k of cn.concepts; track $index) {
+          <div><dt>{{ k.term }}</dt><dd><app-md [text]="k.definition" /></dd></div>
+        }
+      </dl>
+    </section>
+  }
+
+  @if (cn.examples?.length || cn.codeExamples?.length || cn.sqlExamples?.length) {
+    <section id="sec-examples" tabindex="-1" class="sec" aria-labelledby="h-examples">
+      <h2 id="h-examples">{{ t('notes.sExamples') }}</h2>
+      @for (ex of cn.examples ?? []; track $index; let i = $index) {
+        <article class="box">
+          <h3>{{ ex.title || t('notes.exampleN', { n: i + 1 }) }}</h3>
+          <app-md [text]="ex.problem" [headingBase]="3" />
+          @if (ex.steps?.length) {
+            <ol class="list">
+              @for (st of ex.steps; track $index) {
+                <li><app-md [text]="st" /></li>
+              }
+            </ol>
+          }
+          @if (ex.answer) {
+            <p class="answer"><strong>{{ t('notes.answer') }}:</strong> {{ ex.answer }}</p>
+          }
+        </article>
+      }
+      @for (code of cn.codeExamples ?? []; track $index) {
+        <figure class="code">
+          @if (code.caption) { <figcaption>{{ code.caption }}</figcaption> }
+          <pre tabindex="0" lang="en"><code>{{ code.code }}</code></pre>
+        </figure>
+      }
+      @for (q of cn.sqlExamples ?? []; track $index) {
+        <figure class="code">
+          <pre tabindex="0" lang="en"><code>{{ q.query }}</code></pre>
+          @if (q.output?.headers?.length) {
+            <div class="scroll" tabindex="0">
+              <table>
+                <thead><tr>@for (h of q.output!.headers; track $index) { <th scope="col">{{ h }}</th> }</tr></thead>
+                <tbody>
+                  @for (r of q.output!.rows ?? []; track $index) {
+                    <tr>@for (c of r; track $index) { <td>{{ c }}</td> }</tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (q.explanation) { <figcaption>{{ q.explanation }}</figcaption> }
+        </figure>
+      }
+    </section>
+  }
+
+  @if (figures().length) {
+    <section id="sec-figures" tabindex="-1" class="sec" aria-labelledby="h-figures">
+      <h2 id="h-figures">{{ t('notes.sFigures') }}</h2>
+      @for (f of figures(); track $index) {
+        <app-note-figure [figure]="f" [lang]="lang()" />
+      }
+    </section>
+  }
+
+  @if (cn.formulas?.length) {
+    <section id="sec-formulas" tabindex="-1" class="sec" aria-labelledby="h-formulas">
+      <h2 id="h-formulas">{{ t('notes.sFormulas') }}</h2>
+      <ul class="formulas">
+        @for (f of cn.formulas; track $index) {
+          <li>
+            @if (f.name) { <span class="f-name">{{ f.name }}</span> }
+            <span class="f-expr">{{ f.expression }}</span>
+            @if (f.meaning) { <span class="f-mean">{{ f.meaning }}</span> }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (cn.derivations?.length) {
+    <section id="sec-derivations" tabindex="-1" class="sec" aria-labelledby="h-derivations">
+      <h2 id="h-derivations">{{ t('notes.sDerivations') }}</h2>
+      @for (d of cn.derivations; track $index) {
+        <article class="box">
+          <p class="f-expr">{{ d.formula }}</p>
+          <ol class="list">
+            @for (st of d.steps ?? []; track $index) {
+              <li>{{ st }}</li>
+            }
+          </ol>
+        </article>
+      }
+    </section>
+  }
+
+  @if (cn.tips?.length) {
+    <section id="sec-tips" tabindex="-1" class="sec callout tips" aria-labelledby="h-tips">
+      <h2 id="h-tips"><ui-icon name="sparkles" [size]="18" /> {{ t('notes.sTips') }}</h2>
+      <ul class="list">@for (x of cn.tips; track $index) { <li><app-md [text]="x" /></li> }</ul>
+    </section>
+  }
+
+  @if (cn.mistakes?.length) {
+    <section id="sec-mistakes" tabindex="-1" class="sec callout mistakes" aria-labelledby="h-mistakes">
+      <h2 id="h-mistakes"><ui-icon name="alert" [size]="18" /> {{ t('notes.sMistakes') }}</h2>
+      <ul class="list">@for (x of cn.mistakes; track $index) { <li><app-md [text]="x" /></li> }</ul>
+    </section>
+  }
+
+  @if (cn.keyPoints?.length) {
+    <section id="sec-keyPoints" tabindex="-1" class="sec callout key" aria-labelledby="h-keyPoints">
+      <h2 id="h-keyPoints"><ui-icon name="check" [size]="18" /> {{ t('notes.sKeyPoints') }}</h2>
+      <ul class="list">@for (x of cn.keyPoints; track $index) { <li><app-md [text]="x" /></li> }</ul>
+    </section>
+  }
+
+  @if (cn.keyFacts?.length) {
+    <section id="sec-keyFacts" tabindex="-1" class="sec" aria-labelledby="h-keyFacts">
+      <h2 id="h-keyFacts">{{ t('notes.sKeyFacts') }}</h2>
+      <ul class="list">@for (x of cn.keyFacts; track $index) { <li><app-md [text]="x" /></li> }</ul>
+    </section>
+  }
+
+  @if (cn.quickRevision?.length) {
+    <section id="sec-quickRevision" tabindex="-1" class="sec callout key" aria-labelledby="h-quickRevision">
+      <h2 id="h-quickRevision"><ui-icon name="clock" [size]="18" /> {{ t('notes.sQuickRevision') }}</h2>
+      <ul class="list">@for (x of cn.quickRevision; track $index) { <li><app-md [text]="x" /></li> }</ul>
+    </section>
+  }
+
+  @if (cn.mcqs?.length) {
+    <section id="sec-mcqs" tabindex="-1" class="sec" aria-labelledby="h-mcqs">
+      <h2 id="h-mcqs">{{ t('notes.sMcqs') }}</h2>
+      @for (m of cn.mcqs; track $index; let i = $index) {
+        <article class="box mcq" [attr.aria-labelledby]="'mcq-' + i">
+          <p class="mcq-q" [id]="'mcq-' + i"><span class="num">{{ i + 1 }}.</span> {{ m.question }}</p>
+          <div class="options" role="radiogroup" [attr.aria-labelledby]="'mcq-' + i">
+            @for (o of m.options ?? []; track $index; let k = $index) {
+              <option-button [letter]="letters[k]" [radio]="true" [state]="mcqState(i, k, m.correctIndex)"
+                             [focusable]="k === (picked()[i] ?? 0)" [readonly]="!!revealed()[i]" (click)="pick(i, k)">{{ o }}</option-button>
+            }
+          </div>
+          @if (revealed()[i]) {
+            <div class="explain" role="status">
+              <p>
+                <strong>{{ picked()[i] === undefined ? t('notes.answerIs', { l: letters[m.correctIndex ?? 0] }) : picked()[i] === m.correctIndex ? t('notes.right') : t('notes.notRight', { l: letters[m.correctIndex ?? 0] }) }}</strong>
+              </p>
+              @if (m.explanation) { <app-md [text]="m.explanation" /> }
+            </div>
+          } @else {
+            <button type="button" class="reveal" (click)="reveal(i)">{{ t(picked()[i] === undefined ? 'notes.showAnswer' : 'notes.check') }}</button>
+          }
+        </article>
+      }
+    </section>
+  }
+
+  @if (cn.practice?.length) {
+    <section id="sec-practice" tabindex="-1" class="sec" aria-labelledby="h-practice">
+      <h2 id="h-practice">{{ t('notes.sPractice') }}</h2>
+      @for (p of cn.practice; track $index; let i = $index) {
+        <article class="box">
+          <app-md [text]="p.question" />
+          @if (practiceShown()[i]) {
+            <div class="explain"><app-md [text]="p.answer" /></div>
+          }
+          <button type="button" class="reveal" [attr.aria-expanded]="!!practiceShown()[i]" (click)="togglePractice(i)">
+            {{ t(practiceShown()[i] ? 'notes.hideAnswer' : 'notes.showAnswer') }}
+          </button>
+        </article>
+      }
+    </section>
+  }
+
+  @if (cn.relatedConcepts?.length || cn.furtherLearning?.length || next().length) {
+    <section id="sec-more" tabindex="-1" class="sec" aria-labelledby="h-more">
+      <h2 id="h-more">{{ t('notes.sMore') }}</h2>
+      @if (next().length) {
+        <h3>{{ t('notes.studyNext') }}</h3>
+        <ul class="list">
+          @for (n of next(); track $index) {
+            <li>
+              @if (n.id && examId()) {
+                @let l = nextLink(n.id);
+                <a [routerLink]="l.commands" [queryParams]="l.queryParams">{{ n.name }}</a>
+              } @else {
+                {{ n.name }}
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (cn.relatedConcepts?.length) {
+        <h3>{{ t('notes.related') }}</h3>
+        <ul class="list">@for (x of cn.relatedConcepts; track $index) { <li>{{ x }}</li> }</ul>
+      }
+      @if (cn.furtherLearning?.length) {
+        <h3>{{ t('notes.further') }}</h3>
+        <ul class="list">@for (x of cn.furtherLearning; track $index) { <li>{{ x }}</li> }</ul>
+      }
+    </section>
+  }
+</div>

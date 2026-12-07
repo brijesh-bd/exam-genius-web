@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { combineLatest, interval, map, of, switchMap } from 'rxjs';
+import { interval, map } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
 import { LanguageService, apiErrorCode } from '../../core/i18n/language.service';
-import { categoryName } from '../../shared/catalog-ui';
 import { loader } from '../../shared/load';
-import { findPath } from '../../shared/syllabus-tree';
+import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
@@ -26,17 +25,6 @@ import {
 
 /** After this long, the waiting screen explains that AI is writing questions. */
 export const SLOW_AFTER_SECONDS = 8;
-
-interface PracticeContext {
-  categoryId: string;
-  categoryLabel: string;
-  examId: string;
-  examName: string;
-  subjectId: string | null;
-  subjectName: string | null;
-  title: string;
-  titleLang: 'en' | 'hi';
-}
 
 /**
  * /practice/:examId/:topicId[?scope=node&subject=…] — practice set for one
@@ -71,41 +59,12 @@ export class PracticePage {
   }));
 
   /** Exam, subject and topic names for the header and breadcrumbs. */
-  protected readonly context = loader(this.key, (k) =>
-    combineLatest([this.catalog.categories(), this.catalog.syllabus(k.examId)]).pipe(
-      switchMap(([cats, syllabus]) => {
-        const cat = cats.find((c) => c.exams.some((e) => e.id === k.examId));
-        const exam = cat?.exams.find((e) => e.id === k.examId);
-        if (!cat || !exam) return of(null);
-        const base = { categoryId: cat.id, categoryLabel: categoryName(cat, this.t), examId: exam.id, examName: exam.name };
-        if (k.scope === 'node') {
-          const subject = syllabus.subjects.find((s) => s.id === k.subjectId);
-          if (!subject) return of(null);
-          return this.practiceApi.tree(exam.id, subject.id).pipe(
-            map((tree) => {
-              const path = tree ? findPath(tree.nodes, k.id) : null;
-              const leaf = path?.at(-1);
-              return leaf ? { ...base, subjectId: subject.id, subjectName: subject.name, leaf } : null;
-            }),
-          );
-        }
-        const subject = syllabus.subjects.find((s) => s.topics.some((t) => t.id === k.id));
-        const topic = subject?.topics.find((t) => t.id === k.id);
-        return of(topic && subject ? { ...base, subjectId: subject.id, subjectName: subject.name, topicName: topic.name } : null);
-      }),
-    ),
-  );
+  protected readonly context = loader(this.key, (k) => loadTopicContext(this.catalog, this.practiceApi, this.t, k));
 
   /** Names resolved for the current language (tree titles have Hindi). */
-  protected readonly ctx = computed<PracticeContext | null>(() => {
+  protected readonly ctx = computed<TopicContext | null>(() => {
     const s = this.context.state();
-    if (s.status !== 'ok' || !s.data) return null;
-    const d = s.data;
-    if ('leaf' in d) {
-      const hi = this.i18n.lang() === 'hi' && !!d.leaf.titleHi;
-      return { ...d, title: this.i18n.title(d.leaf), titleLang: hi ? 'hi' : 'en' };
-    }
-    return { ...d, title: d.topicName, titleLang: 'en' };
+    return s.status === 'ok' && s.data ? resolveTopicContext(s.data, this.i18n.lang(), (n) => this.i18n.title(n)) : null;
   });
 
   protected readonly target = computed<PracticeTarget>(() => ({

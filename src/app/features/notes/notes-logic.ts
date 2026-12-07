@@ -1,0 +1,214 @@
+import { NoteContentJson, NoteVisualJson } from '../../core/api/notes.models';
+
+/**
+ * A note figure in a form the web can show without drawing: diagrams and
+ * flowcharts become labelled steps with their links, charts and graphs become
+ * data tables, formulas keep their variables. Invalid figures are dropped.
+ */
+export type NoteFigure =
+  | { kind: 'table'; title: string; caption: string; headers: string[]; rows: string[][] }
+  | { kind: 'formula'; title: string; caption: string; expression: string; variables: { symbol: string; meaning: string; unit: string }[] }
+  | {
+      kind: 'steps';
+      title: string;
+      caption: string;
+      flow: boolean;
+      nodes: { label: string; description: string }[];
+      links: { from: string; to: string; label: string }[];
+    };
+
+const s = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const num = (v: unknown): string => (typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : s(v));
+
+/** Visual schema this app understands; newer ones are skipped. */
+export const NOTE_VISUAL_SCHEMA = 2;
+
+export function toFigure(json: NoteVisualJson | unknown): NoteFigure | null {
+  const m = obj(json);
+  const title = s(m['title']);
+  const caption = [s(m['caption']), s(m['explanation'])].filter(Boolean).join(' ');
+  if (!title || (typeof m['v'] === 'number' && m['v'] > NOTE_VISUAL_SCHEMA)) return null;
+
+  switch (m['kind']) {
+    case 'table': {
+      const headers = arr(m['columns']).map(s);
+      const rows = arr(m['rows']).map((r) => arr(Array.isArray(r) ? r : obj(r)['cells']).map(s));
+      if (headers.length < 2 || !rows.length || rows.some((r) => r.length !== headers.length)) return null;
+      return { kind: 'table', title, caption, headers, rows };
+    }
+    case 'formula': {
+      const expression = s(m['expression']);
+      if (!expression) return null;
+      const variables = arr(m['variables'])
+        .map(obj)
+        .filter((x) => s(x['symbol']))
+        .map((x) => ({ symbol: s(x['symbol']), meaning: s(x['meaning']), unit: s(x['unit']) }));
+      return { kind: 'formula', title, caption, expression, variables };
+    }
+    case 'chart': {
+      const categories = arr(m['categories']).map(s);
+      const series = arr(m['series']).map(obj).filter((x) => Array.isArray(x['data']));
+      if (categories.length < 2 || !series.length) return null;
+      const unit = s(m['unit']);
+      const headers = [s(m['xAxisLabel']) || '', ...series.map((x, i) => s(x['name']) || `${i + 1}`)].map((h, i) =>
+        i > 0 && unit ? `${h} (${unit})` : h,
+      );
+      const rows = categories.map((c, i) => [c, ...series.map((x) => num(arr(x['data'])[i]))]);
+      return { kind: 'table', title, caption, headers, rows };
+    }
+    case 'graph': {
+      const curves = arr(m['curves']).map(obj);
+      const headers = [s(m['xLabel']) || 'x', s(m['yLabel']) || 'y'];
+      const rows: string[][] = [];
+      for (const c of curves) {
+        for (const p of arr(c['points']).map(obj)) {
+          rows.push([num(p['x']), num(p['y']), ...(curves.length > 1 ? [s(c['name'])] : [])]);
+        }
+      }
+      if (rows.length < 2) return null;
+      return { kind: 'table', title, caption, headers: curves.length > 1 ? [...headers, ''] : headers, rows };
+    }
+    case 'diagram':
+    case 'flowchart': {
+      const nodes = arr(m['nodes']).map(obj);
+      const byId = new Map(nodes.map((n) => [s(n['id']), s(n['label'])]));
+      if (nodes.length < 2 || [...byId.values()].some((l) => !l) || byId.size !== nodes.length) return null;
+      const links = arr(m['edges'])
+        .map(obj)
+        .filter((e) => byId.has(s(e['from'])) && byId.has(s(e['to'])))
+        .map((e) => ({ from: byId.get(s(e['from']))!, to: byId.get(s(e['to']))!, label: s(e['label']) }));
+      if (!links.length) return null;
+      return {
+        kind: 'steps',
+        title,
+        caption,
+        flow: m['kind'] === 'flowchart',
+        nodes: nodes.map((n) => ({ label: s(n['label']), description: s(n['description']) })),
+        links,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+// ── Note sections, in the Flutter reading order ────────────────────────────
+
+/** The figures and lists of older (v1) notes, kept at the top level of content. */
+export function legacyFigures(c: NoteContentJson): NoteFigure[] {
+  const out: NoteFigure[] = [];
+  for (const f of c.flowcharts ?? []) {
+    const steps = (f.steps ?? []).map(s).filter(Boolean);
+    if (steps.length) out.push({ kind: 'steps', title: s(f.title), caption: '', flow: true, nodes: steps.map((label) => ({ label, description: '' })), links: [] });
+  }
+  for (const g of c.graphs ?? []) {
+    const rows = (g.points ?? []).map((p) => [num(p.x), num(p.y)]);
+    if (rows.length >= 2) out.push({ kind: 'table', title: s(g.title), caption: s(g.caption), headers: [s(g.xLabel) || 'x', s(g.yLabel) || 'y'], rows });
+  }
+  for (const ch of c.charts ?? []) {
+    const labels = (ch.labels ?? []).map(s);
+    const values = ch.values ?? [];
+    if (labels.length >= 2 && labels.length === values.length) {
+      out.push({ kind: 'table', title: s(ch.title), caption: s(ch.caption), headers: ['', s(ch.unit)], rows: labels.map((l, i) => [l, num(values[i])]) });
+    }
+  }
+  for (const d of c.diagrams ?? []) {
+    const nodes = (d.parts ?? []).map((p) => ({ label: s(p.label), description: s(p.description) })).filter((p) => p.label);
+    if (nodes.length) out.push({ kind: 'steps', title: s(d.title), caption: s(d.explanation), flow: false, nodes, links: [] });
+  }
+  for (const t of c.tables ?? []) {
+    const headers = (t.headers ?? []).map(s);
+    const rows = (t.rows ?? []).map((r) => (r ?? []).map(s));
+    if (headers.length && rows.length) out.push({ kind: 'table', title: s(t.title), caption: '', headers, rows });
+  }
+  return out;
+}
+
+export interface NextTopic {
+  id: string | null;
+  name: string;
+}
+
+export function nextTopics(c: NoteContentJson): NextTopic[] {
+  return (c.nextTopics ?? [])
+    .map((v) => (typeof v === 'string' ? { id: null, name: v.trim() } : { id: v?.id ?? null, name: s(v?.name) }))
+    .filter((t) => t.name);
+}
+
+/** Section ids shown in the "On this page" list, in reading order, only when present. */
+export type SectionId =
+  | 'overview'
+  | 'objectives'
+  | 'explanation'
+  | 'timeline'
+  | 'concepts'
+  | 'examples'
+  | 'figures'
+  | 'formulas'
+  | 'derivations'
+  | 'tips'
+  | 'mistakes'
+  | 'keyPoints'
+  | 'keyFacts'
+  | 'quickRevision'
+  | 'mcqs'
+  | 'practice'
+  | 'more';
+
+const has = (v: unknown[] | undefined): boolean => !!v?.length;
+
+export function presentSections(c: NoteContentJson): SectionId[] {
+  const out: SectionId[] = [];
+  if (s(c.overview)) out.push('overview');
+  if (has(c.objectives)) out.push('objectives');
+  if (has(c.explanation)) out.push('explanation');
+  if (has(c.timeline)) out.push('timeline');
+  if (has(c.concepts)) out.push('concepts');
+  if (has(c.examples) || has(c.codeExamples) || has(c.sqlExamples)) out.push('examples');
+  if (legacyFigures(c).length) out.push('figures');
+  if (has(c.formulas)) out.push('formulas');
+  if (has(c.derivations)) out.push('derivations');
+  if (has(c.tips)) out.push('tips');
+  if (has(c.mistakes)) out.push('mistakes');
+  if (has(c.keyPoints)) out.push('keyPoints');
+  if (has(c.keyFacts)) out.push('keyFacts');
+  if (has(c.quickRevision)) out.push('quickRevision');
+  if (has(c.mcqs)) out.push('mcqs');
+  if (has(c.practice)) out.push('practice');
+  if (has(c.relatedConcepts) || has(c.furtherLearning) || nextTopics(c).length) out.push('more');
+  return out;
+}
+
+// ── Generating a note ───────────────────────────────────────────────────────
+
+/** What a note is written for: a flat syllabus topic, or a final-level concept node. */
+export interface NotesTarget {
+  examId: string;
+  scope: 'topic' | 'node';
+  id: string;
+  subjectId?: string;
+}
+
+export const notesTargetKey = (t: NotesTarget, lang: string): string => `${t.examId}|${t.scope}|${t.id}|${lang}`;
+
+/** URL parts for a topic's notes: /notes/:examId/:id?scope=node&subject=… */
+export function notesLink(
+  examId: string,
+  id: string,
+  opts: { scope?: 'topic' | 'node'; subjectId?: string } = {},
+): { commands: string[]; queryParams: Record<string, string> } {
+  const queryParams: Record<string, string> = {};
+  if (opts.scope === 'node') queryParams['scope'] = 'node';
+  if (opts.subjectId) queryParams['subject'] = opts.subjectId;
+  return { commands: ['/notes', examId, id], queryParams };
+}
+
+/** Concept-tree node ids are prefixed (`prefix.…`); flat syllabus topic ids are not. */
+export const isConceptId = (id: string): boolean => id.includes('.');
+
+/** Link options for a topic/node id of a note's subject. */
+export function scopeOf(id: string, subjectId: string): { scope?: 'node'; subjectId: string } {
+  return isConceptId(id) ? { scope: 'node', subjectId } : { subjectId };
+}

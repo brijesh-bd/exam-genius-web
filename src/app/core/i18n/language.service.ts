@@ -32,6 +32,9 @@ const API_CODES: Record<string, I18nKey> = {
   MOCK_INSUFFICIENT: 'api.mockInsufficient',
   MOCK_EXPIRED: 'api.mockExpired',
   MOCK_CLOSED: 'api.mockClosed',
+  NOTES_HOURLY: 'api.notesHourly',
+  INVALID_NODES: 'api.invalidNodes',
+  SELECTION_MISMATCH: 'api.selectionMismatch',
 };
 
 /** The backend error code of a failed request, if any. */
