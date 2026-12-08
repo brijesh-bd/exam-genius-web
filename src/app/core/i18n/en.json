@@ -1149,5 +1149,8 @@
   "brand.st3t": "Instant AI",
   "brand.st3s": "Answer explanations",
   "brand.st4t": "Free",
-  "brand.st4s": "To get started"
+  "brand.st4s": "To get started",
+  "install.btn": "Install app",
+  "install.ios": "In Safari, tap Share, then “Add to Home Screen”.",
+  "install.menu": "Open your browser menu (⋮) and tap “Install app” or “Add to Home screen”."
 }

@@ -8,13 +8,14 @@ import { Icon } from '../shared/ui/icon';
 import { LanguageToggle } from '../shared/ui/language-toggle';
 import { Logo } from '../shared/ui/logo';
 import { ThemeToggle } from '../shared/ui/theme-toggle';
+import { InstallButton } from '../shared/ui/install-button';
 import { NAV_ITEMS } from './nav-items';
 import { ProfileMenu } from './profile-menu';
 
 /** Signed-in frame: header, sidebar (md+), bottom nav (mobile). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.scss',
   template: `
@@ -23,6 +24,7 @@ import { ProfileMenu } from './profile-menu';
     <header class="header">
       <a routerLink="/" class="brand" [attr.aria-label]="t('nav.home')"><ui-logo [collapse]="true" /></a>
       <div class="actions">
+        <install-button />
         <language-toggle />
         <theme-toggle />
         <app-profile-menu />

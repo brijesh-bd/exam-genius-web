@@ -3,13 +3,14 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { LanguageToggle } from '../../shared/ui/language-toggle';
 import { Logo } from '../../shared/ui/logo';
 import { ThemeToggle } from '../../shared/ui/theme-toggle';
+import { InstallButton } from '../../shared/ui/install-button';
 import { AUTH_EXAMS } from './auth-exams';
 import { BrandPanel } from './brand-panel';
 
 /** Shared frame for sign-in and sign-up: brand panel (md+) and the form column. */
 @Component({
   selector: 'auth-layout',
-  imports: [BrandPanel, LanguageToggle, Logo, ThemeToggle],
+  imports: [BrandPanel, LanguageToggle, Logo, ThemeToggle, InstallButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <auth-brand-panel class="brand" />
@@ -18,6 +19,7 @@ import { BrandPanel } from './brand-panel';
       <header class="top">
         <ui-logo class="mobile-logo" />
         <div class="toggles">
+          <install-button />
           <language-toggle />
           <theme-toggle />
         </div>
