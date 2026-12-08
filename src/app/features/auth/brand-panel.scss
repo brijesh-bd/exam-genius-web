@@ -72,7 +72,6 @@
   background: linear-gradient(135deg, var(--tint-violet), var(--color-brand-start));
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 24px var(--color-brand-glow);
 }
 
 .sub {
@@ -170,7 +169,6 @@
   background: var(--color-glass);
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 20px var(--color-brand-glow);
   backdrop-filter: blur(6px);
   animation: float 6s ease-in-out infinite;
 }
@@ -215,11 +213,19 @@
   }
 }
 
-// Short laptop screens: drop the least important parts so nothing scrolls.
+// Short laptop screens (e.g. 100% zoom): compact everything instead of hiding it.
 @media (max-height: 760px) {
-  .features { display: none; }
+  .inner { padding-block: var(--space-4); gap: var(--space-3); }
+  .copy { gap: var(--space-2); }
+  .headline { font-size: var(--fs-3xl); }
+  .sub { font-size: var(--fs-base); }
+  .chips li { padding-block: var(--space-1); }
+  .features { gap: var(--space-1); }
+  .f-icon { width: 28px; height: 28px; }
+  .stats { padding: var(--space-2) var(--space-4); }
 }
 
-@media (max-height: 640px) {
-  .stats, .chips { display: none; }
+@media (max-height: 620px) {
+  .stats li { font-size: 0; }
+  .stats strong { font-size: var(--fs-sm); }
 }
