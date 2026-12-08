@@ -155,6 +155,7 @@ export const routes: Routes = [
           { path: 'papers/:paperId', title: 'Paper preview · Admin · ExamGenius AI', canActivate: [permissionGuard('papers')], loadComponent: () => import('./features/admin/admin-paper').then((m) => m.AdminPaperPage) },
           { path: 'syllabus', title: 'Syllabus audit · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-audit').then((m) => m.AdminAuditPage) },
           { path: 'syllabus/:examId/:subjectId', title: 'Syllabus audit · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-audit-detail').then((m) => m.AdminAuditDetailPage) },
+          { path: 'questions', title: 'Reported questions · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-questions').then((m) => m.AdminQuestionsPage) },
           { path: 'patterns', title: 'Exam patterns · Admin · ExamGenius AI', loadComponent: () => import('./features/admin/admin-patterns').then((m) => m.AdminPatternsPage) },
         ],
       },

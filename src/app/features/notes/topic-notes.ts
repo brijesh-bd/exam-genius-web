@@ -7,7 +7,7 @@ import { interval, map, of } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
 import { NotesApi } from '../../core/api/notes.service';
 import { PracticeApi } from '../../core/api/practice.service';
-import { LanguageService, isRetryableError } from '../../core/i18n/language.service';
+import { LanguageService, apiErrorCode, isRetryableError } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
@@ -86,6 +86,8 @@ export class TopicNotesPage {
     return `notes.part.${part}.${word}` as I18nKey;
   }
   protected readonly isLimit = computed(() => !isRetryableError(this.gen().error));
+  /** Today's AI quota is used up: point to what is already prepared for this topic. */
+  protected readonly dailyLimit = computed(() => apiErrorCode(this.gen().error) === 'AI_DAILY_LIMIT');
 
   protected readonly languageName = computed(() => this.t(this.lang() === 'hi' ? 'practice.langHi' : 'practice.langEn'));
 

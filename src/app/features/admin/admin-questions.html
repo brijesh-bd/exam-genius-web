@@ -1,0 +1,74 @@
+<header class="intro">
+  <h2>{{ t('adminQ.title') }}</h2>
+  <p class="muted">{{ t('adminQ.sub') }}</p>
+</header>
+
+<div class="chips" role="group" [attr.aria-label]="t('adminQ.filter')">
+  @for (f of filters; track f.id) {
+    <button type="button" class="chip" [attr.aria-pressed]="status() === f.id" (click)="setStatus(f.id)">{{ t(f.key) }}</button>
+  }
+</div>
+
+<p class="msg" role="status">{{ message() }}</p>
+
+@let s = data.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3]; track k) {
+      <ui-skeleton height="160px" radius="var(--radius-md)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="errorText(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="data.reload()" />
+} @else if (!s.data.items.length) {
+  <ui-state icon="check" [title]="t('adminQ.empty')" />
+} @else {
+  <p class="muted small">{{ t('adminQ.count', { n: i18n.number(s.data.total) }) }}</p>
+  <ul class="questions">
+    @for (q of s.data.items; track q.id) {
+      <li>
+        <p class="meta">
+          <span lang="en">{{ q.examId }} · {{ q.topicId }} · {{ q.difficulty }}</span>
+          @if (q.model) { <span class="tag" lang="en">{{ q.model }}</span> }
+          @if (q.reportCount) { <span class="tag warn"><ui-icon name="flag" [size]="14" />{{ t('adminQ.reports', { n: i18n.number(q.reportCount) }) }}</span> }
+        </p>
+        <p class="q" [lang]="q.language ?? 'en'">{{ q.question }}</p>
+        <div class="options" role="radiogroup" [attr.aria-label]="t('adminQ.answerKey')">
+          @for (opt of q.options; track $index; let i = $index) {
+            <button type="button" role="radio" class="opt" [attr.aria-checked]="chosen(q) === i"
+                    [class.key]="chosen(q) === i" (click)="pick(q, i)" [lang]="q.language ?? 'en'">
+              <b>{{ letters[i] }}</b> {{ opt }}
+            </button>
+          }
+        </div>
+        @if (q.finalAnswer) { <p class="small"><b>{{ t('adminQ.finalAnswer') }}:</b> {{ q.finalAnswer }}</p> }
+        @if (q.explanation) { <p class="small muted" [lang]="q.language ?? 'en'">{{ q.explanation }}</p> }
+        @if (q.reportReasons?.length) {
+          <p class="small"><b>{{ t('adminQ.reasons') }}:</b>
+            @for (r of q.reportReasons; track $index) { <span class="tag">{{ reasonText(r) }}</span> }
+          </p>
+        }
+        @if (q.qualityIssues?.length) { <p class="small muted" lang="en">{{ q.qualityIssues!.join(', ') }}</p> }
+        <div class="actions">
+          <button type="button" class="btn primary" [disabled]="busyId() === q.id" (click)="review(q, 'approve')">
+            <ui-icon name="check" [size]="16" />{{ t(chosen(q) !== q.correctIndex ? 'adminQ.fixApprove' : 'adminQ.approve') }}
+          </button>
+          @if (q.status !== 'rejected') {
+            <button type="button" class="btn danger" [disabled]="busyId() === q.id" (click)="review(q, 'reject')">
+              <ui-icon name="x" [size]="16" />{{ t('adminQ.reject') }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+  @let n = pages(s.data.total, s.data.pageSize);
+  @if (n > 1) {
+    <nav class="pager" [attr.aria-label]="t('adminQ.pages')">
+      <button type="button" class="btn" [disabled]="page() <= 1" (click)="page.set(page() - 1)">‹</button>
+      <span>{{ i18n.number(page()) }} / {{ i18n.number(n) }}</span>
+      <button type="button" class="btn" [disabled]="page() >= n" (click)="page.set(page() + 1)">›</button>
+    </nav>
+  }
+}

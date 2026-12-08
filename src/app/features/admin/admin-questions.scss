@@ -1,0 +1,46 @@
+@use 'admin';
+
+@include admin.page;
+@include admin.chips;
+
+.small { margin: 0; font-size: var(--fs-sm); }
+.msg { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+.msg:empty { display: none; }
+
+.questions { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+
+.questions > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.q { margin: 0; font-weight: 600; }
+
+.tag {
+  display: inline-flex; gap: var(--space-1); align-items: center; margin-inline-end: var(--space-1);
+  padding: 2px var(--space-2); font-size: var(--fs-xs); background: var(--color-bg); border-radius: var(--radius-full);
+}
+.tag.warn { color: var(--color-warning-ink); background: var(--color-warning-soft); }
+
+.options { display: grid; gap: var(--space-1); }
+.opt {
+  min-height: 44px; padding: var(--space-2) var(--space-3); font: inherit; text-align: start; color: var(--color-text);
+  background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer;
+}
+.opt.key { border-color: var(--color-success, var(--color-primary)); box-shadow: inset 3px 0 0 var(--color-success, var(--color-primary)); }
+
+.actions, .pager { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.btn {
+  display: inline-flex; gap: var(--space-1); align-items: center; min-height: 44px; padding: 0 var(--space-3);
+  font: inherit; font-weight: 600; color: var(--color-text); background: none;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer;
+}
+.btn.primary { color: var(--color-on-primary, #fff); background: var(--color-primary); border-color: var(--color-primary); }
+.btn.danger { color: var(--color-danger, #b42318); border-color: currentColor; }
+.btn:disabled { opacity: 0.6; cursor: default; }

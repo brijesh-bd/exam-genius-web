@@ -160,3 +160,5 @@
 @media (max-width: 379.98px) {
   .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+
+.report { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }

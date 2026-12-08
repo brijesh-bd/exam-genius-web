@@ -83,6 +83,9 @@
           @if (planLimit()) {
             <a class="link-btn" routerLink="/plans">{{ t('plans.see') }}</a>
           }
+          @if (dailyLimit()) {
+            <a class="link-btn" [routerLink]="notesLink().commands" [queryParams]="notesLink().queryParams">{{ t('api.aiDailyLinkNotes') }}</a>
+          }
           @if (syllabusLink(); as l) {
             <a class="link-btn" [routerLink]="l.commands" [queryParams]="l.queryParams">{{ t('result.backSyllabus') }}</a>
           }

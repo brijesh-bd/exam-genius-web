@@ -38,6 +38,14 @@
     @if (selected() !== null) {
       <button type="button" class="clear" (click)="clear()" [disabled]="submitting()">{{ t('practice.clear') }}</button>
     }
+    @if (sessionId(); as sid) {
+      <div class="report">
+        <!-- Re-created per question, so an open reason list never carries over. -->
+        @for (id of [q.id]; track id) {
+          <app-report-question [sessionId]="sid" [questionId]="id" [disabled]="submitting()" />
+        }
+      </div>
+    }
   </article>
 }
 

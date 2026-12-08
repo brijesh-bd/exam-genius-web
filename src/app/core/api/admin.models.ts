@@ -86,3 +86,33 @@ export interface AuditEntry {
   to?: string | null;
   at?: string | null;
 }
+
+/** GET /admin/questions — status of a question in the shared bank. */
+export type BankQuestionStatus = 'reported' | 'needs_review' | 'pending' | 'approved' | 'rejected';
+
+export interface BankQuestion {
+  id: string;
+  examId?: string;
+  topicId?: string;
+  language?: string;
+  difficulty?: string;
+  model?: string | null;
+  status: BankQuestionStatus;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+  steps?: string[];
+  finalAnswer?: string | null;
+  qualityIssues?: string[];
+  reportCount?: number;
+  reportReasons?: string[];
+  createdAt?: string;
+}
+
+export interface BankQuestionPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: BankQuestion[];
+}

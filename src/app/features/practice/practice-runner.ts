@@ -5,6 +5,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { OptionButton } from '../../shared/ui/option-button';
+import { ReportQuestion } from '../mock-test/report-question';
 import { QuestionVisualView } from './question-visual';
 import { PracticeState, PracticeStore, PracticeTarget, answeredCount, elapsedSeconds, formatDuration } from './practice-store';
 
@@ -13,7 +14,7 @@ export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 /** Answering screen: one question at a time, Previous / Next, question navigator, Submit. */
 @Component({
   selector: 'app-practice-runner',
-  imports: [Button, Icon, OptionButton, QuestionVisualView],
+  imports: [Button, Icon, OptionButton, QuestionVisualView, ReportQuestion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-runner.html',
   styleUrl: './practice-runner.scss',
@@ -35,6 +36,8 @@ export class PracticeRunner {
   protected readonly questions = computed(() => this.state().session?.questions ?? []);
   protected readonly index = computed(() => this.state().current);
   protected readonly question = computed(() => this.questions()[this.index()] ?? null);
+  /** Wrong question? Students report it; it is hidden from every new set at once. */
+  protected readonly sessionId = computed(() => this.state().session?.sessionId ?? null);
   protected readonly selected = computed(() => {
     const q = this.question();
     return q ? (this.state().answers[q.id] ?? null) : null;

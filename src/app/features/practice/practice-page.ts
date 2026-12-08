@@ -89,6 +89,15 @@ export class PracticePage {
   protected readonly isLimit = computed(() => !isRetryableError(this.state().error));
   /** A daily limit of the Free plan: offer Pro. */
   protected readonly planLimit = computed(() => isPlanLimit(apiErrorCode(this.state().error)));
+  /** Today's AI quota is used up: point to this topic's notes (saved ones open directly). */
+  protected readonly dailyLimit = computed(() => apiErrorCode(this.state().error) === 'AI_DAILY_LIMIT');
+  protected readonly notesLink = computed(() => {
+    const k = this.key();
+    const queryParams: Record<string, string> = {};
+    if (k.scope === 'node') queryParams['scope'] = 'node';
+    if (k.subjectId) queryParams['subject'] = k.subjectId;
+    return { commands: ['/notes', k.examId, k.id], queryParams };
+  });
 
   protected readonly languageName = computed(() =>
     this.t(this.i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn'),

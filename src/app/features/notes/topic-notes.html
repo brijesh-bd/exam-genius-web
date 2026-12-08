@@ -68,7 +68,11 @@
       @default {
         @if (g.phase === 'error') {
           <ui-state variant="error" icon="alert" [title]="t('notes.failed')" [text]="i18n.apiError(g.error)"
-                    [retryLabel]="isLimit() ? '' : t('common.retry')" (retry)="create()" />
+                    [retryLabel]="isLimit() ? '' : t('common.retry')" (retry)="create()">
+            @if (dailyLimit()) {
+              <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">{{ t('api.aiDailyLinkQuestions') }}</a>
+            }
+          </ui-state>
         } @else if (ex.status === 'error') {
           <p class="note"><ui-icon name="alert" [size]="16" />{{ t('notes.checkFailed') }}</p>
         }
