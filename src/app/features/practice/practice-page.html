@@ -37,7 +37,7 @@
               </label>
             }
           </div>
-          <p class="note"><ui-icon name="languages" [size]="16" />{{ t('practice.langNote', { lang: languageName() }) }}</p>
+          <ui-lang-choice [label]="t('practice.langLabel')" [value]="lang()" (valueChange)="lang.set($event)" />
           <ui-button size="lg" [fullWidth]="true" (click)="start()">
             <ui-icon name="sparkles" [size]="18" /> {{ t('practice.start') }}
           </ui-button>

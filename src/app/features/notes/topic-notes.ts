@@ -1,6 +1,6 @@
 import { I18nKey } from '../../core/i18n/i18n';
 import { NotePartState } from './notes-stream';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { interval, map, of } from 'rxjs';
@@ -12,6 +12,7 @@ import { loader } from '../../shared/load';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
+import { LangChoice } from '../../shared/ui/lang-choice';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
@@ -31,7 +32,7 @@ export const NOTES_SLOW_AFTER = 20;
  */
 @Component({
   selector: 'app-topic-notes',
-  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, TopicSummaryPanel, NoteContentView],
+  imports: [LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, TopicSummaryPanel, NoteContentView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topic-notes.html',
   styleUrl: './topic-notes.scss',
@@ -66,8 +67,10 @@ export class TopicNotesPage {
     const v = this.variant();
     return isNoteVariant(v) && v !== 'standard' ? v : null;
   });
+  /** Language picked on this page (overrides ?lang= and the UI language). */
+  protected readonly chosenLang = signal<'en' | 'hi' | null>(null);
   protected readonly noteLang = computed<'en' | 'hi'>(() => {
-    const l = this.lang();
+    const l = this.chosenLang() ?? this.lang();
     return l === 'hi' || l === 'en' ? l : this.i18n.practiceLanguage();
   });
 

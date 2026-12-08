@@ -87,7 +87,7 @@
               <li><ui-icon name="sparkles" [size]="16" />{{ t('notes.incTips') }}</li>
               <li><ui-icon name="check" [size]="16" />{{ t('notes.incRevision') }}</li>
             </ul>
-            <p class="note"><ui-icon name="languages" [size]="16" />{{ t('notes.langNote', { lang: languageName() }) }}</p>
+            <ui-lang-choice [label]="t('studio.language')" [value]="noteLang()" (valueChange)="chosenLang.set($event)" />
             @if (!isLimit()) {
               <ui-button size="lg" [fullWidth]="true" (click)="create()">
                 <ui-icon name="sparkles" [size]="18" /> {{ t('notes.create') }}

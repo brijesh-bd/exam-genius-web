@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { LangChoice } from '../../shared/ui/lang-choice';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval, map } from 'rxjs';
@@ -33,7 +34,7 @@ export const SLOW_AFTER_SECONDS = 8;
  */
 @Component({
   selector: 'app-practice-page',
-  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, PracticeRunner, PracticeResultView],
+  imports: [LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, PracticeRunner, PracticeResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-page.html',
   styleUrl: './practice-page.scss',
@@ -68,13 +69,16 @@ export class PracticePage {
     return s.status === 'ok' && s.data ? resolveTopicContext(s.data, this.i18n.lang(), (n) => this.i18n.title(n)) : null;
   });
 
+  /** Language the questions are written in (chosen here; default the UI language). */
+  protected readonly lang = signal<'en' | 'hi'>(this.i18n.practiceLanguage() === 'hi' ? 'hi' : 'en');
+
   protected readonly target = computed<PracticeTarget>(() => ({
     ...this.key(),
     examName: this.ctx()?.examName,
   }));
 
   /** Store state for this target (generation keeps running if the user leaves). */
-  protected readonly state = computed(() => this.store.state(this.target(), this.i18n.practiceLanguage())());
+  protected readonly state = computed(() => this.store.state(this.target(), this.lang())());
 
   private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), { initialValue: Date.now() });
   protected readonly waited = computed(() => elapsedSeconds(this.state().generationStartedAt, this.now()));
@@ -100,7 +104,7 @@ export class PracticePage {
   });
 
   protected readonly languageName = computed(() =>
-    this.t(this.i18n.practiceLanguage() === 'hi' ? 'practice.langHi' : 'practice.langEn'),
+    this.t(this.lang() === 'hi' ? 'practice.langHi' : 'practice.langEn'),
   );
 
   protected readonly syllabusLink = computed(() => {
@@ -128,14 +132,14 @@ export class PracticePage {
   }
 
   protected start(count?: number): void {
-    this.store.start(this.target(), this.i18n.practiceLanguage(), count);
+    this.store.start(this.target(), this.lang(), count);
   }
 
   protected retry(): void {
-    this.store.retry(this.target(), this.i18n.practiceLanguage());
+    this.store.retry(this.target(), this.lang());
   }
 
   protected again(): void {
-    this.store.reset(this.target(), this.i18n.practiceLanguage());
+    this.store.reset(this.target(), this.lang());
   }
 }

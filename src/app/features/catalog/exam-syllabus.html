@@ -40,9 +40,6 @@
       @if (active(); as subj) {
         <section class="subject" [attr.aria-labelledby]="'subj-' + subj.id">
           <h2 class="visually-hidden" [id]="'subj-' + subj.id" lang="en">{{ subj.name }}</h2>
-          <a class="link-btn path-link" [routerLink]="['/notes/path', examId(), subj.id]">
-            <ui-icon name="graduation" [size]="16" />{{ t('path.open') }}
-          </a>
 
           @let tr = tree.state();
           @if (tr.status === 'loading') {
