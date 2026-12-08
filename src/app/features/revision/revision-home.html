@@ -21,6 +21,14 @@
     </label>
   }
 
+  <div class="lang-pick" role="group" [attr.aria-label]="t('revision.language')">
+    <span>{{ t('revision.language') }}</span>
+    <div class="segmented">
+      <button type="button" lang="en" [attr.aria-pressed]="lang() === 'en'" (click)="pickLang('en')">English</button>
+      <button type="button" lang="hi" [attr.aria-pressed]="lang() === 'hi'" (click)="pickLang('hi')">हिन्दी</button>
+    </div>
+  </div>
+
   @if (!examId()) {
     <ui-state icon="layers" [title]="t('mock.noExam')" />
   } @else {
@@ -47,7 +55,7 @@
           <ul class="list">
             @for (x of r.data; track x.itemId) {
               <li>
-                <a class="row" [routerLink]="readerLink(x.itemId)" [queryParams]="{ name: x.name }">
+                <a class="row" [routerLink]="readerLink(x.itemId)" [queryParams]="{ lang: lang(), name: x.name }">
                   <span class="text">
                     <strong lang="en">{{ x.name }}</strong>
                     <span class="meta" lang="en">{{ x.subjectName }}</span>
@@ -82,11 +90,28 @@
             <ul class="recent">
               @for (r of d.recent.slice(0, 6); track r.itemId + r.language) {
                 <li>
-                  <a class="pill" [routerLink]="readerLink(r.itemId)" [queryParams]="{ name: r.chapter }">
+                  <a class="pill" [routerLink]="readerLink(r.itemId)" [queryParams]="{ lang: lang(), name: r.chapter }">
                     @if (r.revised) {
                       <ui-icon name="check" [size]="14" />
                     }
                     <span lang="en">{{ r.chapter }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (bookmarked().length) {
+          <section class="block" aria-labelledby="bm-title">
+            <h2 id="bm-title">{{ t('revision.bookmarked') }}</h2>
+            <ul class="units">
+              @for (b of bookmarked(); track b.node.id) {
+                <li>
+                  <a class="row" [routerLink]="readerLink(b.node.id)" [queryParams]="{ lang: lang(), name: b.name }">
+                    <ui-icon name="bookmark" [size]="16" class="mark" />
+                    <span class="text"><span lang="en">{{ b.name }}</span></span>
+                    <span class="badge" [class.ok]="b.node.available" [class.done]="b.node.revised">{{ status(b.node) }}</span>
                   </a>
                 </li>
               }
@@ -119,7 +144,7 @@
                     <ul class="units">
                       @for (u of c.units; track u.id) {
                         <li>
-                          <a class="row" [routerLink]="readerLink(u.id)" [queryParams]="{ name: c.name + ' › ' + u.name }">
+                          <a class="row" [routerLink]="readerLink(u.id)" [queryParams]="{ lang: lang(), name: c.name + ' › ' + u.name }">
                             <span class="text"><span lang="en">{{ u.name }}</span></span>
                             @if (u.bookmarked) {
                               <ui-icon name="book" [size]="14" class="mark" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span>
@@ -130,7 +155,7 @@
                       }
                     </ul>
                   } @else {
-                    <a class="row" [routerLink]="readerLink(c.id)" [queryParams]="{ name: c.name }">
+                    <a class="row" [routerLink]="readerLink(c.id)" [queryParams]="{ lang: lang(), name: c.name }">
                       <span class="text"><span lang="en">{{ c.name }}</span></span>
                       @if (c.bookmarked) {
                         <ui-icon name="book" [size]="14" class="mark" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span>

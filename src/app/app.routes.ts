@@ -82,6 +82,11 @@ export const routes: Routes = [
       },
       {
         path: 'notes',
+        title: 'AI Study Notes · ExamGenius AI',
+        loadComponent: () => import('./features/notes/notes-studio').then((m) => m.NotesStudioPage),
+      },
+      {
+        path: 'notes/saved',
         title: 'Notes · ExamGenius AI',
         loadComponent: () => import('./features/notes/notes-library').then((m) => m.NotesLibraryPage),
       },

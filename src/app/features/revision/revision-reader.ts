@@ -42,8 +42,13 @@ export class RevisionReaderPage {
   readonly itemId = input.required<string>();
   /** Query param: the chapter name, shown before the copy is loaded or written. */
   readonly name = input<string>();
+  /** Query param from Quick Revision's language switch; default the UI language. */
+  readonly langParam = input<string>(undefined, { alias: 'lang' });
 
-  protected readonly lang = computed(() => this.i18n.practiceLanguage());
+  protected readonly lang = computed<'en' | 'hi'>(() => {
+    const l = this.langParam();
+    return l === 'en' || l === 'hi' ? l : this.i18n.practiceLanguage();
+  });
   private readonly key = computed(() => ({ examId: this.examId(), itemId: this.itemId(), lang: this.lang() }));
   protected readonly load = loader(this.key, (k) => this.api.content(k.examId, k.itemId, k.lang));
 

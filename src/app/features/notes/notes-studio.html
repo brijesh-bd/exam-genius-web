@@ -1,0 +1,180 @@
+<div class="page wrap">
+  <header class="head">
+    <h1>{{ t('studio.title') }}</h1>
+    <p class="muted">{{ t('studio.subtitle') }}</p>
+    <a class="link-btn" routerLink="/notes/saved"><ui-icon name="book" [size]="16" />{{ t('studio.saved') }}</a>
+  </header>
+
+  @let cs = cats();
+  @if (cs === undefined) {
+    <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+      @for (k of [1, 2, 3]; track k) {
+        <ui-skeleton height="44px" radius="var(--radius-full)" />
+      }
+    </div>
+  } @else if (cs === null) {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" />
+  } @else {
+    <section class="card form">
+      <!-- 1. Exam category -->
+      <fieldset>
+        <legend>{{ t('studio.category') }}</legend>
+        <div class="chips">
+          @for (c of cs; track c.id) {
+            <button type="button" class="chip" [attr.aria-pressed]="c.id === category()?.id" (click)="selectCategory(c.id)">
+              {{ categoryLabel(c) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <!-- 2. Exam -->
+      @if (category(); as cat) {
+        <fieldset>
+          <legend>{{ t('studio.exam') }}</legend>
+          <div class="chips">
+            @for (e of cat.exams; track e.id) {
+              <button type="button" class="chip" lang="en" [attr.aria-pressed]="e.id === exam()?.id" (click)="selectExam(e.id)">
+                {{ e.name }}
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <!-- 3. Subject -->
+      @if (exam()) {
+        @let sy = syllabus.state();
+        @if (sy.status === 'loading') {
+          <ui-skeleton height="44px" radius="var(--radius-full)" />
+        } @else if (sy.status === 'error') {
+          <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')" (retry)="syllabus.reload()" />
+        } @else if (!sy.data.subjects.length) {
+          <ui-state icon="book" [title]="t('studio.noSubjects')" />
+        } @else {
+          <fieldset>
+            <legend>{{ t('studio.subject') }}</legend>
+            <div class="chips">
+              @for (s of sy.data.subjects; track s.id) {
+                <button type="button" class="chip" lang="en" [attr.aria-pressed]="s.id === subject()?.id" (click)="selectSubject(s.id)">
+                  {{ s.name }}
+                </button>
+              }
+            </div>
+          </fieldset>
+        }
+      }
+
+      <!-- 4. Topic: one final-level subtopic of the tree, or one flat topic -->
+      @if (subject(); as subj) {
+        <fieldset>
+          <legend>{{ t('studio.topic') }}</legend>
+          @let tr = tree.state();
+          @if (tr.status === 'loading') {
+            <div class="stack" aria-busy="true">
+              @for (k of [1, 2, 3]; track k) {
+                <ui-skeleton height="48px" radius="var(--radius-md)" />
+              }
+            </div>
+          } @else if (tr.status === 'error') {
+            <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')" (retry)="tree.reload()" />
+          } @else if (tr.data && chapters().length) {
+            <p class="hint">{{ t('studio.topicHint') }}</p>
+            <ul class="tree">
+              @for (n of chapters(); track n.nodeId) {
+                <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: n, depth: 0 }" />
+              }
+            </ul>
+          } @else {
+            <p class="hint">{{ t('studio.noTreeHint') }}</p>
+            <div class="chips">
+              @for (tp of subj.topics; track tp.id) {
+                <button type="button" class="chip" lang="en" [attr.aria-pressed]="picked()?.id === tp.id" (click)="pick(tp.id, 'topic')">
+                  {{ tp.name }}
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+
+      @if (pickedInfo(); as info) {
+        <div class="selected">
+          <ui-icon name="check" [size]="18" />
+          <div>
+            <p class="eyebrow">{{ t('studio.selected') }}</p>
+            <strong>{{ info.title }}</strong>
+            @if (info.trail) {
+              <p class="muted small">{{ info.trail }}</p>
+            }
+          </div>
+          <button type="button" class="link-btn" (click)="picked.set(null)">{{ t('studio.clear') }}</button>
+        </div>
+
+        <!-- 5. Language -->
+        <fieldset>
+          <legend>{{ t('studio.language') }}</legend>
+          <div class="segmented" role="group">
+            <button type="button" [attr.aria-pressed]="lang() === 'en'" (click)="lang.set('en')" lang="en">English</button>
+            <button type="button" [attr.aria-pressed]="lang() === 'hi'" (click)="lang.set('hi')" lang="hi">हिन्दी</button>
+          </div>
+        </fieldset>
+
+        <!-- 6. Style -->
+        <fieldset>
+          <legend>{{ t('studio.style') }}</legend>
+          <div class="chips">
+            @for (v of variants; track v) {
+              <button type="button" class="chip" [attr.aria-pressed]="variant() === v" (click)="variant.set(v)">{{ t(variantLabel(v)) }}</button>
+            }
+          </div>
+          @if (variant() !== 'standard') {
+            <p class="hint">{{ t('studio.personalHint') }}</p>
+          }
+        </fieldset>
+      }
+    </section>
+
+    <!-- 7. Topic overview -->
+    @if (exam() && picked(); as p) {
+      <app-topic-summary [examId]="exam()!.id" [targetId]="p.id" [scope]="p.scope" [lang]="lang()" />
+    }
+
+    <div class="bar">
+      @if (!picked()) {
+        <p class="hint">{{ t('studio.pickFirst') }}</p>
+      }
+      <ui-button size="lg" [fullWidth]="true" [disabled]="!picked()" (click)="generate()">
+        <ui-icon name="sparkles" [size]="18" /> {{ t('studio.generate') }}
+      </ui-button>
+    </div>
+  }
+</div>
+
+<!-- One syllabus node: parents open/close, only final-level subtopics are selectable. -->
+<ng-template #nodeTpl let-n let-depth="depth">
+  <li>
+    @if (isLeaf(n)) {
+      <button type="button" class="node leaf" [attr.aria-pressed]="picked()?.id === n.nodeId" (click)="pick(n.nodeId, 'node')">
+        <span class="box" aria-hidden="true">
+          @if (picked()?.id === n.nodeId) {
+            <ui-icon name="check" [size]="14" />
+          }
+        </span>
+        <span [lang]="titleLang(n)">{{ i18n.title(n) }}</span>
+      </button>
+    } @else {
+      <button type="button" class="node parent" [attr.aria-expanded]="isOpen(n.nodeId)" (click)="toggle(n.nodeId)">
+        <ui-icon class="caret" name="chevronDown" [size]="18" />
+        <span [lang]="titleLang(n)">{{ i18n.title(n) }}</span>
+      </button>
+      @if (isOpen(n.nodeId)) {
+        <ul class="tree">
+          @for (c of kids(n); track c.nodeId) {
+            <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: c, depth: depth + 1 }" />
+          }
+        </ul>
+      }
+    }
+  </li>
+</ng-template>

@@ -41,7 +41,7 @@ import { ProfileMenu } from './profile-menu';
     </main>
 
     <nav class="bottom-nav" [attr.aria-label]="t('nav.main')">
-      @for (item of nav; track item.path) {
+      @for (item of bottomNav; track item.path) {
         <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
            ariaCurrentWhenActive="page">
           <ui-icon [name]="item.icon" [size]="22" />
@@ -60,6 +60,7 @@ export class AppShell {
   private readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly nav = NAV_ITEMS;
+  protected readonly bottomNav = NAV_ITEMS.filter((i) => !i.sidebarOnly);
 
   protected focusMain(e: Event): void {
     e.preventDefault();

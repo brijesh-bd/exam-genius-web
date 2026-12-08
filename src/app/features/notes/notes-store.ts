@@ -83,6 +83,7 @@ export class NotesStore {
       examId: target.examId,
       ...(target.scope === 'node' ? { nodeId: target.id } : { topicId: target.id }),
       language: lang,
+      ...(target.variant && target.variant !== 'standard' ? { variant: target.variant } : {}),
       coverage: 'complete',
       requestKey: st().requestKey ?? newKey(),
       protocol: 2,

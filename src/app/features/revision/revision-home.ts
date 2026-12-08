@@ -36,9 +36,14 @@ export class RevisionHomePage {
 
   /** Query param: exam to show (default: the exam chosen at sign-up). */
   readonly exam = input<string>();
+  /** Query param: revision language (as the app's EN / हिन्दी switch); default the UI language. */
+  readonly language = input<string>();
 
   protected readonly examId = computed(() => this.exam() || this.auth.user()?.targetExamId || '');
-  protected readonly lang = computed(() => this.i18n.practiceLanguage());
+  protected readonly lang = computed<'en' | 'hi'>(() => {
+    const l = this.language();
+    return l === 'en' || l === 'hi' ? l : this.i18n.practiceLanguage();
+  });
   protected readonly categories = toSignal(this.catalog.categories().pipe(catchError(() => of([]))), { initialValue: [] });
 
   private readonly key = computed(() => (this.examId() ? { examId: this.examId(), lang: this.lang() } : null));
@@ -57,8 +62,26 @@ export class RevisionHomePage {
 
   protected pickExam(examId: string): void {
     this.query.set('');
-    void this.router.navigate([], { queryParams: { exam: examId }, replaceUrl: true });
+    void this.router.navigate([], { queryParams: { exam: examId }, queryParamsHandling: 'merge', replaceUrl: true });
   }
+
+  protected pickLang(language: 'en' | 'hi'): void {
+    void this.router.navigate([], { queryParams: { language }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** Bookmarked items (chapters and units), as the app's "Bookmarked" list. */
+  protected readonly bookmarked = computed(() => {
+    const s = this.tree.state();
+    if (s.status !== 'ok') return [];
+    const out: { node: RevisionNode; name: string }[] = [];
+    for (const sub of s.data.subjects) {
+      for (const c of sub.chapters) {
+        if (c.bookmarked) out.push({ node: c, name: c.name });
+        for (const u of c.units) if (u.bookmarked) out.push({ node: u, name: c.name + ' › ' + u.name });
+      }
+    }
+    return out;
+  });
 
   protected progress(s: RevisionSubject): { revised: number; total: number } {
     return subjectProgress(s);

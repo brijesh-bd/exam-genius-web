@@ -58,7 +58,7 @@
         @if (g.live; as live) {
           <section class="live" aria-labelledby="live-title">
             <h2 id="live-title" class="live-title">{{ t(g.stage === 'saving' ? 'notes.stageSaving' : 'notes.liveTitle') }}</h2>
-            <app-note-content [content]="live" [lang]="lang()" [examId]="target().examId" [subjectId]="target().subjectId ?? ''" />
+            <app-note-content [content]="live" [lang]="noteLang()" [examId]="target().examId" [subjectId]="target().subjectId ?? ''" />
             @if (g.writing) {
               <p class="note" aria-live="polite"><ui-icon name="pencil" [size]="16" />{{ t('notes.writingSection') }}</p>
             }
@@ -96,7 +96,7 @@
           </section>
         }
 
-        <app-topic-summary [examId]="target().examId" [targetId]="target().id" [scope]="target().scope" [lang]="lang()" />
+        <app-topic-summary [examId]="target().examId" [targetId]="target().id" [scope]="target().scope" [lang]="noteLang()" />
 
         <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">
           <ui-icon name="pencil" [size]="16" /> {{ t('notes.practiseInstead') }}

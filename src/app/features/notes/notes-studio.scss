@@ -1,0 +1,174 @@
+@use 'notes';
+@use '../../../styles/breakpoints' as bp;
+
+@include notes.base;
+@include notes.card;
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 880px;
+}
+
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--fs-sm); }
+
+.form { gap: var(--space-5); }
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.hint {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip,
+.segmented button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  transition: background var(--duration) var(--ease), border-color var(--duration) var(--ease);
+
+  &:hover { border-color: var(--color-primary); }
+
+  &[aria-pressed='true'] {
+    font-weight: 600;
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 0;
+
+  button { border-radius: 0; }
+  button:first-child { border-radius: var(--radius-full) 0 0 var(--radius-full); }
+  button:last-child { margin-inline-start: -1px; border-radius: 0 var(--radius-full) var(--radius-full) 0; }
+}
+
+// Syllabus tree.
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .tree li { padding-inline-start: var(--space-4); }
+}
+
+.node {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  &:hover { background: var(--color-primary-soft); }
+}
+
+.parent {
+  font-weight: 600;
+
+  .caret {
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    transform: rotate(-90deg);
+    transition: transform var(--duration) var(--ease);
+  }
+
+  &[aria-expanded='true'] .caret { transform: none; }
+}
+
+.leaf .box {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--color-on-brand);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.leaf[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--color-primary);
+
+  .box {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+.selected {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+
+  > ui-icon { margin-top: 2px; color: var(--color-primary); }
+  > div { flex: 1; min-width: 0; }
+  .eyebrow { margin: 0; }
+  p { margin: 0; }
+}
+
+// Generate: sticky on md+ (on phones the bottom nav sits there).
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+
+  .hint { margin: 0; text-align: center; }
+
+  @include bp.md {
+    position: sticky;
+    bottom: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parent .caret { transition: none; }
+}

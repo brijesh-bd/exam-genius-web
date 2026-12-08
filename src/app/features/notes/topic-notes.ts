@@ -17,7 +17,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 import { practiceLink } from '../practice/practice-link';
 import { elapsedSeconds, formatDuration } from '../practice/practice-store';
-import { NotesTarget } from './notes-logic';
+import { NotesTarget, isNoteVariant } from './notes-logic';
 import { NotesStore } from './notes-store';
 import { TopicSummaryPanel } from './topic-summary';
 import { NoteContentView } from './note-content';
@@ -49,14 +49,27 @@ export class TopicNotesPage {
   readonly topicId = input.required<string>();
   readonly scope = input<string>();
   readonly subject = input<string>();
+  /** ?lang= and ?variant= from the AI Study Notes studio (else UI language, standard). */
+  readonly lang = input<string>();
+  readonly variant = input<string>();
+  /** ?auto=1: start writing at once (the studio's Generate button). */
+  readonly auto = input<string>();
 
   protected readonly target = computed<NotesTarget>(() => ({
     examId: this.examId(),
     id: this.topicId(),
     scope: this.scope() === 'node' ? 'node' : 'topic',
     subjectId: this.subject() || undefined,
+    ...(this.personalVariant() ? { variant: this.personalVariant()! } : {}),
   }));
-  protected readonly lang = computed(() => this.i18n.practiceLanguage());
+  private readonly personalVariant = computed(() => {
+    const v = this.variant();
+    return isNoteVariant(v) && v !== 'standard' ? v : null;
+  });
+  protected readonly noteLang = computed<'en' | 'hi'>(() => {
+    const l = this.lang();
+    return l === 'hi' || l === 'en' ? l : this.i18n.practiceLanguage();
+  });
 
   protected readonly context = loader(this.target, (k) => loadTopicContext(this.catalog, this.practiceApi, this.t, k));
   protected readonly ctx = computed<TopicContext | null>(() => {
@@ -65,15 +78,16 @@ export class TopicNotesPage {
   });
 
   /** A note already saved for this topic in this language. */
+  // A personal style is always written fresh (it never reuses the shared note).
   private readonly existingKey = computed(() => {
     const c = this.ctx();
-    return c ? { category: c.categoryId, examId: c.examId, topicId: this.topicId(), lang: this.lang() } : null;
+    return c && !this.target().variant ? { category: c.categoryId, examId: c.examId, topicId: this.topicId(), lang: this.noteLang() } : null;
   });
   protected readonly existing = loader(this.existingKey, (k) =>
     k ? this.api.list({ category: k.category, examId: k.examId, topicId: k.topicId, language: k.lang, pageSize: 1 }) : of(null),
   );
 
-  protected readonly gen = computed(() => this.store.state(this.target(), this.lang())());
+  protected readonly gen = computed(() => this.store.state(this.target(), this.noteLang())());
 
   private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), { initialValue: Date.now() });
   protected readonly waited = computed(() => elapsedSeconds(this.gen().startedAt, this.now()));
@@ -89,7 +103,7 @@ export class TopicNotesPage {
   /** Today's AI quota is used up: point to what is already prepared for this topic. */
   protected readonly dailyLimit = computed(() => apiErrorCode(this.gen().error) === 'AI_DAILY_LIMIT');
 
-  protected readonly languageName = computed(() => this.t(this.lang() === 'hi' ? 'practice.langHi' : 'practice.langEn'));
+  protected readonly languageName = computed(() => this.t(this.noteLang() === 'hi' ? 'practice.langHi' : 'practice.langEn'));
 
   protected readonly practice = computed(() => {
     const t = this.target();
@@ -98,7 +112,7 @@ export class TopicNotesPage {
 
   protected readonly crumbs = computed<Crumb[]>(() => {
     const c = this.ctx();
-    const items: Crumb[] = [{ label: this.t('nav.notes'), link: '/notes' }];
+    const items: Crumb[] = [{ label: this.t('studio.title'), link: '/notes' }];
     if (!c) return items;
     items.push({ label: c.examName, link: ['/exams', c.categoryId, c.examId], lang: 'en' });
     items.push({ label: c.subjectName, link: ['/exams', c.categoryId, c.examId], queryParams: { subject: c.subjectId }, lang: 'en' });
@@ -106,7 +120,18 @@ export class TopicNotesPage {
     return items;
   });
 
+  private autoStarted = false;
+
   constructor() {
+    // From the studio's Generate: start once no saved note was found.
+    effect(() => {
+      if (this.auto() !== '1' || this.autoStarted || !this.ctx()) return;
+      const e = this.existing.state();
+      const none = !this.existingKey() || (e.status === 'ok' && !e.data?.items.length) || e.status === 'error';
+      if (!none || this.gen().phase !== 'idle') return;
+      this.autoStarted = true;
+      untracked(() => this.create());
+    });
     // A saved note (found, or just written) → open it.
     effect(() => {
       const e = this.existing.state();
@@ -115,13 +140,13 @@ export class TopicNotesPage {
       const id = gen.phase === 'done' ? gen.noteId : found;
       if (!id) return;
       untracked(() => {
-        if (gen.phase === 'done') this.store.reset(this.target(), this.lang());
+        if (gen.phase === 'done') this.store.reset(this.target(), this.noteLang());
         void this.router.navigate(['/notes/view', id], { replaceUrl: true });
       });
     });
   }
 
   protected create(): void {
-    this.store.generate(this.target(), this.lang());
+    this.store.generate(this.target(), this.noteLang());
   }
 }

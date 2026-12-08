@@ -189,9 +189,17 @@ export interface NotesTarget {
   scope: 'topic' | 'node';
   id: string;
   subjectId?: string;
+  /** Notes style (Flutter kNoteVariants); 'standard' (shared) when absent. */
+  variant?: NoteVariant;
 }
 
-export const notesTargetKey = (t: NotesTarget, lang: string): string => `${t.examId}|${t.scope}|${t.id}|${lang}`;
+/** Notes styles, as in the Flutter app; all but 'standard' make a personal copy. */
+export const NOTE_VARIANTS = ['standard', 'short', 'detailed', 'exam_focused', 'important_questions', 'quick_revision'] as const;
+export type NoteVariant = (typeof NOTE_VARIANTS)[number];
+export const isNoteVariant = (v: unknown): v is NoteVariant => NOTE_VARIANTS.includes(v as NoteVariant);
+
+export const notesTargetKey = (t: NotesTarget, lang: string): string =>
+  `${t.examId}|${t.scope}|${t.id}|${lang}${t.variant && t.variant !== 'standard' ? '|' + t.variant : ''}`;
 
 /** URL parts for a topic's notes: /notes/:examId/:id?scope=node&subject=… */
 export function notesLink(
