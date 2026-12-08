@@ -1,49 +1,14 @@
 <div class="page">
-  <h1 class="greeting">{{ greeting() }}</h1>
+  <header class="hello">
+    <h1 class="greeting">{{ greeting() }}</h1>
+    <p class="keep">{{ t('home.keepLearning') }}</p>
+  </header>
 
   <section id="categories" aria-labelledby="cat-title">
-    <h2 id="cat-title" class="section-title">{{ t('home.categories') }}</h2>
-    <app-category-cards />
-  </section>
-
-  <app-continue-card />
-
-  @let s = summary.state();
-  <section aria-labelledby="progress-title" [attr.aria-busy]="s.status === 'loading'">
-    @if (s.status === 'loading') {
-      <div class="stats">
-        @for (k of [1, 2, 3]; track k) {
-          <div class="stat"><ui-skeleton width="60%" height="14px" /><ui-skeleton width="40%" height="28px" /></div>
-        }
-      </div>
-    } @else if (s.status === 'error') {
-      <h2 id="progress-title" class="section-title">{{ t('home.progress') }}</h2>
-      <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
-                (retry)="summary.reload()" />
-    } @else if (stats(); as list) {
-      <h2 id="progress-title" class="section-title">{{ t('home.progress') }}</h2>
-      <dl class="stats">
-        @for (st of list; track st.label) {
-          <div class="stat">
-            <dt>{{ t(st.label) }}</dt>
-            <dd>{{ st.value }}</dd>
-          </div>
-        }
-      </dl>
-    } @else {
-      <div class="start">
-        <span class="start-icon"><ui-icon name="sparkles" [size]="24" /></span>
-        <div>
-          <h2 id="progress-title">{{ t('home.startTitle') }}</h2>
-          <p>{{ t('home.startText') }}</p>
-          <div class="start-cta">
-            <a class="btn primary" routerLink="/practice">{{ t('nav.practice') }}</a>
-            <a class="btn" routerLink="/notes">{{ t('nav.notes') }}</a>
-            <a class="btn" routerLink="/revision">{{ t('revision.title') }}</a>
-            <a class="btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
-          </div>
-        </div>
-      </div>
-    }
+    <h2 id="cat-title" class="section-title">
+      <span class="title-icon"><ui-icon name="graduation" [size]="22" /></span>
+      {{ t('home.chooseExam') }}
+    </h2>
+    <app-category-cards [modules]="true" />
   </section>
 </div>

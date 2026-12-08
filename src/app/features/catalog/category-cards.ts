@@ -1,14 +1,32 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { I18nKey } from '../../core/i18n/i18n';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../../core/api/catalog.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { categoryIcon, categoryLine, categoryName } from '../../shared/catalog-ui';
 import { loader } from '../../shared/load';
-import { Icon } from '../../shared/ui/icon';
+import { Icon, IconName } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 
-/** The 3 large category cards (SSC, Railway, Banking) from GET /exams. */
+interface ModuleTile {
+  title: I18nKey;
+  sub: I18nKey;
+  icon: IconName;
+  link: string | null;
+}
+
+/** Same module tiles as the Flutter dashboard, after the categories. */
+const MODULES: ModuleTile[] = [
+  { title: 'home.mockTests', sub: 'home.mockTestsSub', icon: 'clipboard', link: '/mock-tests' },
+  { title: 'home.studyNotes', sub: 'home.studyNotesSub', icon: 'book', link: '/notes' },
+  { title: 'home.pyp', sub: 'home.pypSub', icon: 'fileText', link: null },
+];
+
+/**
+ * The category cards (SSC, Railway, Banking) from GET /exams; with
+ * `modules`, also Mock Tests, AI Study Notes and Previous Year Papers.
+ */
 @Component({
   selector: 'app-category-cards',
   imports: [RouterLink, Icon, Skeleton, StateMessage],
@@ -42,6 +60,33 @@ import { StateMessage } from '../../shared/ui/state-message';
             </a>
           </li>
         }
+        @if (modules()) {
+          @for (m of moduleTiles; track m.title) {
+            <li>
+              @if (m.link) {
+                <a class="card" [routerLink]="m.link">
+                  <span class="icon"><ui-icon [name]="m.icon" [size]="28" /></span>
+                  <span class="text">
+                    <strong>{{ t(m.title) }}</strong>
+                    <span class="line">{{ t(m.sub) }}</span>
+                  </span>
+                  <ui-icon class="chev" name="chevronRight" />
+                  <ui-icon class="watermark" [name]="m.icon" [size]="96" />
+                </a>
+              } @else {
+                <div class="card soon" aria-disabled="true">
+                  <span class="icon"><ui-icon [name]="m.icon" [size]="28" /></span>
+                  <span class="text">
+                    <strong>{{ t(m.title) }}</strong>
+                    <span class="line">{{ t(m.sub) }}</span>
+                    <span class="count">{{ t('home.comingSoon') }}</span>
+                  </span>
+                  <ui-icon class="watermark" [name]="m.icon" [size]="96" />
+                </div>
+              }
+            </li>
+          }
+        }
       </ul>
     }
   `,
@@ -51,6 +96,9 @@ export class CategoryCards {
   private readonly catalog = inject(CatalogService);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
+  /** Also show the module tiles (home dashboard, like the Flutter app). */
+  readonly modules = input(false);
+  protected readonly moduleTiles = MODULES;
   protected readonly cats = loader(signal(true), () => this.catalog.categories());
   protected readonly icon = categoryIcon;
   protected readonly line = categoryLine;
