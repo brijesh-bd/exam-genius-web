@@ -1136,5 +1136,18 @@
   "adminQ.reject": "हटाएँ",
   "adminQ.approved": "सवाल approve हो गया।",
   "adminQ.removed": "सवाल हटा दिया गया।",
-  "adminQ.pages": "पेज"
+  "adminQ.pages": "पेज",
+  "brand.motto": "सरकारी सफलता की ओर आपका सेतु",
+  "brand.h1a": "स्मार्ट परीक्षा तैयारी,",
+  "brand.h1b": "",
+  "brand.h1c": "से संचालित",
+  "brand.more": "और परीक्षाएँ",
+  "brand.st1t": "SSC · बैंक · रेलवे",
+  "brand.st1s": "परीक्षा श्रेणियाँ",
+  "brand.st2t": "हिंदी & English",
+  "brand.st2s": "अपनी भाषा में पढ़ें",
+  "brand.st3t": "तुरंत AI",
+  "brand.st3s": "उत्तर की व्याख्या",
+  "brand.st4t": "मुफ़्त",
+  "brand.st4s": "शुरुआत के लिए"
 }

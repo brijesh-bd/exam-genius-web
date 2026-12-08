@@ -1136,5 +1136,18 @@
   "adminQ.reject": "Remove",
   "adminQ.approved": "Question approved.",
   "adminQ.removed": "Question removed.",
-  "adminQ.pages": "Pages"
+  "adminQ.pages": "Pages",
+  "brand.motto": "Your bridge to government success",
+  "brand.h1a": "Smarter exam prep,",
+  "brand.h1b": "powered by",
+  "brand.h1c": "",
+  "brand.more": "More exams",
+  "brand.st1t": "SSC · Bank · Railway",
+  "brand.st1s": "Exam categories",
+  "brand.st2t": "हिंदी & English",
+  "brand.st2s": "Study in your language",
+  "brand.st3t": "Instant AI",
+  "brand.st3s": "Answer explanations",
+  "brand.st4t": "Free",
+  "brand.st4s": "To get started"
 }

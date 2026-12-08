@@ -17,10 +17,12 @@ export const IDENTIFIER = /^(?:[6-9]\d{9}|[\w.+-]+@[\w-]+\.[\w.-]+)$/;
   imports: [ReactiveFormsModule, RouterLink, AuthLayout, Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-form.scss',
+  // Short laptop screens: tighter form so it fits without scrolling.
+  styles: '@media (min-width: 960px) and (max-height: 720px) { .head { margin-bottom: var(--space-3); } form { gap: var(--space-3); } }',
   template: `
     <auth-layout>
       <div class="head">
-        <h1>{{ t('login.title') }}</h1>
+        <h1>{{ t('login.title') }} <span aria-hidden="true">👋</span></h1>
         <p>{{ t('login.subtitle') }}</p>
       </div>
 
@@ -74,6 +76,7 @@ export const IDENTIFIER = /^(?:[6-9]\d{9}|[\w.+-]+@[\w-]+\.[\w.-]+)$/;
 
         <ui-button type="submit" size="lg" [fullWidth]="true" [loading]="busy()">
           {{ t(busy() ? 'login.busy' : 'login.submit') }}
+          @if (!busy()) { <ui-icon name="chevronRight" [size]="18" /> }
         </ui-button>
       </form>
 

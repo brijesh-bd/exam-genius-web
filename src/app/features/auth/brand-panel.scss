@@ -1,40 +1,78 @@
+@use '../../../styles/breakpoints' as bp;
+
 :host {
   position: relative;
   display: flex;
   overflow: hidden;
   color: var(--color-on-brand);
   background:
-    radial-gradient(circle at 85% 10%, var(--color-glass), transparent 40%),
-    radial-gradient(circle at 10% 90%, var(--color-brand-glow), transparent 45%),
-    linear-gradient(150deg, var(--color-brand-start), var(--color-brand-mid) 55%, var(--color-brand-end));
-}
-
-// Soft dot grid, faded towards the edges.
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--color-glass) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse at 40% 40%, #000 30%, transparent 75%);
-  pointer-events: none;
+    radial-gradient(circle at 70% 45%, var(--color-brand-glow), transparent 40%),
+    radial-gradient(circle at 10% 100%, var(--color-brand-glow), transparent 45%),
+    linear-gradient(150deg, var(--color-brand-start), var(--color-brand-mid) 50%, var(--color-brand-end));
 }
 
 .inner {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  justify-content: space-between;
+  gap: clamp(var(--space-3), 3dvh, var(--space-8));
   width: 100%;
-  max-width: 600px;
+  min-width: 0;
+  max-width: 980px;
+  max-height: 100%;
   margin: auto;
-  padding: var(--space-10) var(--space-10) var(--space-8);
+  padding: clamp(var(--space-4), 4dvh, var(--space-8)) var(--space-16) clamp(var(--space-4), 4dvh, var(--space-8)) var(--space-10);
+}
+
+.brand-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  ui-logo {
+    font-size: var(--fs-2xl);
+  }
+}
+
+.motto {
+  margin: 0;
+  padding-inline-start: calc(32px + var(--space-2));
+  font-size: var(--fs-sm);
+  color: var(--color-on-brand-muted);
+}
+
+.hero {
+  display: grid;
+  align-items: center;
+  gap: var(--space-6);
+
+  @include bp.lg {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(var(--space-3), 2.2dvh, var(--space-5));
 }
 
 .headline {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font-size: var(--fs-4xl);
   font-weight: 700;
+  line-height: var(--lh-heading);
+}
+
+.ai-pill {
+  display: inline-block;
+  padding: 0 var(--space-3);
+  font-style: italic;
+  background: linear-gradient(135deg, var(--tint-violet), var(--color-brand-start));
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 24px var(--color-brand-glow);
 }
 
 .sub {
@@ -45,7 +83,8 @@
 }
 
 .chips,
-.features {
+.features,
+.stats {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -57,7 +96,10 @@
   gap: var(--space-2);
 
   li {
-    padding: var(--space-1) var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
     font-size: var(--fs-sm);
     font-weight: 500;
     background: var(--color-glass);
@@ -80,55 +122,104 @@
 
 .f-icon {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 36px;
   height: 36px;
   background: var(--color-glass);
   border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-md);
-}
-
-.sample {
-  max-width: 400px;
-  margin-inline-start: var(--space-8);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  transform: rotate(-2deg);
-  animation: float 6s ease-in-out infinite;
-}
-
-@keyframes float {
-  50% { transform: rotate(-2deg) translateY(-8px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sample { animation: none; }
-}
-
-.ai {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1) 0 0;
-  font-size: var(--fs-sm);
-  color: var(--color-text-muted);
-}
-
-.ai-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
   border-radius: var(--radius-full);
 }
 
-.bottom {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--color-on-brand-muted);
+// Robot art with floating glass cards; hidden on smaller laptops to keep the form roomy.
+.art {
+  position: relative;
+  display: none;
+
+  @include bp.lg {
+    display: block;
+  }
+
+  img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    max-height: 42dvh;
+    height: auto;
+    object-fit: contain;
+  }
+}
+
+.halo {
+  position: absolute;
+  inset: auto 10% 2% 10%;
+  height: 18%;
+  border: 3px solid var(--color-glass-border);
+  border-radius: 50%;
+  box-shadow: 0 0 32px var(--color-brand-glow);
+}
+
+.float {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 56px;
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 20px var(--color-brand-glow);
+  backdrop-filter: blur(6px);
+  animation: float 6s ease-in-out infinite;
+}
+
+.f1 { top: -18%; left: 10%; transform: rotate(-8deg); }
+.f2 { top: -24%; right: 8%; transform: rotate(8deg); animation-delay: -2s; }
+.f3 { top: 18%; right: -6%; transform: rotate(6deg); animation-delay: -4s; }
+
+@keyframes float {
+  50% { translate: 0 -8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float { animation: none; }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-lg);
+
+  @include bp.lg {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--fs-sm);
+    color: var(--color-on-brand-muted);
+  }
+
+  strong {
+    display: block;
+    font-size: var(--fs-base);
+    color: var(--color-on-brand);
+  }
+}
+
+// Short laptop screens: drop the least important parts so nothing scrolls.
+@media (max-height: 760px) {
+  .features { display: none; }
+}
+
+@media (max-height: 640px) {
+  .stats, .chips { display: none; }
 }
