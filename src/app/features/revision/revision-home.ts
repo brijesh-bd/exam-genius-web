@@ -69,19 +69,6 @@ export class RevisionHomePage {
     void this.router.navigate([], { queryParams: { language }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  /** Bookmarked items (chapters and units), as the app's "Bookmarked" list. */
-  protected readonly bookmarked = computed(() => {
-    const s = this.tree.state();
-    if (s.status !== 'ok') return [];
-    const out: { node: RevisionNode; name: string }[] = [];
-    for (const sub of s.data.subjects) {
-      for (const c of sub.chapters) {
-        if (c.bookmarked) out.push({ node: c, name: c.name });
-        for (const u of c.units) if (u.bookmarked) out.push({ node: u, name: c.name + ' › ' + u.name });
-      }
-    }
-    return out;
-  });
 
   protected progress(s: RevisionSubject): { revised: number; total: number } {
     return subjectProgress(s);

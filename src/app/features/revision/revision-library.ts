@@ -58,7 +58,8 @@ export class RevisionLibraryPage {
     const mine = this.categories()?.find((c) => c.exams.some((e) => e.id === target))?.id;
     return cats.find((c) => c.id === mine)?.id ?? cats[0]?.id ?? '';
   });
-  protected readonly savedOnly = computed(() => this.saved() === '1');
+  /** Bookmarks were removed from the web app: an old ?saved=1 link shows everything. */
+  protected readonly savedOnly = computed(() => false);
 
   private readonly key = computed(() => (this.categoryId() ? { category: this.categoryId(), saved: this.savedOnly() } : null));
   protected readonly list = loader(this.key, (k) => this.api.library(k.category, k.saved));

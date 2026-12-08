@@ -31,9 +31,6 @@
         <button type="button" class="tool" [class.on]="c.revised" [attr.aria-pressed]="c.revised" [disabled]="saving() !== null" (click)="toggle('revised')">
           <ui-icon name="check" [size]="16" />{{ t(c.revised ? 'revision.revised' : 'revision.markRevised') }}
         </button>
-        <button type="button" class="tool" [class.on]="c.bookmarked" [attr.aria-pressed]="c.bookmarked" [disabled]="saving() !== null" (click)="toggle('bookmarked')">
-          <ui-icon name="book" [size]="16" />{{ t(c.bookmarked ? 'notes.bookmarked' : 'notes.bookmark') }}
-        </button>
         <button type="button" class="tool" (click)="print()"><ui-icon name="fileText" [size]="16" />{{ t('notes.print') }}</button>
       </div>
     </header>

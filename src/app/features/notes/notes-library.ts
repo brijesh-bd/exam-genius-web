@@ -51,7 +51,8 @@ export class NotesLibraryPage {
     return cats?.find((c) => c.exams.some((e) => e.id === target))?.id ?? cats?.[0]?.id ?? '';
   });
   protected readonly exams = computed(() => this.categories()?.find((c) => c.id === this.categoryId())?.exams ?? []);
-  protected readonly savedOnly = computed(() => this.saved() === '1');
+  /** Bookmarks were removed from the web app: an old ?saved=1 link shows everything. */
+  protected readonly savedOnly = computed(() => false);
 
   protected readonly query = signal('');
   private readonly q = toSignal(toObservable(this.query).pipe(debounceTime(300)), { initialValue: '' });

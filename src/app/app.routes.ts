@@ -96,6 +96,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/notes/note-view').then((m) => m.NoteViewPage),
       },
       {
+        path: 'notes/view/:id/revision',
+        title: 'Revision · ExamGenius AI',
+        data: { tool: 'revision' },
+        loadComponent: () => import('./features/notes/note-tools').then((m) => m.NoteToolsPage),
+      },
+      {
         path: 'notes/:examId/:topicId',
         title: 'Notes · ExamGenius AI',
         loadComponent: () => import('./features/notes/topic-notes').then((m) => m.TopicNotesPage),

@@ -25,10 +25,6 @@
           }
         </select>
       </label>
-      <label class="toggle">
-        <input type="checkbox" [checked]="savedOnly()" (change)="setFilter({ saved: $any($event.target).checked ? '1' : null })" />
-        <ui-icon name="book" [size]="16" />{{ t('notes.bookmarkedOnly') }}
-      </label>
     </div>
 
     <ui-search-box id="notes-search" [label]="t('notes.searchLabel')" [placeholder]="t('notes.searchPh')" [clearLabel]="t('subject.clear')"
@@ -67,9 +63,6 @@
                 · {{ t(n.language === 'hi' ? 'practice.langHi' : 'practice.langEn') }}
               </span>
             </span>
-            @if (n.bookmarked) {
-              <span class="badge"><ui-icon name="book" [size]="14" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span></span>
-            }
             <ui-icon name="chevronRight" [size]="18" class="go" />
           </a>
         </li>

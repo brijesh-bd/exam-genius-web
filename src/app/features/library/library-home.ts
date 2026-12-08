@@ -58,7 +58,6 @@ export class LibraryHomePage {
     const items: { key: I18nKey; value: number; icon: 'library' | 'clipboard' | 'bookmark' | 'fileText' }[] = [
       { key: 'library.statSets', value: d.totalSets, icon: 'library' },
       { key: 'library.statQuestions', value: d.totalQuestions, icon: 'clipboard' },
-      { key: 'library.statBookmarks', value: d.bookmarks ?? 0, icon: 'bookmark' },
       { key: 'library.statNotes', value: d.notes ?? 0, icon: 'fileText' },
     ];
     return items;

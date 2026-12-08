@@ -24,10 +24,6 @@
         }
       </div>
     }
-    <label class="toggle">
-      <input type="checkbox" [checked]="savedOnly()" (change)="setFilter({ saved: $any($event.target).checked ? '1' : null })" />
-      <ui-icon name="book" [size]="16" />{{ t('notes.bookmarkedOnly') }}
-    </label>
 
     @let s = list.state();
     @if (s.status === 'loading') {
@@ -54,9 +50,6 @@
                   @if (x.viewedAt) { · {{ date(x.viewedAt) }} }
                 </span>
               </span>
-              @if (x.bookmarked) {
-                <ui-icon name="book" [size]="14" class="mark" /><span class="visually-hidden">{{ t('notes.bookmarked') }}</span>
-              }
               @if (x.revised) {
                 <span class="badge done">{{ t('revision.revised') }}</span>
               }

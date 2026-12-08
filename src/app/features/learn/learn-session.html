@@ -30,10 +30,6 @@
         <p class="meta">{{ t('learn.answeredOf', { a: i18n.number(tally().attempted), n: i18n.number(questions().length) }) }}</p>
       </div>
       @if (question()) {
-        <button type="button" class="icon-btn" [class.on]="marked()" [attr.aria-pressed]="marked()"
-                [attr.aria-label]="t(marked() ? 'learn.removeBookmark' : 'learn.bookmark')" (click)="toggleBookmark()">
-          <ui-icon name="bookmark" [size]="20" />
-        </button>
         <button type="button" class="icon-btn" [attr.aria-expanded]="reporting()" aria-controls="report-panel"
                 [attr.aria-label]="t('report.title')" (click)="reporting.set(!reporting())">
           <ui-icon name="flag" [size]="20" />

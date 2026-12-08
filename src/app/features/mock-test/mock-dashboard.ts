@@ -3,7 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { CatalogService } from '../../core/api/catalog.service';
-import { ExamPattern, LibrarySet, MockPaper } from '../../core/api/mock.models';
+import { ExamPattern, MockPaper, PaperAttemptStatus } from '../../core/api/mock.models';
+import { I18nKey } from '../../core/i18n/i18n';
 import { MockApi } from '../../core/api/mock.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -12,6 +13,18 @@ import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 import { startQuery } from './mock-logic';
+
+/** One row of the mock test list. */
+interface MockRow {
+  id: string;
+  title: string;
+  minutes: number;
+  added: string;
+  status: PaperAttemptStatus;
+  action: I18nKey;
+  link: string[];
+  query: Record<string, string>;
+}
 
 /**
  * /mock-tests[?exam=…] — resume an unfinished test, start a full-length test
@@ -67,17 +80,57 @@ export class MockDashboardPage {
     return p.available && p.sections.every((s) => s.available >= s.questions);
   }
 
-  protected setScore(s: LibrarySet): string {
-    const st = s.stats;
-    if (st.latestScore == null || st.latestMaxScore == null) return '';
-    return `${this.i18n.number(st.latestScore)} / ${this.i18n.number(st.latestMaxScore)}`;
+
+  private readonly examName = computed(
+    () => this.categories().flatMap((c) => c.exams).find((e) => e.id === this.examId())?.name ?? this.examId(),
+  );
+
+  /**
+   * Every full-length mock test of the exam, one row each: published papers
+   * (newest first), then a fresh full test per pattern that has enough
+   * approved questions. Custom tests and recent sets are not shown here.
+   */
+  protected readonly rows = computed<MockRow[]>(() => {
+    const s = this.dash.state();
+    if (s.status !== 'ok') return [];
+    const papers = s.data.patterns
+      .flatMap((p) => (p.papers ?? []).map((paper) => ({ p, paper })))
+      .sort((x, y) => (y.paper.publishedAt ?? '').localeCompare(x.paper.publishedAt ?? ''))
+      .map(({ p, paper }): MockRow => {
+        const st = paper.attempt?.status ?? 'not_attempted';
+        const base = { id: paper.id, title: paper.title, minutes: paper.durationMinutes, added: this.shortDate(paper.publishedAt), status: st };
+        if ((st === 'in_progress' || st === 'expired') && paper.attempt?.sessionId)
+          return { ...base, action: 'mock.resume', link: ['/mock-tests/exam', paper.attempt.sessionId], query: {} };
+        if (st === 'completed' && paper.attempt?.resultId)
+          return { ...base, action: 'mock.viewResult', link: ['/mock-tests/result', paper.attempt.resultId], query: {} };
+        return { ...base, action: 'mock.startShort', link: ['/mock-tests/start'], query: this.paperQuery(p, paper) };
+      });
+    const fresh = s.data.patterns.filter((p) => this.ready(p)).map((p): MockRow => {
+      const name = this.t('mock.fullMock', { exam: this.examName() });
+      return {
+        id: 'pattern:' + p.id,
+        title: s.data.patterns.length > 1 ? `${name} · ${p.stage}` : name,
+        minutes: p.durationMinutes ?? 0,
+        added: '',
+        status: 'not_attempted',
+        action: 'mock.startShort',
+        link: ['/mock-tests/start'],
+        query: this.fullQuery(p),
+      };
+    });
+    return [...papers, ...fresh];
+  });
+
+  /** Short badge from the exam name, e.g. IBPS PO → IP. */
+  protected readonly badge = computed(() => {
+    const words = this.examName().replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/);
+    return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  });
+
+  /** "7 Aug" style date. */
+  protected shortDate(iso: string | null | undefined): string {
+    return iso ? new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso)) : '';
   }
 
-  protected date(iso: string): string {
-    return new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium' }).format(new Date(iso));
-  }
 
-  protected kindLabel(s: LibrarySet): string {
-    return this.t(s.mockKind === 'full' ? 'mock.kindFull' : 'mock.kindCustom');
-  }
 }

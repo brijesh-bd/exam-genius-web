@@ -104,15 +104,27 @@ $sidebar-w: 256px;
 
     &:hover { color: var(--color-on-brand); background: var(--color-glass); }
 
+    // The open page: white pill with brand text and an accent bar (clear on the dark panel).
     &.active {
-      font-weight: 600;
-      color: var(--color-on-brand);
-      background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
+      position: relative;
+      font-weight: 700;
+      color: var(--color-brand-start);
+      background: var(--color-on-brand);
       box-shadow: 0 6px 18px var(--color-brand-glow);
+
+      &::before {
+        position: absolute;
+        inset-block: var(--space-2);
+        inset-inline-start: calc(var(--space-3) * -1);
+        width: 4px;
+        content: '';
+        background: var(--color-accent);
+        border-radius: var(--radius-full);
+      }
     }
   }
 
-  a:focus-visible { outline-color: var(--color-on-brand); }
+  a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 }
 
 .side-brand {

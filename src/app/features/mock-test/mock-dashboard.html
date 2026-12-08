@@ -25,17 +25,15 @@
     <ui-state icon="clipboard" [title]="t('mock.noExam')" />
   } @else if (s.status === 'loading') {
     <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
-      <ui-skeleton height="96px" radius="var(--radius-lg)" />
-      <ui-skeleton height="180px" radius="var(--radius-lg)" />
-      <ui-skeleton height="120px" radius="var(--radius-lg)" />
+      @for (k of [1, 2, 3]; track k) {
+        <ui-skeleton height="72px" radius="var(--radius-lg)" />
+      }
     </div>
   } @else if (s.status === 'error') {
     <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
               [retryLabel]="t('common.retry')" (retry)="dash.reload()" />
   } @else {
-    @let d = s.data;
-
-    @if (d.activeSessionId) {
+    @if (s.data.activeSessionId) {
       <section class="card resume" aria-labelledby="resume-title">
         <div class="resume-text">
           <span class="badge-icon" aria-hidden="true"><ui-icon name="clock" [size]="22" /></span>
@@ -44,122 +42,31 @@
             <p class="muted">{{ t('mock.resumeText') }}</p>
           </div>
         </div>
-        <a class="link-btn solid" [routerLink]="['/mock-tests/exam', d.activeSessionId]">{{ t('mock.resume') }}</a>
+        <a class="link-btn solid" [routerLink]="['/mock-tests/exam', s.data.activeSessionId]">{{ t('mock.resume') }}</a>
       </section>
     }
 
-    <section class="block" aria-labelledby="full-title">
-      <h2 id="full-title" class="block-title">{{ t('mock.fullTitle') }}</h2>
-      @for (p of d.patterns; track p.id) {
-        <article class="card">
-          <div class="pat-head">
-            <h3 lang="en">{{ p.stage }}</h3>
-            <ul class="facts">
-              @if (p.totalQuestions) {
-                <li><ui-icon name="layers" [size]="14" />{{ t('mock.nQuestions', { n: i18n.number(p.totalQuestions) }) }}</li>
-              }
-              @if (p.totalMarks) {
-                <li><ui-icon name="target" [size]="14" />{{ t('mock.nMarks', { n: i18n.number(p.totalMarks) }) }}</li>
-              }
-              @if (p.durationMinutes) {
-                <li><ui-icon name="clock" [size]="14" />{{ t('mock.nMinutes', { n: i18n.number(p.durationMinutes) }) }}</li>
-              }
-            </ul>
-          </div>
-
-          @if (p.sections.length) {
-            <ul class="sections">
-              @for (sec of p.sections; track sec.name) {
-                <li>
-                  <span lang="en">{{ sec.name }}</span>
-                  <span class="muted">
-                    {{ t('mock.nQuestions', { n: i18n.number(sec.questions) }) }}
-                    @if (sec.negativePerQuestion) {
-                      · {{ t('mock.marking', { m: i18n.number(sec.marksPerQuestion), n: i18n.number(sec.negativePerQuestion) }) }}
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
-          }
-
-          @if (!p.available) {
-            <p class="note"><ui-icon name="alert" [size]="16" />{{ t('mock.patternUnverified') }}</p>
-          } @else if (!ready(p)) {
-            <p class="note"><ui-icon name="alert" [size]="16" />{{ t('mock.patternShort') }}</p>
-          } @else {
-            <a class="link-btn solid start" routerLink="/mock-tests/start" [queryParams]="fullQuery(p)">
-              {{ t('mock.startFull') }}
-            </a>
-          }
-
-          @if (p.papers?.length) {
-            <div class="papers">
-              <h4>{{ t('mock.papers') }}</h4>
-              <ul>
-                @for (paper of p.papers; track paper.id) {
-                  @let st = paper.attempt?.status ?? 'not_attempted';
-                  <li class="paper">
-                    <div>
-                      <strong lang="en">{{ paper.title }}</strong>
-                      <span class="muted small">
-                        {{ t('mock.nQuestions', { n: i18n.number(paper.totalQuestions) }) }} ·
-                        {{ t('mock.nMinutes', { n: i18n.number(paper.durationMinutes) }) }}
-                        @if (st === 'completed') { · {{ t('mock.paperDone') }} }
-                      </span>
-                    </div>
-                    @if ((st === 'in_progress' || st === 'expired') && paper.attempt?.sessionId) {
-                      <a class="link-btn outline" [routerLink]="['/mock-tests/exam', paper.attempt!.sessionId]">{{ t('mock.resume') }}</a>
-                    } @else if (st === 'completed' && paper.attempt?.resultId) {
-                      <a class="link-btn outline" [routerLink]="['/mock-tests/result', paper.attempt!.resultId]">{{ t('mock.viewResult') }}</a>
-                    } @else {
-                      <a class="link-btn outline" routerLink="/mock-tests/start" [queryParams]="paperQuery(p, paper)">{{ t('mock.attempt') }}</a>
-                    }
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        </article>
-      } @empty {
-        <p class="note"><ui-icon name="alert" [size]="16" />{{ t('mock.noPattern') }}</p>
-      }
-    </section>
-
-    <section class="card custom" aria-labelledby="custom-title">
-      <div>
-        <h2 id="custom-title">{{ t('mock.customTitle') }}</h2>
-        <p class="muted">{{ t('mock.customText') }}</p>
-      </div>
-      @if (d.totalAvailable >= d.limits.minCount) {
-        <a class="link-btn outline" routerLink="/mock-tests/custom" [queryParams]="{ exam: d.examId }">
-          <ui-icon name="wrench" [size]="18" /> {{ t('mock.customCta') }}
-        </a>
-      } @else {
-        <p class="note"><ui-icon name="alert" [size]="16" />{{ t('mock.bankEmpty') }}</p>
-      }
-    </section>
-
-    <section class="block" aria-labelledby="recent-title">
-      <h2 id="recent-title" class="block-title">{{ t('mock.recent') }}</h2>
-      @if (d.recent.length) {
-        <ul class="recent">
-          @for (r of d.recent; track r.id) {
-            <li class="card row">
-              <div>
-                <strong>{{ kindLabel(r) }} · {{ t('mock.nQuestions', { n: i18n.number(r.questionCount) }) }}</strong>
-                <span class="muted small">{{ date(r.createdAt) }}@if (setScore(r)) { · {{ t('result.score') }} {{ setScore(r) }} }</span>
+    <section class="block" aria-labelledby="avail-title">
+      <h2 id="avail-title" class="block-title">{{ t('mock.available') }}</h2>
+      @if (rows().length) {
+        <ul class="mock-list">
+          @for (r of rows(); track r.id) {
+            <li>
+              <span class="mock-badge" aria-hidden="true">{{ badge() }}</span>
+              <div class="mock-text">
+                <strong lang="en">{{ r.title }}</strong>
+                <span class="mock-meta">
+                  {{ t('mock.kindPaper') }} · {{ t('mock.nMinutes', { n: i18n.number(r.minutes) }) }}
+                  @if (r.added) { · {{ t('mock.added', { d: r.added }) }} }
+                  @if (r.status === 'completed') { · {{ t('mock.paperDone') }} }
+                </span>
               </div>
-              @if (r.stats.latestResultId) {
-                <a class="link-btn" [routerLink]="['/mock-tests/result', r.stats.latestResultId]">
-                  {{ t('mock.viewResult') }} <ui-icon name="chevronRight" [size]="16" />
-                </a>
-              }
+              <a class="mock-go" [routerLink]="r.link" [queryParams]="r.query">{{ t(r.action) }} <span aria-hidden="true">→</span></a>
             </li>
           }
         </ul>
       } @else {
-        <ui-state icon="clipboard" [title]="t('mock.noRecent')" />
+        <ui-state icon="clipboard" [title]="t('mock.noTests')" />
       }
     </section>
   }

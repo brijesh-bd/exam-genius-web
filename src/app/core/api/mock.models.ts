@@ -47,6 +47,8 @@ export interface MockPaper {
   totalMarks?: number | null;
   durationMinutes: number;
   language: PracticeLanguage;
+  /** When the paper was published (ISO). */
+  publishedAt?: string | null;
   attempt?: {
     status: PaperAttemptStatus;
     attempts: number;
