@@ -1,3 +1,5 @@
+import { I18nKey } from '../../core/i18n/i18n';
+import { NotePartState } from './notes-stream';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -77,6 +79,12 @@ export class TopicNotesPage {
   protected readonly waited = computed(() => elapsedSeconds(this.gen().startedAt, this.now()));
   protected readonly waitedText = computed(() => formatDuration(this.waited()));
   protected readonly slow = computed(() => this.waited() >= NOTES_SLOW_AFTER);
+  /** Parts of the notes, written in parallel by the server (shown as they finish). */
+  protected readonly partOrder = ['concept', 'facts', 'tricks', 'examples'] as const;
+  protected partKey(part: string, state: NotePartState): I18nKey {
+    const word = state === 'done' ? 'done' : state === 'retrying' ? 'retrying' : state === 'waiting' ? 'waiting' : 'writing';
+    return `notes.part.${part}.${word}` as I18nKey;
+  }
   protected readonly isLimit = computed(() => !isRetryableError(this.gen().error));
 
   protected readonly languageName = computed(() => this.t(this.lang() === 'hi' ? 'practice.langHi' : 'practice.langEn'));

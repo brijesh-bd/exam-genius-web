@@ -2,12 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { NoteContentJson, StudyNote } from '../../core/api/notes.models';
 
+/** State of one part of the notes while they are written. */
+export type NotePartState = 'waiting' | 'writing' | 'retrying' | 'done';
+
 /** Events of POST /notes/generate/stream (protocol 2), as the Flutter app reads them. */
 export type NotesStreamEvent =
   | { type: 'status'; stage: 'checking' | 'generating' | 'saving'; joined: boolean }
   | { type: 'block'; key: string; index: number; item: unknown }
   | { type: 'draft'; index: number; item: Record<string, unknown> }
   | { type: 'reset' }
+  /** Parallel parts (concept, facts, tricks, examples): state of each. */
+  | { type: 'progress'; parts: Record<string, NotePartState>; done: number; total: number }
   | { type: 'done'; note: StudyNote; source: string }
   | { type: 'error'; data: Record<string, unknown> };
 
@@ -58,6 +63,14 @@ export function toStreamEvent(event: string, data: string): NotesStreamEvent | n
         : null;
     case 'reset':
       return { type: 'reset' };
+    case 'progress': {
+      const raw = d['parts'] && typeof d['parts'] === 'object' ? (d['parts'] as Record<string, unknown>) : {};
+      const parts: Record<string, NotePartState> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        if (v === 'waiting' || v === 'writing' || v === 'retrying' || v === 'done') parts[k] = v;
+      }
+      return { type: 'progress', parts, done: num(d['done']), total: num(d['total']) };
+    }
     case 'done':
       return d['note'] ? { type: 'done', note: d['note'] as StudyNote, source: typeof d['source'] === 'string' ? d['source'] : 'ai' } : null;
     case 'error':

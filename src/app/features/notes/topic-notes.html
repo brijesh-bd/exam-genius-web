@@ -34,6 +34,21 @@
             </div>
           </div>
           <div class="bar" aria-hidden="true"><span></span></div>
+          @if (g.parts; as parts) {
+            <ul class="parts" [attr.aria-label]="t('notes.partsLabel')">
+              @for (p of partOrder; track p) {
+                @if (parts[p]; as s) {
+                  <li class="part" [class.done]="s === 'done'" [class.busy]="s === 'writing' || s === 'retrying'">
+                    <ui-icon [name]="s === 'done' ? 'check' : 'pencil'" [size]="14" />
+                    {{ t(partKey(p, s)) }}
+                  </li>
+                }
+              }
+            </ul>
+          }
+          @if (g.retried) {
+            <p class="note"><ui-icon name="clock" [size]="16" />{{ t('notes.autoRetry') }}</p>
+          }
           <p class="elapsed" role="timer" aria-live="off">{{ t('practice.elapsed', { t: waitedText() }) }}</p>
           @if (slow()) {
             <p class="note"><ui-icon name="clock" [size]="16" />{{ t('notes.slow') }}</p>

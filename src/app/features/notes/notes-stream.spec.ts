@@ -32,4 +32,19 @@ describe('notes stream', () => {
     n.apply({ type: 'reset' });
     expect(n.isEmpty).toBe(true);
   });
+  it('reads progress of the parallel parts, dropping unknown states', () => {
+    const e = toStreamEvent('progress', JSON.stringify({ part: 'tricks', state: 'done', done: 2, total: 4, parts: { concept: 'writing', tricks: 'done', facts: 'bogus' } }));
+    expect(e).toEqual({ type: 'progress', parts: { concept: 'writing', tricks: 'done' }, done: 2, total: 4 });
+  });
+
+  it('blocks of different parts in any order build one note', () => {
+    const live = new LiveNote();
+    live.apply({ type: 'block', key: 'tips', index: 0, item: 'Tip' });
+    live.apply({ type: 'block', key: 'overview', index: 0, item: 'Intro' });
+    live.apply({ type: 'block', key: 'examples', index: 0, item: { title: 'E' } });
+    const c = live.content() as unknown as Record<string, unknown>;
+    expect(c['overview']).toBe('Intro');
+    expect(c['tips']).toEqual(['Tip']);
+    expect(c['examples']).toEqual([{ title: 'E' }]);
+  });
 });

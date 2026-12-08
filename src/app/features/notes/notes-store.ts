@@ -7,7 +7,7 @@ import { NoteContentJson } from '../../core/api/notes.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { isRetryableError } from '../../core/i18n/language.service';
 import { NotesTarget, notesTargetKey } from './notes-logic';
-import { LiveNote, streamNotes } from './notes-stream';
+import { LiveNote, NotePartState, streamNotes } from './notes-stream';
 
 export type NotesPhase = 'idle' | 'generating' | 'error' | 'done';
 
@@ -23,10 +23,14 @@ export interface NotesGenState {
   live: NoteContentJson | null;
   /** A section is being written right now. */
   writing: boolean;
+  /** Parallel parts of the notes and their state (null until the server reports them). */
+  parts: Record<string, NotePartState> | null;
+  /** The automatic retry after a temporary failure was already used. */
+  retried: boolean;
 }
 
 const STORAGE_PREFIX = 'eg.notesGen.';
-const IDLE: NotesGenState = { phase: 'idle', requestKey: null, startedAt: null, noteId: null, error: null, stage: null, live: null, writing: false };
+const IDLE: NotesGenState = { phase: 'idle', requestKey: null, startedAt: null, noteId: null, error: null, stage: null, live: null, writing: false, parts: null, retried: false };
 
 function newKey(): string {
   return `n-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
@@ -91,12 +95,21 @@ export class NotesStore {
             this.set(target, lang, { ...st(), phase: 'done', noteId: e.note.id, error: null, live: null, writing: false });
           } else if (e.type === 'status') {
             st.set({ ...st(), stage: e.stage });
+          } else if (e.type === 'progress') {
+            st.set({ ...st(), parts: e.parts });
           } else if (live.apply(e)) {
             st.set({ ...st(), live: live.isEmpty ? null : live.content(), writing: live.writing });
           }
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 401) this.auth.handleUnauthorized();
+          // A temporary failure (network, busy AI): try ONCE more by itself, with
+          // the same requestKey (the server returns or rejoins, never a second note).
+          if (!st().retried && isRetryableError(error)) {
+            st.set({ ...st(), retried: true, writing: false });
+            setTimeout(() => this.run(target, lang), 1500);
+            return;
+          }
           this.set(target, lang, { ...st(), phase: 'error', error, writing: false });
         },
       }),
@@ -135,7 +148,7 @@ export class NotesStore {
 function load(key: string): NotesGenState | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_PREFIX + key);
-    return raw ? ({ ...IDLE, ...JSON.parse(raw), error: null, live: null, stage: null, writing: false } as NotesGenState) : null;
+    return raw ? ({ ...IDLE, ...JSON.parse(raw), error: null, live: null, stage: null, writing: false, parts: null, retried: false } as NotesGenState) : null;
   } catch {
     return null;
   }

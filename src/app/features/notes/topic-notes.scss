@@ -62,3 +62,25 @@
 
 .live { display: flex; flex-direction: column; gap: var(--space-3); }
 .live-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
+
+/* Parallel parts of the notes: one chip per part, ticked when ready. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2, var(--color-primary-soft));
+  &.busy { color: var(--color-primary); }
+  &.done { color: var(--color-success, var(--color-primary)); font-weight: 600; }
+}
