@@ -9,7 +9,13 @@ import { Icon, IconName } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 
+type Tint = 'violet' | 'amber' | 'sky' | 'green';
+
+/** Card colour per exam category (dashboard design). */
+const CATEGORY_TINT: Record<string, Tint> = { railway: 'violet', ssc: 'amber', banking: 'sky' };
+
 interface ModuleTile {
+  tint: Tint;
   title: I18nKey;
   sub: I18nKey;
   icon: IconName;
@@ -18,9 +24,9 @@ interface ModuleTile {
 
 /** Same module tiles as the Flutter dashboard, after the categories. */
 const MODULES: ModuleTile[] = [
-  { title: 'home.mockTests', sub: 'home.mockTestsSub', icon: 'clipboard', link: '/mock-tests' },
-  { title: 'home.studyNotes', sub: 'home.studyNotesSub', icon: 'book', link: '/notes' },
-  { title: 'home.pyp', sub: 'home.pypSub', icon: 'fileText', link: null },
+  { tint: 'green', title: 'home.mockTests', sub: 'home.mockTestsSub', icon: 'clipboard', link: '/mock-tests' },
+  { tint: 'violet', title: 'home.studyNotes', sub: 'home.studyNotesSub', icon: 'book', link: '/notes' },
+  { tint: 'sky', title: 'home.pyp', sub: 'home.pypSub', icon: 'fileText', link: null },
 ];
 
 /**
@@ -48,7 +54,7 @@ const MODULES: ModuleTile[] = [
       <ul class="grid">
         @for (c of s.data; track c.id) {
           <li>
-            <a class="card" [routerLink]="['/exams', c.id]">
+            <a class="card" [attr.data-tint]="tint(c.id)" [routerLink]="['/exams', c.id]">
               <span class="icon"><ui-icon [name]="icon(c.id)" [size]="28" /></span>
               <span class="text">
                 <strong>{{ name(c) }}</strong>
@@ -64,7 +70,7 @@ const MODULES: ModuleTile[] = [
           @for (m of moduleTiles; track m.title) {
             <li>
               @if (m.link) {
-                <a class="card" [routerLink]="m.link">
+                <a class="card module" [attr.data-tint]="m.tint" [routerLink]="m.link">
                   <span class="icon"><ui-icon [name]="m.icon" [size]="28" /></span>
                   <span class="text">
                     <strong>{{ t(m.title) }}</strong>
@@ -74,7 +80,7 @@ const MODULES: ModuleTile[] = [
                   <ui-icon class="watermark" [name]="m.icon" [size]="96" />
                 </a>
               } @else {
-                <div class="card soon" aria-disabled="true">
+                <div class="card module soon" [attr.data-tint]="m.tint" aria-disabled="true">
                   <span class="icon"><ui-icon [name]="m.icon" [size]="28" /></span>
                   <span class="text">
                     <strong>{{ t(m.title) }}</strong>
@@ -99,6 +105,9 @@ export class CategoryCards {
   /** Also show the module tiles (home dashboard, like the Flutter app). */
   readonly modules = input(false);
   protected readonly moduleTiles = MODULES;
+  protected tint(id: string): Tint {
+    return CATEGORY_TINT[id] ?? 'violet';
+  }
   protected readonly cats = loader(signal(true), () => this.catalog.categories());
   protected readonly icon = categoryIcon;
   protected readonly line = categoryLine;

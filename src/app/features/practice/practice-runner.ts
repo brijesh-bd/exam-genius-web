@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { interval, map } from 'rxjs';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -8,6 +8,9 @@ import { OptionButton } from '../../shared/ui/option-button';
 import { ReportQuestion } from '../mock-test/report-question';
 import { QuestionVisualView } from './question-visual';
 import { PracticeState, PracticeStore, PracticeTarget, answeredCount, elapsedSeconds, formatDuration } from './practice-store';
+
+/** Exam-standard pace when the server gives no limit (Flutter: 60 s per question). */
+export const PRACTICE_SECONDS_PER_QUESTION = 60;
 
 export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
@@ -50,7 +53,33 @@ export class PracticeRunner {
   protected readonly setLang = computed(() => this.state().language);
 
   private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), { initialValue: Date.now() });
-  protected readonly elapsed = computed(() => formatDuration(elapsedSeconds(this.state().answeringStartedAt, this.now())));
+  private readonly spent = computed(() => elapsedSeconds(this.state().answeringStartedAt, this.now()));
+
+  /**
+   * Time allowed for the set, as in the Flutter app: the server's
+   * timeLimitSeconds, else 60 s per question. The clock counts DOWN.
+   */
+  protected readonly limit = computed(() => {
+    const s = this.state().session;
+    if (!s) return 0;
+    return s.timeLimitSeconds ?? s.questions.length * PRACTICE_SECONDS_PER_QUESTION;
+  });
+  protected readonly remaining = computed(() => Math.max(0, this.limit() - this.spent()));
+  protected readonly clock = computed(() => formatDuration(this.remaining()));
+  /** Same colours as the mock test: warning under 5 min, danger under 1 min. */
+  protected readonly tone = computed(() => (this.remaining() <= 60 ? 'danger' : this.remaining() <= 300 ? 'warning' : ''));
+  protected readonly timeUp = computed(() => this.limit() > 0 && this.remaining() === 0);
+
+  constructor() {
+    // Time's up: submit what is answered (once), like the app's auto-submit.
+    effect(() => {
+      if (!this.timeUp() || this.state().phase !== 'answering') return;
+      untracked(() => {
+        this.confirming.set(false);
+        this.store.submit(this.target());
+      });
+    });
+  }
 
   protected choose(option: number): void {
     const q = this.question();

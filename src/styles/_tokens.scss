@@ -34,6 +34,18 @@
   --color-glass-border: rgb(255 255 255 / 22%);
   --color-on-brand-muted: rgb(255 255 255 / 88%);
   --color-scrim: rgb(15 23 42 / 50%);
+  // Tinted dashboard cards: soft background + icon colour (AA on the soft tint).
+  --tint-violet: #6d28d9;
+  --tint-violet-soft: #f5f0ff;
+  --tint-amber: #c2410c;
+  --tint-amber-soft: #fff7ed;
+  --tint-sky: #1d4ed8;
+  --tint-sky-soft: #eff6ff;
+  --tint-green: #15803d;
+  --tint-green-soft: #ecfdf5;
+  // Sidebar (md+): dark brand panel, the same in both themes.
+  --color-sidebar-start: #312e81;
+  --color-sidebar-end: #2e1065;
 
   --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-xs: 0.75rem;
@@ -66,6 +78,7 @@
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 6%);
   --shadow-md: 0 4px 12px rgb(15 23 42 / 8%);
   --shadow-lg: 0 18px 40px rgb(15 23 42 / 22%);
+  --shadow-card: 0 1px 3px rgb(15 23 42 / 8%), 0 8px 24px rgb(15 23 42 / 10%);
 
   --control-h: 48px;
   --duration: 200ms;
@@ -81,6 +94,16 @@
 }
 
 @mixin dark-tokens {
+  --tint-violet: #c4b5fd;
+  --tint-violet-soft: #1e1535;
+  --tint-amber: #fdba74;
+  --tint-amber-soft: #2a1a0c;
+  --tint-sky: #93c5fd;
+  --tint-sky-soft: #0c1a33;
+  --tint-green: #86efac;
+  --tint-green-soft: #062417;
+  --color-sidebar-start: #1e1b4b;
+  --color-sidebar-end: #160a33;
   --color-primary: #818cf8;
   --color-primary-hover: #a5b4fc;
   --color-primary-soft: #1e1b4b;
@@ -101,6 +124,7 @@
   --color-text-muted: #94a3b8;
   --color-text-subtle: #64748b;
   --shadow-lg: 0 18px 40px rgb(0 0 0 / 45%);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);
   color-scheme: dark;
 }
 

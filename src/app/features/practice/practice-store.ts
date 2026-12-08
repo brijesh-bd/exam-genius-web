@@ -157,7 +157,9 @@ export class PracticeStore {
     const e = this.entries.get(targetKey(target));
     const s = e?.state();
     if (!e || !s?.session || s.phase !== 'answering') return;
-    const seconds = Math.round((Date.now() - (s.answeringStartedAt ?? Date.now())) / 1000);
+    const spent = Math.round((Date.now() - (s.answeringStartedAt ?? Date.now())) / 1000);
+    const limit = s.session.timeLimitSeconds ?? s.session.questions.length * 60;
+    const seconds = limit > 0 ? Math.min(spent, limit) : spent;
     this.update(e, { ...s, phase: 'submitting', error: null });
     e.sub = this.api.submit(s.session.sessionId, s.answers, Math.min(seconds, 24 * 3600)).subscribe({
       next: (result) => this.update(e, { ...e.state(), phase: 'result', result }),

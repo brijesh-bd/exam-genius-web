@@ -2,7 +2,7 @@
 
 $header-h: 64px;
 $bottom-h: 64px;
-$sidebar-w: 232px;
+$sidebar-w: 256px;
 
 :host {
   display: grid;
@@ -12,7 +12,7 @@ $sidebar-w: 232px;
   background: var(--color-bg);
 
   @include bp.md {
-    grid-template-areas: 'header header' 'sidebar main';
+    grid-template-areas: 'sidebar header' 'sidebar main';
     grid-template-columns: $sidebar-w minmax(0, 1fr);
   }
 }
@@ -46,10 +46,16 @@ $sidebar-w: 232px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 
-  @include bp.md { padding-inline: var(--space-6); }
+  @include bp.md {
+    justify-content: flex-end;
+    padding-inline: var(--space-6);
+  }
 }
 
+// On md+ the logo sits in the sidebar.
 .brand {
+  @include bp.md { display: none !important; }
+
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -69,35 +75,106 @@ $sidebar-w: 232px;
   @include bp.md {
     grid-area: sidebar;
     position: sticky;
-    top: $header-h;
+    top: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    height: calc(100dvh - #{$header-h});
-    padding: var(--space-4) var(--space-3);
-    background: var(--color-surface);
-    border-inline-end: 1px solid var(--color-border);
+    height: 100dvh;
+    padding: var(--space-5) var(--space-3);
+    overflow-y: auto;
+    // Still scrolls on short screens, without a visible scrollbar.
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+    color: var(--color-on-brand);
+    background: linear-gradient(180deg, var(--color-sidebar-start), var(--color-sidebar-end));
   }
 
-  a {
+  a:not(.side-brand, .premium-cta) {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 44px;
-    padding: 0 var(--space-3);
+    min-height: 48px;
+    padding: 0 var(--space-4);
     font-weight: 500;
-    color: var(--color-text-muted);
+    color: var(--color-on-brand-muted);
     text-decoration: none;
     border-radius: var(--radius-md);
+    transition: background var(--duration) var(--ease);
 
-    &:hover { color: var(--color-text); background: var(--color-bg); }
+    &:hover { color: var(--color-on-brand); background: var(--color-glass); }
 
     &.active {
-      color: var(--color-primary);
-      background: var(--color-primary-soft);
       font-weight: 600;
+      color: var(--color-on-brand);
+      background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
+      box-shadow: 0 6px 18px var(--color-brand-glow);
     }
   }
+
+  a:focus-visible { outline-color: var(--color-on-brand); }
+}
+
+.side-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 var(--space-2) var(--space-6);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+
+  .tagline {
+    padding-inline-start: 40px;
+    font-size: var(--fs-xs);
+    color: var(--color-on-brand-muted);
+  }
+}
+
+.premium {
+  margin-top: auto;
+  padding: var(--space-4);
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-lg);
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-4);
+    padding: 0;
+    font-size: var(--fs-sm);
+    color: var(--color-on-brand-muted);
+    list-style: none;
+  }
+
+  li { display: flex; gap: var(--space-2); align-items: center; }
+}
+
+.premium-title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+
+  ui-icon { color: var(--color-accent); }
+}
+
+.premium-cta {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-on-brand);
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
+  border-radius: var(--radius-full);
+
+  &:hover { filter: brightness(1.1); }
 }
 
 .main {

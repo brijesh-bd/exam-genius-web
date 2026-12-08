@@ -4,8 +4,13 @@
     <p class="meta">
       <span>{{ t('practice.answered', { a: i18n.number(answered()), n: i18n.number(questions().length) }) }}</span>
       <span class="dot" aria-hidden="true">·</span>
-      <span role="timer" aria-live="off"><ui-icon name="clock" [size]="14" /> {{ elapsed() }}</span>
+      <span class="timer" [class]="tone()" role="timer" aria-live="off" [attr.aria-label]="t('practice.timeLeft', { t: clock() })">
+        <ui-icon name="clock" [size]="14" /> {{ clock() }}
+      </span>
     </p>
+    @if (timeUp()) {
+      <p class="time-up" role="status"><ui-icon name="clock" [size]="16" />{{ t('practice.timeUp') }}</p>
+    }
   </div>
 </header>
 

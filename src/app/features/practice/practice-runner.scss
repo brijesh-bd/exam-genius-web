@@ -162,3 +162,30 @@
 }
 
 .report { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+// Countdown (same tones as the mock test timer).
+.timer {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+
+  &.warning { color: var(--color-warning-ink); background: var(--color-warning-soft); }
+  &.danger { color: var(--color-danger-ink); background: var(--color-danger-soft); }
+}
+
+.time-up {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-danger-ink);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-md);
+}

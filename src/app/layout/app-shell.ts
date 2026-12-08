@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { SubscriptionApi } from '../core/api/subscription.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LanguageService } from '../core/i18n/language.service';
 import { Icon } from '../shared/ui/icon';
@@ -27,12 +30,27 @@ import { ProfileMenu } from './profile-menu';
     </header>
 
     <nav class="sidebar" [attr.aria-label]="t('nav.main')">
+      <a routerLink="/" class="side-brand" [attr.aria-label]="t('nav.home')">
+        <ui-logo [inverse]="true" />
+        <span class="tagline">{{ t('shell.tagline') }}</span>
+      </a>
       @for (item of nav; track item.path) {
         <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
            ariaCurrentWhenActive="page">
           <ui-icon [name]="item.icon" />
           <span>{{ t(item.label) }}</span>
         </a>
+      }
+      @if (showPremium()) {
+        <aside class="premium" [attr.aria-label]="t('premium.title')">
+          <p class="premium-title"><ui-icon name="crown" [size]="20" />{{ t('premium.title') }}</p>
+          <ul>
+            <li><ui-icon name="check" [size]="14" />{{ t('premium.f1') }}</li>
+            <li><ui-icon name="check" [size]="14" />{{ t('premium.f2') }}</li>
+            <li><ui-icon name="check" [size]="14" />{{ t('premium.f3') }}</li>
+          </ul>
+          <a class="premium-cta" routerLink="/plans">{{ t('premium.cta') }} <ui-icon name="chevronRight" [size]="16" /></a>
+        </aside>
       }
     </nav>
 
@@ -60,6 +78,12 @@ export class AppShell {
   private readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly nav = NAV_ITEMS;
+  /** Premium card in the sidebar: hidden for Pro users (and until the status is known). */
+  private readonly sub = toSignal(inject(SubscriptionApi).status().pipe(catchError(() => of(null))), { initialValue: null });
+  protected readonly showPremium = computed(() => {
+    const s = this.sub();
+    return !!s && s.tier !== 'pro';
+  });
   protected readonly bottomNav = NAV_ITEMS.filter((i) => !i.sidebarOnly);
 
   protected focusMain(e: Event): void {

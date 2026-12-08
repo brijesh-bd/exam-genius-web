@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
@@ -54,7 +54,7 @@ export function toContinueItem(
   template: `
     @if (item(); as c) {
       <section aria-labelledby="continue-title">
-        <h2 id="continue-title" class="section-title">{{ t('home.continue') }}</h2>
+        <h2 id="continue-title" class="section-title">{{ title() || t('home.continue') }}</h2>
         <a class="card" [routerLink]="c.commands" [queryParams]="c.queryParams">
           <span class="icon"><ui-icon name="pencil" /></span>
           <span class="text">
@@ -85,6 +85,8 @@ export function toContinueItem(
   `,
 })
 export class ContinueCard {
+  /** Heading text (default "Continue where you left off"). */
+  readonly title = input<string>();
   private readonly practice = inject(PracticeApi);
   private readonly catalog = inject(CatalogService);
   private readonly i18n = inject(LanguageService);

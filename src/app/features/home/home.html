@@ -1,14 +1,27 @@
 <div class="page">
   <header class="hello">
-    <h1 class="greeting">{{ greeting() }}</h1>
-    <p class="keep">{{ t('home.keepLearning') }}</p>
+    <div class="hello-text">
+      <h1 class="greeting">{{ greeting() }} <span aria-hidden="true">👋</span></h1>
+      <p class="keep">{{ t('home.bannerSub') }}</p>
+      <ul class="pills">
+        <li><ui-icon name="sparkles" [size]="16" />{{ t('home.pillPractice') }}</li>
+        <li><ui-icon name="target" [size]="16" />{{ t('home.pillPersonal') }}</li>
+        <li><ui-icon name="layers" [size]="16" />{{ t('home.pillExam') }}</li>
+      </ul>
+    </div>
+    <img class="art" src="images/ai-robot.svg" alt="" width="300" height="203" />
   </header>
 
   <section id="categories" aria-labelledby="cat-title">
-    <h2 id="cat-title" class="section-title">
-      <span class="title-icon"><ui-icon name="graduation" [size]="22" /></span>
-      {{ t('home.chooseExam') }}
-    </h2>
+    <div class="section-head">
+      <h2 id="cat-title" class="section-title">
+        <span class="title-icon"><ui-icon name="target" [size]="22" /></span>
+        {{ t('home.chooseExam') }}
+      </h2>
+      <a class="view-all" routerLink="/practice">{{ t('home.viewAll') }} <ui-icon name="chevronRight" [size]="16" /></a>
+    </div>
     <app-category-cards [modules]="true" />
   </section>
+
+  <app-continue-card [title]="t('home.continueTitle')" />
 </div>
