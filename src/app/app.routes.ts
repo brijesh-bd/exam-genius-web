@@ -127,11 +127,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/mock-test/mock-dashboard').then((m) => m.MockDashboardPage),
       },
       {
-        path: 'mock-tests/custom',
-        title: 'Custom mock test · ExamGenius AI',
-        loadComponent: () => import('./features/mock-test/mock-custom').then((m) => m.MockCustomPage),
-      },
-      {
         path: 'mock-tests/start',
         title: 'Instructions · ExamGenius AI',
         loadComponent: () => import('./features/mock-test/mock-start').then((m) => m.MockStartPage),
