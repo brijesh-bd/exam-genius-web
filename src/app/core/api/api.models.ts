@@ -163,6 +163,8 @@ export interface PracticeSession {
   timeLimitSeconds: number | null;
   questionSource: string | null;
   questions: PracticeQuestion[];
+  /** Saved answers of an unfinished set (resume). */
+  progress?: { answers?: Record<string, number | null>; current?: number } | null;
 }
 
 export interface QuestionReview {

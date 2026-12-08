@@ -85,14 +85,6 @@
   pointer-events: none;
 }
 
-// A module that is not available yet (no link).
-.soon {
-  cursor: default;
-
-  &:hover { border-color: var(--color-border); box-shadow: none; }
-  &:active { transform: none; }
-  .icon { opacity: 0.7; }
-}
 
 // Tinted cards (dashboard design): soft background, coloured round icon.
 .card[data-tint] {
@@ -116,7 +108,5 @@
 .card[data-tint='violet'] { --tint: var(--tint-violet); --tint-soft: var(--tint-violet-soft); }
 .card[data-tint='amber'] { --tint: var(--tint-amber); --tint-soft: var(--tint-amber-soft); }
 .card[data-tint='sky'] { --tint: var(--tint-sky); --tint-soft: var(--tint-sky-soft); }
-.card[data-tint='green'] { --tint: var(--tint-green); --tint-soft: var(--tint-green-soft); }
 
 
-.soon[data-tint]:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-card); transform: none; }

@@ -95,6 +95,7 @@
       @case ('result') {
         <app-practice-result [state]="st" [title]="cx.title" [titleLang]="cx.titleLang"
                              [syllabusLink]="syllabusLink()" (again)="again()" />
+        <app-next-step step="test" [examId]="key().examId" [id]="key().id" [scope]="key().scope" [subjectId]="key().subjectId" />
       }
 
       @default {

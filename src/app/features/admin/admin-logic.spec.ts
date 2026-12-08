@@ -3,6 +3,7 @@ import {
   adminErrorKey,
   auditActionKey,
   can,
+  patternFixes,
   filterAudit,
   filterPatterns,
   isAdmin,
@@ -83,5 +84,18 @@ describe('admin logic', () => {
     ];
     expect(filterAudit(items, 'asha').map((e) => e.id)).toEqual(['1', '2']);
     expect(filterAudit(items, ' ').length).toBe(3);
+  });
+});
+
+describe('patternFixes', () => {
+  const t = (k: string, p: Record<string, string | number> = {}) => `${k}${p['sections'] ? `:${p['sections']}` : ''}`;
+  it('gives one reason + fix per problem, naming unmapped sections', () => {
+    const rows = patternFixes({ examId: 'x', available: false, problems: ['NOT_VERIFIED', 'UNMAPPED_SECTION'], unmappedSections: ['Basics of Computers'] }, t as never);
+    expect(rows).toEqual([
+      { reason: 'admin.reasonNotVerified', fix: 'admin.fixNotVerified:Basics of Computers' },
+      { reason: 'admin.reasonUnmapped', fix: 'admin.fixUnmapped:Basics of Computers' },
+    ]);
+    expect(patternFixes({ examId: 'x', available: true }, t as never)).toEqual([]);
+    expect(patternFixes({ examId: 'x', available: false, unavailableReason: 'NO_SECTIONS' }, t as never)).toHaveLength(1);
   });
 });

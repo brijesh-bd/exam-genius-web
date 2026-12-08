@@ -6,18 +6,17 @@ export interface NavItem {
   label: I18nKey;
   /** Shorter label for the mobile bottom bar, if the full one is long. */
   short?: I18nKey;
-  /** Sidebar only (the mobile bottom bar has room for 6). */
-  sidebarOnly?: boolean;
   icon: IconName;
   exact: boolean;
+  /** Also active on these URL prefixes (e.g. "My exam" on any exam page). */
+  activeOn?: readonly string[];
 }
 
+/** Sidebar and mobile bottom bar: the same four items. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/', label: 'nav.home', icon: 'home', exact: true },
-  { path: '/practice', label: 'nav.practice', icon: 'pencil', exact: false },
-  { path: '/notes', label: 'nav.notes', icon: 'fileText', exact: false, sidebarOnly: true },
-  { path: '/revision', label: 'nav.revision', short: 'nav.revisionShort', icon: 'refresh', exact: false },
-  { path: '/mock-tests', label: 'nav.mock', short: 'nav.mockShort', icon: 'clipboard', exact: false },
+  // Redirects to the last opened exam page (else the exam picker).
+  { path: '/my-exam', label: 'nav.myExam', icon: 'graduation', exact: false, activeOn: ['/exams'] },
   { path: '/library', label: 'nav.library', short: 'nav.libraryShort', icon: 'library', exact: false },
   { path: '/profile', label: 'nav.profile', icon: 'user', exact: false },
 ];

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { adminGuard, permissionGuard } from './features/admin/admin-guard';
+import { toExamPage } from './features/catalog/exam-redirect';
 
 export const routes: Routes = [
   {
@@ -34,6 +35,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        // Pick an exam (where "My exam" goes before any exam was opened).
+        path: 'exams',
+        title: 'Choose exam · ExamGenius AI',
+        loadComponent: () => import('./features/catalog/exam-picker').then((m) => m.ExamPicker),
+      },
+      // "My exam" and the old tab pages: always redirect to the exam page.
+      { path: 'my-exam', canActivate: [toExamPage(null)], children: [] },
+      { path: 'practice', pathMatch: 'full', canActivate: [toExamPage('practice')], children: [] },
+      { path: 'notes', pathMatch: 'full', canActivate: [toExamPage('notes')], children: [] },
+      { path: 'revision', pathMatch: 'full', canActivate: [toExamPage('revision')], children: [] },
+      { path: 'mock-tests', pathMatch: 'full', canActivate: [toExamPage('mock')], children: [] },
+      {
         path: 'exams/:category',
         title: 'Exams · ExamGenius AI',
         loadComponent: () => import('./features/catalog/category-exams').then((m) => m.CategoryExams),
@@ -42,12 +55,6 @@ export const routes: Routes = [
         path: 'exams/:category/:examId',
         title: 'Syllabus · ExamGenius AI',
         loadComponent: () => import('./features/catalog/exam-syllabus').then((m) => m.ExamSyllabus),
-      },
-      {
-        // The Practice tab: category selection.
-        path: 'practice',
-        title: 'Practice · ExamGenius AI',
-        loadComponent: () => import('./features/catalog/practice-categories').then((m) => m.PracticeCategories),
       },
       // Before practice/:examId/:topicId, which would otherwise match these.
       {
@@ -81,7 +88,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/practice/practice-page').then((m) => m.PracticePage),
       },
       {
-        path: 'notes',
+        // Notes with a chosen language / style (linked from the exam page's notes tab).
+        path: 'notes/studio',
         title: 'AI Study Notes · ExamGenius AI',
         loadComponent: () => import('./features/notes/notes-studio').then((m) => m.NotesStudioPage),
       },
@@ -107,7 +115,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/notes/topic-notes').then((m) => m.TopicNotesPage),
       },
       {
-        path: 'revision',
+        // Search and unit-wise revision (linked from the exam page's revision tab).
+        path: 'revision/browse',
         title: 'Quick Revision · ExamGenius AI',
         loadComponent: () => import('./features/revision/revision-home').then((m) => m.RevisionHomePage),
       },
@@ -120,11 +129,6 @@ export const routes: Routes = [
         path: 'revision/:examId/:itemId',
         title: 'Quick Revision · ExamGenius AI',
         loadComponent: () => import('./features/revision/revision-reader').then((m) => m.RevisionReaderPage),
-      },
-      {
-        path: 'mock-tests',
-        title: 'Mock Tests · ExamGenius AI',
-        loadComponent: () => import('./features/mock-test/mock-dashboard').then((m) => m.MockDashboardPage),
       },
       {
         path: 'mock-tests/start',

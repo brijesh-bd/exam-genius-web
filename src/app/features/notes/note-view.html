@@ -32,6 +32,8 @@
 
     @if (n.content) {
       <app-note-content [content]="n.content" [lang]="n.language" [examId]="n.examId" [subjectId]="n.subjectId" />
+      <app-next-step step="revision" [examId]="n.examId" [id]="n.topicId" [subjectId]="n.subjectId"
+                     [scope]="scopeOf(n.topicId, n.subjectId).scope ?? 'topic'" />
     } @else {
       <ui-state icon="fileText" [title]="t('notes.empty')" />
     }

@@ -3,15 +3,15 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Breadcrumbs } from '../../shared/ui/breadcrumbs';
 import { CategoryCards } from './category-cards';
 
-/** The Practice tab: pick a category (then exam → chapter). */
+/** /exams — pick a category (then an exam). "My exam" lands here before any exam was opened. */
 @Component({
-  selector: 'app-practice-categories',
+  selector: 'app-exam-picker',
   imports: [Breadcrumbs, CategoryCards],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <ui-breadcrumbs [label]="t('crumb.label')" [items]="[{ label: t('nav.home'), link: '/' }, { label: t('nav.practice') }]" />
-      <h1>{{ t('nav.practice') }}</h1>
+      <ui-breadcrumbs [label]="t('crumb.label')" [items]="[{ label: t('nav.home'), link: '/' }, { label: t('nav.myExam') }]" />
+      <h1>{{ t('examPicker.title') }}</h1>
       <p class="sub">{{ t('practice.pickCategory') }}</p>
       <app-category-cards />
     </div>
@@ -21,7 +21,7 @@ import { CategoryCards } from './category-cards';
     .sub { margin: 0 0 var(--space-6); color: var(--color-text-muted); }
   `,
 })
-export class PracticeCategories {
+export class ExamPicker {
   private readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
 }

@@ -34,6 +34,8 @@
 .text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .meta { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .reason { color: var(--color-danger-ink); }
+.fix { color: var(--color-text); }
+.caveats { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .badges { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-end; }
 .badge { display: inline-flex; gap: 2px; align-items: center; }
 .go { flex-shrink: 0; color: var(--color-text-muted); }

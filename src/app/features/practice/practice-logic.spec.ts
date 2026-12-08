@@ -7,7 +7,6 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { categoryLine, shortExamName } from '../../shared/catalog-ui';
 import { matches } from '../../shared/search';
 import { findPath, leavesOf } from '../../shared/syllabus-tree';
-import { toContinueItem } from '../home/continue-card';
 import { practiceLink } from './practice-link';
 import { PracticeStore, PracticeTarget, offerCount } from './practice-store';
 import { toTable } from './question-visual';
@@ -54,20 +53,6 @@ describe('practiceLink', () => {
       queryParams: { subject: 'quant' },
     });
     expect(practiceLink('e', 'rm.a.b', { scope: 'node', subjectId: 'quant' }).queryParams).toEqual({ scope: 'node', subject: 'quant' });
-  });
-});
-
-describe('toContinueItem', () => {
-  const cats = [{ id: 'ssc', name: 'SSC', exams: [{ id: 'ssc_cgl', name: 'SSC CGL', categoryId: 'ssc' }] }];
-  const syllabus = { examId: 'ssc_cgl', subjects: [{ id: 'quant', name: 'Quant', topics: [{ id: 'quant.percentage', name: 'Percentage' }] }] };
-  it('is null without a config and resolves a topic config', () => {
-    expect(toContinueItem(null, cats, syllabus)).toBeNull();
-    const item = toContinueItem({ examId: 'ssc_cgl', mode: 'topics', topicIds: ['quant.percentage'], updatedAt: '' }, cats, syllabus);
-    expect(item?.title).toBe('Percentage');
-    expect(item?.commands).toEqual(['/practice', 'ssc_cgl', 'quant.percentage']);
-  });
-  it('is null for an unknown exam', () => {
-    expect(toContinueItem({ examId: 'x', mode: 'topics', topicIds: ['a'], updatedAt: '' }, cats, syllabus)).toBeNull();
   });
 });
 
@@ -136,6 +121,33 @@ describe('PracticeStore', () => {
     b.store.start(target, 'hi');
     expect(b.calls[0].source).toBe('ai');
     expect(b.calls[0].language).toBe('hi');
+  });
+
+  it('resumes a set by id with its saved answers and syncs new answers to the server', () => {
+    vi.useFakeTimers();
+    try {
+      sessionStorage.clear();
+      const saves: [string, Record<string, number>, number][] = [];
+      const api = {
+        session: (id: string) => of({ ...session, sessionId: id, progress: { answers: { q1: 1, gone: 2 }, current: 0 } }),
+        saveProgress: (id: string, answers: Record<string, number>, current: number) => { saves.push([id, answers, current]); return of(undefined); },
+        submit: () => of(null),
+      };
+      TestBed.configureTestingModule({ providers: [{ provide: PracticeApi, useValue: api }] });
+      const store = TestBed.inject(PracticeStore);
+      store.resume(target, 'en', 's9');
+      const st = store.state(target, 'en')();
+      expect(st.phase).toBe('answering');
+      expect(st.session?.sessionId).toBe('s9');
+      expect(st.answers).toEqual({ q1: 1 });
+
+      store.answer(target, 'q1', 0);
+      expect(saves).toHaveLength(0);
+      vi.advanceTimersByTime(2000);
+      expect(saves).toEqual([['s9', { q1: 0 }, 0]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps generating while away and retries with the same requestKey', () => {

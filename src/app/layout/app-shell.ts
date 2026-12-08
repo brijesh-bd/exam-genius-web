@@ -1,21 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
+import { catchError, filter, map, of } from 'rxjs';
 import { SubscriptionApi } from '../core/api/subscription.service';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { LanguageService } from '../core/i18n/language.service';
 import { Icon } from '../shared/ui/icon';
 import { LanguageToggle } from '../shared/ui/language-toggle';
 import { Logo } from '../shared/ui/logo';
 import { ThemeToggle } from '../shared/ui/theme-toggle';
 import { InstallButton } from '../shared/ui/install-button';
-import { NAV_ITEMS } from './nav-items';
+import { NAV_ITEMS, NavItem } from './nav-items';
 import { ProfileMenu } from './profile-menu';
 
 /** Signed-in frame: header, sidebar (md+), bottom nav (mobile). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton],
+  imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.scss',
   template: `
@@ -37,8 +37,8 @@ import { ProfileMenu } from './profile-menu';
         <span class="tagline">{{ t('shell.tagline') }}</span>
       </a>
       @for (item of nav; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
-           ariaCurrentWhenActive="page">
+        <a [routerLink]="item.path" [class.active]="isActive(item)"
+           [attr.aria-current]="isActive(item) ? 'page' : null">
           <ui-icon [name]="item.icon" />
           <span>{{ t(item.label) }}</span>
         </a>
@@ -61,9 +61,9 @@ import { ProfileMenu } from './profile-menu';
     </main>
 
     <nav class="bottom-nav" [attr.aria-label]="t('nav.main')">
-      @for (item of bottomNav; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.exact }"
-           ariaCurrentWhenActive="page">
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" [class.active]="isActive(item)"
+           [attr.aria-current]="isActive(item) ? 'page' : null">
           <ui-icon [name]="item.icon" [size]="22" />
           @if (item.short) {
             <span aria-hidden="true">{{ t(item.short) }}</span>
@@ -86,7 +86,16 @@ export class AppShell {
     const s = this.sub();
     return !!s && s.tier !== 'pro';
   });
-  protected readonly bottomNav = NAV_ITEMS.filter((i) => !i.sidebarOnly);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)), {
+    initialValue: this.router.url,
+  });
+
+  protected isActive(item: NavItem): boolean {
+    const path = this.url().split(/[?#]/)[0];
+    const on = (p: string) => (p === '/' ? path === '/' : path === p || path.startsWith(p + '/'));
+    return item.exact ? path === item.path : on(item.path) || (item.activeOn ?? []).some(on);
+  }
 
   protected focusMain(e: Event): void {
     e.preventDefault();

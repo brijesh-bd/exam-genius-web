@@ -5,12 +5,13 @@
   @if (s.status === 'loading') {
     <div aria-busy="true" class="stack">
       <ui-skeleton width="220px" height="32px" />
+      <ui-skeleton width="280px" height="20px" />
       <div class="chips-skel">
         @for (k of [1, 2, 3, 4]; track k) {
-          <ui-skeleton width="120px" height="40px" radius="var(--radius-full)" />
+          <ui-skeleton width="110px" height="44px" radius="var(--radius-md)" />
         }
       </div>
-      @for (k of [1, 2, 3, 4, 5, 6]; track k) {
+      @for (k of [1, 2, 3, 4, 5]; track k) {
         <ui-skeleton height="60px" radius="var(--radius-md)" />
       }
     </div>
@@ -22,14 +23,115 @@
       <a class="link-btn" routerLink="/">{{ t('common.goHome') }}</a>
     </ui-state>
   } @else {
-    <h1 class="title" lang="en">{{ s.data.exam.name }}</h1>
+    <header class="head">
+      <h1 class="title" lang="en">{{ s.data.exam.name }}</h1>
+      @if (patterns().length > 1) {
+        <nav class="stages" [attr.aria-label]="t('examHome.stage')">
+          @for (p of patterns(); track p.id) {
+            <a class="stage" [routerLink]="[]" [queryParams]="{ stage: p.id }" queryParamsHandling="merge" replaceUrl
+               [class.active]="pattern()?.id === p.id" [attr.aria-current]="pattern()?.id === p.id ? 'true' : null"
+               lang="en">{{ p.stage }}</a>
+          }
+        </nav>
+      }
+      @if (pattern(); as p) {
+        @if (p.available) {
+          <p class="pattern"><ui-icon name="clock" [size]="16" />
+            @if (patterns().length > 1) { <span lang="en">{{ p.stage }}:</span> }
+            {{ patternLine(p) }}
+          </p>
+        }
+      }
+    </header>
+
+    <nav class="tabs" [attr.aria-label]="t('examHome.tabs')">
+      @for (tb of tabs; track tb) {
+        <a class="tab" [routerLink]="[]" [queryParams]="{ tab: tb }" queryParamsHandling="merge"
+           [class.active]="tab() === tb" [attr.aria-current]="tab() === tb ? 'page' : null">{{ t(tabLabel[tb]) }}</a>
+      }
+    </nav>
+
+    <div class="tab-bar">
+      @if (tab() === 'practice' || tab() === 'mock') {
+        @let counts = tab() === 'practice' ? practiceCounts : testCounts;
+        @let chosen = tab() === 'practice' ? practiceCount() : testCount();
+        <div class="counts" role="radiogroup" [attr.aria-label]="t('examHome.questionCount')">
+          <span class="counts-label">{{ t('examHome.questionCount') }}</span>
+          @for (c of counts; track c) {
+            <button type="button" role="radio" class="count" [class.active]="chosen === c" [attr.aria-checked]="chosen === c"
+                    (click)="tab() === 'practice' ? practiceCount.set(c) : testCount.set(c)">{{ i18n.number(c) }}</button>
+          }
+        </div>
+      }
+      @switch (tab()) {
+        @case ('notes') {
+          <a class="lib" routerLink="/notes/studio" [queryParams]="{ exam: examId() }"><ui-icon name="sparkles" [size]="16" />{{ t('examHome.notesStudio') }}</a>
+        }
+        @case ('revision') {
+          <a class="lib" routerLink="/revision/browse" [queryParams]="{ exam: examId() }"><ui-icon name="search" [size]="16" />{{ t('examHome.revisionSearch') }}</a>
+        }
+        @case ('practice') {
+          <a class="lib" routerLink="/practice/learn" [queryParams]="{ exam: examId() }"><ui-icon name="brain" [size]="16" />{{ t('examHome.learnMode') }}</a>
+        }
+      }
+      @if (library(); as lib) {
+        <a class="lib" [routerLink]="lib.commands" [queryParams]="lib.queryParams">
+          <ui-icon name="library" [size]="16" />{{ t(lib.label) }}
+        </a>
+      }
+    </div>
+
+    @if (tab() === 'mock' && activeSession(); as sid) {
+      <div class="full resume">
+        <span class="full-icon"><ui-icon name="clock" [size]="22" /></span>
+        <span class="full-text"><strong>{{ t('mock.resumeTitle') }}</strong><span>{{ t('mock.resumeText') }}</span></span>
+        <a class="btn primary" [routerLink]="['/mock-tests/exam', sid]">{{ t('mock.resume') }}</a>
+      </div>
+    }
+
+    @if (tab() === 'mock' && papers().length) {
+      <section class="fulls" [attr.aria-label]="t('mock.available')">
+        @for (r of papers(); track r.paper.id) {
+          <div class="full">
+            <span class="full-icon"><ui-icon name="fileText" [size]="22" /></span>
+            <span class="full-text">
+              <strong lang="en">{{ r.paper.title }}</strong>
+              <span>{{ t('mock.kindPaper') }} · {{ t('mock.nMinutes', { n: i18n.number(r.paper.durationMinutes) }) }}@if (r.paper.attempt?.status === 'completed') { · {{ t('mock.paperDone') }} }</span>
+            </span>
+            <a class="btn primary" [routerLink]="r.link" [queryParams]="r.query">{{ t(r.action) }}</a>
+          </div>
+        }
+      </section>
+    }
+
+    @if (tab() === 'mock') {
+      <section class="fulls" [attr.aria-label]="t('examHome.fullMocks')">
+        @for (p of patterns().length ? patterns() : [null]; track p?.id ?? 'none') {
+          <div class="full">
+            <span class="full-icon"><ui-icon name="clipboard" [size]="22" /></span>
+            <span class="full-text">
+              <strong>{{ t('examHome.fullMock', { exam: s.data.exam.name }) }}@if (p && patterns().length > 1) { <span lang="en"> · {{ p.stage }}</span> }</strong>
+              @if (p?.available) {
+                <span>{{ patternLine(p!) }}</span>
+              }
+            </span>
+            @if (p && ready(p)) {
+              <a class="btn primary" routerLink="/mock-tests/start" [queryParams]="fullQuery(p)">{{ t('examHome.startFull') }}</a>
+            } @else {
+              <!-- Verified pattern but the shared bank is still short: say so, not "coming soon". -->
+              <span class="soon">{{ t(p?.available ? 'examHome.needQuestions' : 'examHome.comingSoon') }}</span>
+            }
+          </div>
+        }
+      </section>
+    }
 
     @if (!s.data.subjects.length) {
-      <ui-state icon="layers" [title]="t('syllabus.noSubjects')" />
+      <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.noSubjects')" />
     } @else {
       <nav class="chips" [attr.aria-label]="t('syllabus.subjects')">
         @for (sub of s.data.subjects; track sub.id) {
-          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id }" replaceUrl
+          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id, open: null }" queryParamsHandling="merge" replaceUrl
              [class.active]="active()?.id === sub.id" [attr.aria-current]="active()?.id === sub.id ? 'page' : null">
             <ui-icon [name]="subjectIcon(sub.id)" [size]="18" />
             <span lang="en">{{ sub.name }}</span>
@@ -40,6 +142,16 @@
       @if (active(); as subj) {
         <section class="subject" [attr.aria-labelledby]="'subj-' + subj.id">
           <h2 class="visually-hidden" [id]="'subj-' + subj.id" lang="en">{{ subj.name }}</h2>
+
+          @if (progress(); as pr) {
+            <div class="progress">
+              <span class="progress-text">{{ pr.text }}</span>
+              <span class="bar" role="progressbar" [attr.aria-valuenow]="pr.done" aria-valuemin="0" [attr.aria-valuemax]="pr.total"
+                    [attr.aria-label]="pr.text">
+                <span class="fill" [style.width.%]="(pr.done / pr.total) * 100"></span>
+              </span>
+            </div>
+          }
 
           @let tr = tree.state();
           @if (tr.status === 'loading') {
@@ -52,116 +164,11 @@
           } @else if (tr.status === 'error') {
             <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [retryLabel]="t('common.retry')"
                       (retry)="tree.reload()" />
-          } @else if (tr.data) {
-            <!-- Subject with a concept tree: practise one final-level sub-topic. -->
-            <ui-search-box id="chapter-search" [label]="t('syllabus.searchLabel')" [placeholder]="t('syllabus.searchPh')"
-                           [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
-                           [resultText]="t('syllabus.chapters', { n: chapters().length })" />
-            <p class="hint"><ui-icon name="sparkles" [size]="16" />{{ t('syllabus.pickSubtopic') }}</p>
-            @if (chapters().length) {
-              <ul class="list">
-                @for (row of chapters(); track row.node.nodeId; let i = $index) {
-                  <li class="chapter">
-                    <div class="row">
-                      <span class="num" aria-hidden="true">{{ i + 1 }}</span>
-                      @if (isLeaf(row.node)) {
-                        <span class="name" [lang]="titleLang(row.node)">{{ i18n.title(row.node) }}</span>
-                      } @else {
-                        <button type="button" class="name expand" [attr.aria-expanded]="isOpen(row.node.nodeId)"
-                                [attr.aria-controls]="'ch-' + row.node.nodeId" (click)="toggle(row.node.nodeId)">
-                          <span [lang]="titleLang(row.node)">{{ i18n.title(row.node) }}</span>
-                          <span class="count">{{ t('syllabus.subtopics', { n: i18n.number(row.leaves.length) }) }}</span>
-                          <ui-icon class="caret" name="chevronDown" [size]="18" />
-                        </button>
-                      }
-                      <span class="actions">
-                        @if (isLeaf(row.node)) {
-                          @let nl = notesLink(examId(), row.node.nodeId, { scope: 'node', subjectId: subj.id });
-                          <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
-                             [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(row.node) })">
-                            <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
-                          </a>
-                          @let link = practiceLink(examId(), row.node.nodeId, { scope: 'node', subjectId: subj.id });
-                          <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
-                             [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(row.node) })">
-                            <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
-                          </a>
-                        }
-                      </span>
-                    </div>
-                    @if (!isLeaf(row.node) && isOpen(row.node.nodeId)) {
-                      <ul class="leaves" [id]="'ch-' + row.node.nodeId">
-                        @for (leaf of row.leaves; track leaf.node.nodeId) {
-                          <li class="leaf">
-                            <span class="leaf-text">
-                              @if (leaf.trail.length) {
-                                <span class="trail" [lang]="titleLang(leaf.trail[0])">{{ trailText(leaf) }}</span>
-                              }
-                              <span [lang]="titleLang(leaf.node)">{{ i18n.title(leaf.node) }}</span>
-                            </span>
-                            <span class="actions">
-                            @let nl = notesLink(examId(), leaf.node.nodeId, { scope: 'node', subjectId: subj.id });
-                            <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
-                               [attr.aria-label]="t('subject.notesFor', { topic: i18n.title(leaf.node) })">
-                              <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
-                            </a>
-                            @let link = practiceLink(examId(), leaf.node.nodeId, { scope: 'node', subjectId: subj.id });
-                            <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
-                               [attr.aria-label]="t('subject.practiceFor', { topic: i18n.title(leaf.node) })">
-                              <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
-                            </a>
-                            </span>
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </li>
-                }
-              </ul>
-            } @else if (query()) {
-              <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
-                <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
-              </ui-state>
-            } @else {
-              <ui-state icon="layers" [title]="t('syllabus.empty')" />
-            }
-          } @else {
-            <!-- Subject without a tree: each topic is practised directly. -->
-            @if (!subj.topics.length) {
-              <ui-state icon="layers" [title]="t('syllabus.empty')" />
-            } @else {
-              <ui-search-box id="chapter-search" [label]="t('syllabus.searchLabel')" [placeholder]="t('syllabus.searchPh')"
-                             [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
-                             [resultText]="t('syllabus.chapters', { n: topics().length })" />
-              @if (topics().length) {
-                <ul class="list">
-                  @for (topic of topics(); track topic.id; let i = $index) {
-                    <li class="chapter">
-                      <div class="row">
-                        <span class="num" aria-hidden="true">{{ i + 1 }}</span>
-                        <span class="name" lang="en">{{ topic.name }}</span>
-                        <span class="actions">
-                          @let nl = notesLink(examId(), topic.id, { subjectId: subj.id });
-                          <a class="btn" [routerLink]="nl.commands" [queryParams]="nl.queryParams"
-                             [attr.aria-label]="t('subject.notesFor', { topic: topic.name })">
-                            <ui-icon name="fileText" [size]="16" />{{ t('subject.notes') }}
-                          </a>
-                          @let link = practiceLink(examId(), topic.id, { subjectId: subj.id });
-                          <a class="btn primary" [routerLink]="link.commands" [queryParams]="link.queryParams"
-                             [attr.aria-label]="t('subject.practiceFor', { topic: topic.name })">
-                            <ui-icon name="pencil" [size]="16" />{{ t('subject.practice') }}
-                          </a>
-                        </span>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
-                  <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
-                </ui-state>
-              }
-            }
+          } @else if (!tr.data && !subj.topics.length) {
+            <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.empty')" />
+          } @else if (ctx(); as c) {
+            <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c"
+                                  [open]="open() ?? null" (openChange)="setOpen($event)" />
           }
         </section>
       }

@@ -68,6 +68,12 @@ export interface PatternStatusRow {
   verified?: boolean;
   available?: boolean;
   unavailableReason?: string | null;
+  /** Every reason it is not ready (check order). */
+  problems?: string[];
+  /** Section names without a syllabus subject. */
+  unmappedSections?: string[];
+  /** Research caveats: what is still unconfirmed. */
+  caveats?: string;
   verifiedOn?: string | null;
   sourceUrls?: string[];
   sectionDetails?: PatternSection[];

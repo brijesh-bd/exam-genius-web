@@ -1,0 +1,89 @@
+<ng-template #actionTpl let-a let-title="title">
+  <span class="actions">
+    @if (a.status; as st) {
+      <span class="status" [class.done]="st.done">
+        @if (st.done) { <ui-icon name="check" [size]="14" /> }{{ st.text }}
+      </span>
+    }
+    @if (a.link; as l) {
+      <a class="btn primary" [routerLink]="l.commands" [queryParams]="l.queryParams"
+         [attr.aria-label]="t(button().aria, { topic: title })">
+        <ui-icon [name]="button().icon" [size]="16" />{{ t(button().label) }}
+      </a>
+    }
+  </span>
+</ng-template>
+
+<ui-search-box id="chapter-search" [label]="t('syllabus.searchLabel')" [placeholder]="t('syllabus.searchPh')"
+               [clearLabel]="t('subject.clear')" [value]="query()" (valueChange)="query.set($event)"
+               [resultText]="t('syllabus.chapters', { n: resultCount() })" />
+
+@if (nodes()) {
+  @if (chapters().length) {
+    <ul class="list">
+      @for (row of chapters(); track row.node.nodeId; let i = $index) {
+        @let title = i18n.title(row.node);
+        <li class="chapter">
+          <div class="row">
+            <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+            @if (isLeaf(row.node)) {
+              <span class="name" [lang]="titleLang(row.node)">{{ title }}</span>
+            } @else {
+              <button type="button" class="name expand" [attr.aria-expanded]="isOpen(row.node.nodeId)"
+                      [attr.aria-controls]="'ch-' + row.node.nodeId" (click)="toggle(row.node.nodeId)">
+                <span [lang]="titleLang(row.node)">{{ title }}</span>
+                <span class="count">{{ t('syllabus.subtopics', { n: i18n.number(row.leaves.length) }) }}</span>
+                <ui-icon class="caret" name="chevronDown" [size]="18" />
+              </button>
+            }
+            @if (chapterLevel() || isLeaf(row.node)) {
+              <ng-container *ngTemplateOutlet="actionTpl; context: { $implicit: act(row.node.nodeId, 'node'), title }" />
+            }
+          </div>
+          @if (!isLeaf(row.node) && isOpen(row.node.nodeId)) {
+            <ul class="leaves" [id]="'ch-' + row.node.nodeId">
+              @for (leaf of row.leaves; track leaf.node.nodeId) {
+                @let leafTitle = i18n.title(leaf.node);
+                <li class="leaf">
+                  <span class="leaf-text">
+                    @if (leaf.trail.length) {
+                      <span class="trail" [lang]="titleLang(leaf.trail[0])">{{ trailText(leaf) }}</span>
+                    }
+                    <span [lang]="titleLang(leaf.node)">{{ leafTitle }}</span>
+                  </span>
+                  @if (!chapterLevel()) {
+                    <ng-container *ngTemplateOutlet="actionTpl; context: { $implicit: act(leaf.node.nodeId, 'node'), title: leafTitle }" />
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (query()) {
+    <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
+      <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+    </ui-state>
+  } @else {
+    <ui-state icon="layers" [title]="t('syllabus.empty')" />
+  }
+} @else if (flat().length) {
+  <ul class="list">
+    @for (topic of flat(); track topic.id; let i = $index) {
+      <li class="chapter">
+        <div class="row">
+          <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="name" lang="en">{{ topic.name }}</span>
+          <ng-container *ngTemplateOutlet="actionTpl; context: { $implicit: act(topic.id, 'topic'), title: topic.name }" />
+        </div>
+      </li>
+    }
+  </ul>
+} @else if (query()) {
+  <ui-state icon="search" [title]="t('syllabus.noMatch', { q: query() })">
+    <button type="button" class="link-btn" (click)="query.set('')">{{ t('subject.clear') }}</button>
+  </ui-state>
+} @else {
+  <ui-state icon="layers" [title]="t('syllabus.empty')" />
+}

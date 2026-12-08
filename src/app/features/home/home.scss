@@ -102,14 +102,3 @@
   border-radius: var(--radius-full);
 }
 
-.view-all {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--color-primary);
-  text-decoration: none;
-
-  &:hover { text-decoration: underline; }
-}

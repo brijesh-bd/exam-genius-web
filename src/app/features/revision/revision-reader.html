@@ -232,6 +232,7 @@
     @if (!c.revised) {
       <ui-button [loading]="saving() === 'revised'" (click)="toggle('revised')">{{ t('revision.markRevised') }}</ui-button>
     }
+    <app-next-step step="practice" [examId]="examId()" [id]="itemId()" scope="topic" [subjectId]="subject()" [nodeId]="node()" />
   } @else if (notGenerated()) {
     <section class="card">
       <p class="eyebrow">{{ t('revision.eyebrow') }}</p>

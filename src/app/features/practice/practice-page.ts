@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { LangChoice } from '../../shared/ui/lang-choice';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 import { PracticeResultView } from './practice-result';
 import { PracticeRunner } from './practice-runner';
+import { NextStep } from '../catalog/next-step';
 import {
   PracticeStore,
   PracticeTarget,
@@ -34,7 +35,7 @@ export const SLOW_AFTER_SECONDS = 8;
  */
 @Component({
   selector: 'app-practice-page',
-  imports: [LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, PracticeRunner, PracticeResultView],
+  imports: [NextStep, LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, PracticeRunner, PracticeResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-page.html',
   styleUrl: './practice-page.scss',
@@ -52,8 +53,12 @@ export class PracticePage {
   readonly topicId = input.required<string>();
   readonly scope = input<string>();
   readonly subject = input<string>();
+  /** ?resume=<sessionId>: open that unfinished set with its saved answers (Home → Recent activity). */
+  readonly resume = input<string>();
+  /** ?count= from the exam page (5 / 10 / 20): preselected set size while in setup. */
+  readonly count = input<string>();
 
-  private readonly key = computed(() => ({
+  protected readonly key = computed(() => ({
     examId: this.examId(),
     id: this.topicId(),
     scope: (this.scope() === 'node' ? 'node' : 'topic') as 'node' | 'topic',
@@ -76,6 +81,21 @@ export class PracticePage {
     ...this.key(),
     examName: this.ctx()?.examName,
   }));
+
+  private readonly countFromUrl = effect(() => {
+    const n = Number(this.count());
+    const target = this.target();
+    if (!(SET_SIZES as readonly number[]).includes(n)) return;
+    untracked(() => {
+      if (this.store.state(target, this.lang())().phase === 'setup') this.store.setCount(target, n);
+    });
+  });
+
+  private readonly resumeOnOpen = effect(() => {
+    const id = this.resume();
+    const key = this.key();
+    if (id) untracked(() => this.store.resume(key, this.lang(), id));
+  });
 
   /** Store state for this target (generation keeps running if the user leaves). */
   protected readonly state = computed(() => this.store.state(this.target(), this.lang())());
@@ -110,7 +130,7 @@ export class PracticePage {
   protected readonly syllabusLink = computed(() => {
     const c = this.ctx();
     if (!c) return null;
-    const queryParams: Record<string, string> = c.subjectId ? { subject: c.subjectId } : {};
+    const queryParams: Record<string, string> = { tab: 'practice', ...(c.subjectId ? { subject: c.subjectId } : {}) };
     return { commands: ['/exams', c.categoryId, c.examId], queryParams };
   });
 

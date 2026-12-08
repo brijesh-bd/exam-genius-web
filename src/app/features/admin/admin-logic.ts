@@ -41,6 +41,32 @@ export function patternReason(code: string | null | undefined, t: (k: I18nKey) =
   return REASON_KEYS[code] ? t(REASON_KEYS[code]) : code;
 }
 
+const FIX_KEYS: Record<string, I18nKey> = {
+  NOT_VERIFIED: 'admin.fixNotVerified',
+  MARKING_NOT_VERIFIED: 'admin.fixMarking',
+  NO_SECTIONS: 'admin.fixNoSections',
+  UNMAPPED_SECTION: 'admin.fixUnmapped',
+  NO_PATTERN: 'admin.fixNoPattern',
+};
+
+/**
+ * "Not ready" → one line per problem: what is wrong and what to do about it.
+ * Unmapped sections are named. Ready rows give [].
+ */
+export function patternFixes(
+  r: PatternStatusRow,
+  t: (k: I18nKey, p?: Record<string, string | number>) => string,
+): { reason: string; fix: string }[] {
+  if (r.available) return [];
+  const codes = r.problems?.length ? r.problems : r.unavailableReason ? [r.unavailableReason] : [];
+  return codes.map((code) => ({
+    reason: patternReason(code, t) ?? code,
+    fix: FIX_KEYS[code]
+      ? t(FIX_KEYS[code], { sections: (r.unmappedSections ?? []).join(', ') || '—' })
+      : '',
+  }));
+}
+
 export type PatternFilter = 'all' | 'ready' | 'pending' | 'unverified';
 
 export function filterPatterns(rows: readonly PatternStatusRow[], filter: PatternFilter, text: string): PatternStatusRow[] {

@@ -10,11 +10,12 @@ import { StateMessage } from '../../shared/ui/state-message';
 import { practiceLink } from '../practice/practice-link';
 import { NoteContentView } from './note-content';
 import { scopeOf } from './notes-logic';
+import { NextStep } from '../catalog/next-step';
 
 /** /notes/view/:id — read a saved note, then practise the topic or revise it. */
 @Component({
   selector: 'app-note-view',
-  imports: [RouterLink, Breadcrumbs, Icon, Skeleton, StateMessage, NoteContentView],
+  imports: [RouterLink, Breadcrumbs, Icon, Skeleton, StateMessage, NoteContentView, NextStep],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './note-view.html',
   styleUrl: './note-view.scss',
@@ -42,6 +43,8 @@ export class NoteViewPage {
     if (!n) return '';
     return n.unitName && n.parentTopicName ? `${n.parentTopicName}: ${n.unitName}` : n.topicName;
   });
+
+  protected readonly scopeOf = scopeOf;
 
   protected readonly practice = computed(() => {
     const n = this.note();

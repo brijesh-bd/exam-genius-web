@@ -7,7 +7,7 @@ import { loader } from '../../shared/load';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
-import { PatternFilter, adminErrorKey, filterPatterns, negativeSummary, num, patternCounts, patternReason } from './admin-logic';
+import { PatternFilter, adminErrorKey, filterPatterns, negativeSummary, num, patternCounts, patternFixes, patternReason } from './admin-logic';
 
 /** /admin/patterns — verification status and section structure of every exam stage (read-only). */
 @Component({
@@ -54,6 +54,10 @@ export class AdminPatternsPage {
   protected toggle(r: PatternStatusRow): void {
     const k = this.key(r);
     this.openKey.update((cur) => (cur === k ? null : k));
+  }
+
+  protected fixes(r: PatternStatusRow): { reason: string; fix: string }[] {
+    return patternFixes(r, this.t);
   }
 
   protected reason(r: PatternStatusRow): string | null {

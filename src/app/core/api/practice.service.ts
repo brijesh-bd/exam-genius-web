@@ -64,6 +64,16 @@ export class PracticeApi {
     });
   }
 
+  /** Saves the answers of an unfinished set (resume; Home → Recent activity). */
+  saveProgress(sessionId: string, answers: Record<string, number>, current: number): Observable<void> {
+    return this.http.put<void>(apiUrl(`/practice/sessions/${encodeURIComponent(sessionId)}/progress`), { answers, current });
+  }
+
+  /** A set already made (resume), with its saved progress. */
+  session(sessionId: string): Observable<PracticeSession> {
+    return this.http.get<PracticeSession>(apiUrl(`/practice/sessions/${encodeURIComponent(sessionId)}`));
+  }
+
   lastConfig(): Observable<LastPracticeConfig | null> {
     return this.http
       .get<{ config: LastPracticeConfig | null }>(apiUrl('/practice/last-config'))

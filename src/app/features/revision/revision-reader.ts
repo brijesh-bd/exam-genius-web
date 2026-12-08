@@ -25,9 +25,10 @@ const LETTERS = ['A', 'B', 'C', 'D'];
  * shared copy, or have it written when there is none yet; bookmark it, mark it
  * revised, and check yourself with the short quiz.
  */
+import { NextStep } from '../catalog/next-step';
 @Component({
   selector: 'app-revision-reader',
-  imports: [RouterLink, Markdown, Breadcrumbs, Button, Icon, OptionButton, Skeleton, StateMessage],
+  imports: [RouterLink, NextStep, Markdown, Breadcrumbs, Button, Icon, OptionButton, Skeleton, StateMessage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './revision-reader.html',
   styleUrl: './revision-reader.scss',
@@ -44,6 +45,9 @@ export class RevisionReaderPage {
   readonly name = input<string>();
   /** Query param from Quick Revision's language switch; default the UI language. */
   readonly langParam = input<string>(undefined, { alias: 'lang' });
+  /** Query params from the exam page / notes: subject, and the sub-topic to practise next. */
+  readonly subject = input<string>();
+  readonly node = input<string>();
 
   protected readonly lang = computed<'en' | 'hi'>(() => {
     const l = this.langParam();

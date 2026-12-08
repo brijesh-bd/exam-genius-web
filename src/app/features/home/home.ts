@@ -3,9 +3,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Icon } from '../../shared/ui/icon';
-import { RouterLink } from '@angular/router';
 import { CategoryCards } from '../catalog/category-cards';
-import { ContinueCard } from './continue-card';
+import { RecentActivityList } from './recent-activity';
 
 /**
  * Student home, same as the Flutter dashboard: greeting, then
@@ -13,7 +12,7 @@ import { ContinueCard } from './continue-card';
  */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Icon, CategoryCards, ContinueCard],
+  imports: [Icon, CategoryCards, RecentActivityList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
   styleUrl: './home.scss',

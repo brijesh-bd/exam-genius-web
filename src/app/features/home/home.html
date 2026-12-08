@@ -18,10 +18,9 @@
         <span class="title-icon"><ui-icon name="target" [size]="22" /></span>
         {{ t('home.chooseExam') }}
       </h2>
-      <a class="view-all" routerLink="/practice">{{ t('home.viewAll') }} <ui-icon name="chevronRight" [size]="16" /></a>
     </div>
-    <app-category-cards [modules]="true" />
+    <app-category-cards />
   </section>
 
-  <app-continue-card [title]="t('home.continueTitle')" />
+  <app-recent-activity />
 </div>

@@ -76,9 +76,13 @@ export function offerCount(state: PracticeState): number {
   return n > 0 && n < state.count ? n : 0;
 }
 
+/** Answers are synced to the server this long after the last change. */
+export const PROGRESS_SYNC_MS = 1500;
+
 class Entry {
   readonly state: WritableSignal<PracticeState>;
   sub: Subscription | null = null;
+  syncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     readonly key: string,
@@ -137,6 +141,7 @@ export class PracticeStore {
     const s = this.get(target);
     if (s?.phase !== 'answering') return;
     this.patch(target, { answers: { ...s.answers, [questionId]: option } });
+    this.scheduleSync(target);
   }
 
   clearAnswer(target: PracticeTarget, questionId: string): void {
@@ -145,6 +150,7 @@ export class PracticeStore {
     const answers = { ...s.answers };
     delete answers[questionId];
     this.patch(target, { answers });
+    this.scheduleSync(target);
   }
 
   goTo(target: PracticeTarget, index: number): void {
@@ -157,6 +163,7 @@ export class PracticeStore {
     const e = this.entries.get(targetKey(target));
     const s = e?.state();
     if (!e || !s?.session || s.phase !== 'answering') return;
+    this.cancelSync(e);
     const spent = Math.round((Date.now() - (s.answeringStartedAt ?? Date.now())) / 1000);
     const limit = s.session.timeLimitSeconds ?? s.session.questions.length * 60;
     const seconds = limit > 0 ? Math.min(spent, limit) : spent;
@@ -178,6 +185,38 @@ export class PracticeStore {
       phase: 'answering',
       session,
       answeringStartedAt: Date.now(),
+    });
+  }
+
+  /**
+   * Opens an unfinished set by id (Home → Recent activity), with the answers
+   * saved on the server. Nothing happens when this set is already open here.
+   */
+  resume(target: PracticeTarget, language: PracticeLanguage, sessionId: string): void {
+    const e = this.entry(target, language);
+    const s = e.state();
+    if (s.session?.sessionId === sessionId && s.phase !== 'setup') return;
+    e.sub?.unsubscribe();
+    e.sub = this.api.session(sessionId).subscribe({
+      next: (session) => {
+        const saved = session.progress?.answers ?? {};
+        const ids = new Set(session.questions.map((q) => q.id));
+        const answers = Object.fromEntries(
+          Object.entries(saved).filter((kv): kv is [string, number] => kv[1] != null && ids.has(kv[0])),
+        );
+        const last = Math.max(0, session.questions.length - 1);
+        this.update(e, {
+          ...initial(language),
+          count: session.questions.length,
+          phase: 'answering',
+          session,
+          answers,
+          current: Math.min(session.progress?.current ?? 0, last),
+          answeringStartedAt: Date.now(),
+        });
+      },
+      // Not found / no access: the page simply shows its normal setup.
+      error: () => undefined,
     });
   }
 
@@ -231,6 +270,25 @@ export class PracticeStore {
           this.update(e, { ...e.state(), phase: 'error', error, requestKey: keep ? requestKey : null });
         },
       });
+  }
+
+  /** Debounced save of the answers so far (server copy for resume / Home). */
+  private scheduleSync(target: PracticeTarget): void {
+    const e = this.entries.get(targetKey(target));
+    if (!e) return;
+    this.cancelSync(e);
+    e.syncTimer = setTimeout(() => {
+      e.syncTimer = null;
+      const s = e.state();
+      if (s.phase !== 'answering' || !s.session || typeof this.api.saveProgress !== 'function') return;
+      // Best effort: a failed save never disturbs the practice.
+      this.api.saveProgress(s.session.sessionId, s.answers, s.current).subscribe({ error: () => undefined });
+    }, PROGRESS_SYNC_MS);
+  }
+
+  private cancelSync(e: Entry): void {
+    if (e.syncTimer) clearTimeout(e.syncTimer);
+    e.syncTimer = null;
   }
 
   private get(target: PracticeTarget): PracticeState | undefined {

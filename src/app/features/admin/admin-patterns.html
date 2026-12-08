@@ -39,8 +39,11 @@
           <span class="text">
             <strong lang="en">{{ r.examName || r.examId }}@if (r.stage) { · {{ r.stage }} }</strong>
             <span class="meta">{{ figures(r) }}</span>
-            @if (!r.available && reason(r)) {
-              <span class="meta reason">{{ reason(r) }}</span>
+            @for (f of fixes(r); track f.reason) {
+              <span class="meta reason">{{ f.reason }}</span>
+              @if (f.fix) {
+                <span class="meta fix"><strong>{{ t('admin.fixTitle') }}:</strong> {{ f.fix }}</span>
+              }
             }
           </span>
           <span class="badges">
@@ -71,6 +74,9 @@
                 </dd>
               </div>
             </dl>
+            @if (r.caveats) {
+              <p class="caveats"><strong>{{ t('admin.stillOpen') }}:</strong> {{ r.caveats }}</p>
+            }
             <p class="status" [class.ok]="r.available">{{ t(r.available ? 'admin.patternReady' : 'admin.patternPending') }}</p>
 
             @if (r.sectionDetails?.length) {
