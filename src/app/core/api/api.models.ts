@@ -92,6 +92,10 @@ export interface SyllabusNode {
   titleHi: string;
   hasChildren: boolean;
   retired?: boolean;
+  /** Exam weight of a chapter (only where the syllabus sets one). */
+  priority?: 'very_high' | 'high' | 'medium' | 'normal';
+  /** This chapter's own test defaults (e.g. Digital Logic: 40 questions). */
+  testDefaults?: { count: number; levels?: Record<string, number>; marking?: { marks: number; negative: number } };
   children: SyllabusNode[];
 }
 

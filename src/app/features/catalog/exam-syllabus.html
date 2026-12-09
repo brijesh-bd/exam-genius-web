@@ -54,7 +54,7 @@
     <div class="tab-bar">
       @if (tab() === 'practice' || tab() === 'mock') {
         @let counts = tab() === 'practice' ? practiceCounts : testCounts;
-        @let chosen = tab() === 'practice' ? practiceCount() : testCount();
+        @let chosen = tab() === 'practice' ? practiceCount() : (testCount() ?? defaultTestCount);
         <div class="counts" role="radiogroup" [attr.aria-label]="t('examHome.questionCount')">
           <span class="counts-label">{{ t('examHome.questionCount') }}</span>
           @for (c of counts; track c) {

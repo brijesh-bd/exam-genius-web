@@ -13,6 +13,11 @@ export type ExamTab = (typeof EXAM_TABS)[number];
 
 export const PRACTICE_COUNTS = [5, 10, 20] as const;
 export const TEST_COUNTS = [20, 50, 100] as const;
+/** Test size when the student has not picked one and the chapter sets none. */
+export const DEFAULT_TEST_COUNT = 20;
+
+/** "Important" badge: chapters the syllabus marks very high or high priority. */
+export const isImportant = (n: SyllabusNode): boolean => n.priority === 'very_high' || n.priority === 'high';
 
 export const asTab = (v: string | null | undefined): ExamTab | null =>
   (EXAM_TABS as readonly string[]).includes(v ?? '') ? (v as ExamTab) : null;
@@ -24,6 +29,8 @@ export const perChapter = (tab: ExamTab): boolean => tab === 'revision' || tab =
 export interface StudyUnit {
   id: string;
   scope: 'node' | 'topic';
+  /** The chapter's own default test size, if it has one. */
+  testCount?: number;
 }
 
 export interface Link {
@@ -36,7 +43,8 @@ export interface TabContext {
   subjectId: string;
   status: SubjectStatus | null;
   practiceCount: number;
-  testCount: number;
+  /** Test size the student picked; null = the chapter's default, else DEFAULT_TEST_COUNT. */
+  testCount: number | null;
   /** Verified full-length pattern (real time per question); null = backend default. */
   pattern: ExamPattern | null;
 }
@@ -69,12 +77,13 @@ export function actionFor(tab: ExamTab, u: StudyUnit, c: TabContext): Link | nul
     case 'mock': {
       const ch = chapterTopic(u, c.status);
       if (!ch) return null;
-      const minutes = testMinutes(c.testCount, c.pattern);
+      const count = c.testCount ?? u.testCount ?? DEFAULT_TEST_COUNT;
+      const minutes = testMinutes(count, c.pattern);
       return {
         commands: ['/mock-tests/start'],
         queryParams: startQuery({
           examId: c.examId, kind: 'chapter', subjectIds: [c.subjectId], topicIds: [ch], difficulty: 'mixed',
-          count: c.testCount, ...(minutes ? { durationMinutes: minutes } : {}),
+          count, ...(minutes ? { durationMinutes: minutes } : {}),
         }),
       };
     }

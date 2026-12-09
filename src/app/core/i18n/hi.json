@@ -215,6 +215,7 @@
   "syllabus.notFound": "यह परीक्षा इस श्रेणी में नहीं है।",
   "syllabus.noSubjects": "इस परीक्षा का सिलेबस अभी उपलब्ध नहीं है।",
   "syllabus.chapters": "{n} अध्याय",
+  "syllabus.important": "ज़रूरी",
   "syllabus.subtopics": "{n} उप-टॉपिक",
   "syllabus.toggle": "{name} के उप-टॉपिक",
   "syllabus.pickSubtopic": "इस विषय में एक बार में एक उप-टॉपिक की प्रैक्टिस होती है। चुनने के लिए अध्याय खोलें।",

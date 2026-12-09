@@ -8,6 +8,7 @@ import {
   saveLastExam,
   TabContext,
   actionFor,
+  isImportant,
   asTab,
   libraryLink,
   loadPlace,
@@ -72,6 +73,20 @@ describe('exam home: tabs and rows', () => {
     });
     // Chapter mapping not loaded yet: no button rather than a wrong link.
     expect(actionFor('revision', { id: 'rm.ns', scope: 'node' }, { ...ctx, status: null })).toBeNull();
+  });
+
+  it('chapter test size: student choice, else the chapter default (Digital Logic 40), else 20', () => {
+    const dl = { id: 'rm.ns', scope: 'node' as const, testCount: 40 };
+    expect(actionFor('mock', dl, { ...ctx, testCount: null })?.queryParams['count']).toBe('40');
+    expect(actionFor('mock', dl, { ...ctx, testCount: 100 })?.queryParams['count']).toBe('100');
+    expect(actionFor('mock', { id: 'rm.ns', scope: 'node' }, { ...ctx, testCount: null })?.queryParams['count']).toBe('20');
+  });
+
+  it('"Important" badge only for very high and high priority', () => {
+    const n = (priority?: SyllabusNode['priority']) => ({ nodeId: 'x', parentId: null, nodeType: 'topic', titleEn: 'x', titleHi: 'x', hasChildren: false, children: [], priority }) as SyllabusNode;
+    expect([n('very_high'), n('high'), n('medium'), n('normal'), n()].map(isImportant)).toEqual([true, true, false, false, false]);
+    expect(EN['syllabus.important' as I18nKey]).toBe('Important');
+    expect(HI['syllabus.important' as I18nKey]).toBe('ज़रूरी');
   });
 
   it('shows this student\'s status per tab, in both languages', () => {

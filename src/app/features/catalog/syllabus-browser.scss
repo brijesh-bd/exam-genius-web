@@ -114,6 +114,20 @@
 
 .trail { font-size: var(--fs-xs); color: var(--color-text-muted); }
 
+/* "Important" (very high / high priority chapter). */
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: middle;
+  color: var(--color-warning-ink);
+  background: var(--color-warning-soft);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

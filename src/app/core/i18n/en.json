@@ -215,6 +215,7 @@
   "syllabus.notFound": "This exam isn't in this category.",
   "syllabus.noSubjects": "No syllabus is available for this exam yet.",
   "syllabus.chapters": "{n} chapters",
+  "syllabus.important": "Important",
   "syllabus.subtopics": "{n} sub-topics",
   "syllabus.toggle": "Sub-topics of {name}",
   "syllabus.pickSubtopic": "In this subject you practise one sub-topic at a time. Open a chapter to choose.",

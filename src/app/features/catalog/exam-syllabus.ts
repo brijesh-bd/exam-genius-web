@@ -21,6 +21,7 @@ import {
   ExamTab,
   PRACTICE_COUNTS,
   TEST_COUNTS,
+  DEFAULT_TEST_COUNT,
   TabContext,
   asTab,
   libraryLink,
@@ -154,7 +155,9 @@ export class ExamSyllabus {
   private readonly verified = computed(() => (this.pattern()?.available ? this.pattern() : (this.patterns().find((p) => p.available) ?? null)));
 
   protected readonly practiceCount = signal<number>(10);
-  protected readonly testCount = signal<number>(20);
+  /** null until the student picks a size: each chapter then uses its own default. */
+  protected readonly testCount = signal<number | null>(null);
+  protected readonly defaultTestCount = DEFAULT_TEST_COUNT;
 
   protected readonly ctx = computed<TabContext | null>(() => {
     const a = this.active();

@@ -9,7 +9,7 @@ import { Leaf, isLeaf, leavesOf, visibleChapters } from '../../shared/syllabus-t
 import { Icon, IconName } from '../../shared/ui/icon';
 import { SearchBox } from '../../shared/ui/search-box';
 import { StateMessage } from '../../shared/ui/state-message';
-import { ExamTab, Link, StudyUnit, TabContext, UnitStatus, actionFor, perChapter, statusFor } from './exam-home-logic';
+import { ExamTab, Link, StudyUnit, TabContext, UnitStatus, actionFor, isImportant, perChapter, statusFor } from './exam-home-logic';
 
 interface ChapterRow {
   node: SyllabusNode;
@@ -57,6 +57,7 @@ export class SyllabusBrowser {
   protected readonly button = computed(() => BUTTON[this.tab()]);
   protected readonly chapterLevel = computed(() => perChapter(this.tab()));
   protected readonly isLeaf = isLeaf;
+  protected readonly isImportant = isImportant;
 
   constructor() {
     // A new subject starts with a fresh search.
@@ -84,8 +85,8 @@ export class SyllabusBrowser {
 
   protected readonly resultCount = computed(() => (this.nodes() ? this.chapters().length : this.flat().length));
 
-  protected act(id: string, scope: StudyUnit['scope']): Action {
-    const u = { id, scope };
+  protected act(id: string, scope: StudyUnit['scope'], node: SyllabusNode | null = null): Action {
+    const u: StudyUnit = { id, scope, testCount: node?.testDefaults?.count };
     return { link: actionFor(this.tab(), u, this.ctx()), status: statusFor(this.tab(), u, this.ctx().status, this.t) };
   }
 
@@ -99,6 +100,11 @@ export class SyllabusBrowser {
 
   protected titleLang(n: SyllabusNode): 'hi' | 'en' {
     return this.i18n.lang() === 'hi' && n.titleHi ? 'hi' : 'en';
+  }
+
+  /** The chapter-level node this leaf sits under (itself when it is one). */
+  protected unitOf(l: Leaf): SyllabusNode {
+    return l.trail[0] ?? l.node;
   }
 
   protected trailText(l: Leaf): string {
