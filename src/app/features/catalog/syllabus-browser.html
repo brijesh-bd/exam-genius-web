@@ -1,5 +1,8 @@
 <ng-template #actionTpl let-a let-title="title">
   <span class="actions">
+    @if (a.soon) {
+      <span class="soon">{{ t('content.comingSoonShort') }}</span>
+    }
     @if (a.status; as st) {
       <span class="status" [class.done]="st.done">
         @if (st.done) { <ui-icon name="check" [size]="14" /> }{{ st.text }}

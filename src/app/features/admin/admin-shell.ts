@@ -6,6 +6,9 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Icon, IconName } from '../../shared/ui/icon';
 import { accessOf } from './admin-guard';
 import { Access, can, isAdmin, isSuper } from './admin-logic';
+import { ContentAdminApi } from '../../core/api/content.service';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 
 
 interface Tab {
@@ -15,16 +18,23 @@ interface Tab {
   exact: boolean;
   /** Hidden unless the account may use it. */
   allowed: (a: Access | null) => boolean;
+  /** Shows the open-reports count. */
+  badge?: boolean;
 }
 
 const TABS: readonly Tab[] = [
-  { path: '/admin', label: 'admin.overview', icon: 'chart', exact: true, allowed: isAdmin },
-  { path: '/admin/users', label: 'admin.usersTitle', icon: 'user', exact: false, allowed: (a) => can(a, 'users') },
-  { path: '/admin/activity', label: 'admin.activityTitle', icon: 'history', exact: false, allowed: isSuper },
-  { path: '/admin/papers', label: 'paper.navLabel', icon: 'fileText', exact: false, allowed: (a) => can(a, 'papers') },
-  { path: '/admin/syllabus', label: 'audit.navLabel', icon: 'layers', exact: false, allowed: isAdmin },
-  { path: '/admin/questions', label: 'adminQ.title', icon: 'flag', exact: false, allowed: isAdmin },
-  { path: '/admin/patterns', label: 'admin.patternsTitle', icon: 'clipboard', exact: false, allowed: (a) => can(a, 'patterns') },
+  { path: '/admin', label: 'adminNav.dashboard', icon: 'chart', exact: true, allowed: isAdmin },
+  { path: '/admin/content', label: 'adminNav.content', icon: 'sparkles', exact: false, allowed: (a) => can(a, 'content') },
+  { path: '/admin/review', label: 'adminNav.review', icon: 'check', exact: false, allowed: (a) => can(a, 'content') },
+  { path: '/admin/questions', label: 'adminNav.reports', icon: 'flag', exact: false, allowed: isAdmin, badge: true },
+  { path: '/admin/users', label: 'adminNav.users', icon: 'user', exact: false, allowed: (a) => can(a, 'users') },
+  {
+    path: '/admin/mock-setup',
+    label: 'adminNav.mockSetup',
+    icon: 'clipboard',
+    exact: false,
+    allowed: (a) => can(a, 'patterns') || can(a, 'papers'),
+  },
 ];
 
 /** /admin/* frame: title, role badge and section tabs. */
@@ -48,6 +58,9 @@ const TABS: readonly Tab[] = [
           <a [routerLink]="tab.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: tab.exact }"
              ariaCurrentWhenActive="page">
             <ui-icon [name]="tab.icon" [size]="18" />{{ t(tab.label) }}
+            @if (tab.badge && openReports() > 0) {
+              <span class="badge" [attr.aria-label]="t('adminNav.openCount', { n: openReports() })">{{ openReports() > 99 ? '99+' : openReports() }}</span>
+            }
           </a>
         }
       </nav>
@@ -78,6 +91,10 @@ const TABS: readonly Tab[] = [
       border-bottom: 2px solid transparent;
     }
     .tabs a:hover { color: var(--color-text); }
+    .badge {
+      min-width: 20px; padding: 0 var(--space-1); font-size: var(--fs-xs); font-weight: 700; line-height: 20px; text-align: center;
+      color: var(--color-danger-ink); background: var(--color-danger-soft); border: 1px solid var(--color-danger); border-radius: var(--radius-full);
+    }
     .tabs a.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
   `,
 })
@@ -89,4 +106,6 @@ export class AdminShell {
   private readonly access = computed(() => accessOf(this.auth));
   protected readonly superAdmin = computed(() => isSuper(this.access()));
   protected readonly tabs = computed(() => TABS.filter((tab) => tab.allowed(this.access())));
+  /** Open question reports (red badge); 0 when unknown. */
+  protected readonly openReports = toSignal(inject(ContentAdminApi).openReports().pipe(catchError(() => of(0))), { initialValue: 0 });
 }

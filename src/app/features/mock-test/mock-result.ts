@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { SaveToLibrary } from '../library/save-to-library';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { QuestionReview } from '../../core/api/api.models';
@@ -29,7 +30,7 @@ const INSIGHT_KEYS: Record<string, I18nKey> = {
 /** /mock-tests/result/:resultId — score, analysis, weak topics, answer review. */
 @Component({
   selector: 'app-mock-result',
-  imports: [RouterLink, AiText, Icon, Skeleton, StateMessage, ReviewItem],
+  imports: [RouterLink, AiText, Icon, Skeleton, StateMessage, ReviewItem, SaveToLibrary],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mock-result.html',
   styleUrl: './mock-result.scss',

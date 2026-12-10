@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ContentApi } from '../../core/api/content.service';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of } from 'rxjs';
 import { ActivityApi, SubjectStatus } from '../../core/api/activity.service';
@@ -72,6 +73,7 @@ export class ExamSyllabus {
   private readonly practiceApi = inject(PracticeApi);
   private readonly mockApi = inject(MockApi);
   private readonly activity = inject(ActivityApi);
+  private readonly content = inject(ContentApi);
   private readonly router = inject(Router);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
@@ -117,6 +119,18 @@ export class ExamSyllabus {
     return a ? { examId: this.examId(), subjectId: a.id } : null;
   });
   protected readonly tree = loader(this.treeKey, ({ examId, subjectId }) => this.practiceApi.tree(examId, subjectId));
+  /** Published content per node: rows without it get a light "coming soon" mark. */
+  private readonly availabilityLoad = loader(
+    computed(() => {
+      const k = this.treeKey();
+      return k ? { ...k, lang: this.i18n.practiceLanguage() } : null;
+    }),
+    ({ examId, subjectId, lang }) => this.content.availability(examId, subjectId, lang).pipe(catchError(() => of(null))),
+  );
+  protected readonly availability = computed(() => {
+    const s = this.availabilityLoad.state();
+    return s.status === 'ok' ? s.data : null;
+  });
 
   /** This student's status of every topic of the subject (non-essential: errors = no status). */
   private readonly statusLoad = loader(this.treeKey, ({ examId, subjectId }) =>

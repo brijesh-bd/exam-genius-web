@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { ToastService } from '../../core/ui/toast.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -103,7 +104,7 @@ export class CategoryLibraryPage {
   protected readonly moreError = signal<string | null>(null);
   protected readonly hasMore = computed(() => this.items().length < this.total());
 
-  protected readonly toast = signal<string | null>(null);
+  private readonly toasts = inject(ToastService);
   protected readonly startingId = signal<string | null>(null);
   protected readonly searchText = signal('');
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -236,9 +237,6 @@ export class CategoryLibraryPage {
   }
 
   private flash(text: string): void {
-    this.toast.set(text);
-    setTimeout(() => {
-      if (this.toast() === text) this.toast.set(null);
-    }, 4000);
+    this.toasts.show(text);
   }
 }

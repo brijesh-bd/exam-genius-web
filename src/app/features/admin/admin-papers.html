@@ -29,7 +29,7 @@
       <ol class="top">
         @for (u of st.data.topPapers.slice(0, 5); track u.paperId) {
           <li>
-            <a [routerLink]="['/admin/papers', u.paperId]">{{ u.title }}</a>
+            <a [routerLink]="['/admin/mock-setup/papers', u.paperId]">{{ u.title }}</a>
             <span class="muted">{{ t('paper.usageLine', { attempts: n(u.attempts), completed: n(u.completed), average: u.averagePercent === null ? '—' : u.averagePercent.toFixed(1) }) }}</span>
           </li>
         }
@@ -141,7 +141,7 @@
     <ul class="papers">
       @for (p of items(); track p.id) {
         <li>
-          <a class="paper" [routerLink]="['/admin/papers', p.id]">
+          <a class="paper" [routerLink]="['/admin/mock-setup/papers', p.id]">
             <span class="ic" [class]="'ic ' + tone(p.status)"><ui-icon name="fileText" [size]="20" /></span>
             <span class="text">
               <strong>{{ p.title }}</strong>

@@ -15,6 +15,7 @@
     <section class="summary card" aria-labelledby="result-title">
       <p class="eyebrow">{{ t('result.title') }}</p>
       <h1 id="result-title" lang="en">{{ r.examName }}</h1>
+      <app-save-to-library kind="test" [refId]="resultId()" [title]="r.examName" />
       @if (r.autoSubmitted) {
         <p class="warn"><ui-icon name="clock" [size]="16" />{{ t('mock.autoSubmitted') }}</p>
       }

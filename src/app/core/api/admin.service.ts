@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
   AdminOverview,
-  AdminRole,
   AdminStatus,
   AdminUser,
   AdminUserPage,
@@ -35,12 +34,6 @@ export class AdminApi {
     if (q.role) params = params.set('role', q.role);
     if (q.status) params = params.set('status', q.status);
     return this.http.get<AdminUserPage>(apiUrl('/admin/users'), { params });
-  }
-
-  setRole(userId: string, role: AdminRole, permissions: string[] = []): Observable<AdminUser> {
-    return this.http
-      .patch<{ user: AdminUser }>(apiUrl(`/admin/users/${enc(userId)}/role`), { role, permissions })
-      .pipe(map((r) => r.user));
   }
 
   setStatus(userId: string, status: AdminStatus, reason?: string): Observable<AdminUser> {

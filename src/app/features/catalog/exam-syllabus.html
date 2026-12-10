@@ -167,7 +167,7 @@
           } @else if (!tr.data && !subj.topics.length) {
             <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.empty')" />
           } @else if (ctx(); as c) {
-            <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c"
+            <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c" [availability]="availability()"
                                   [open]="open() ?? null" (openChange)="setOpen($event)" />
           }
         </section>

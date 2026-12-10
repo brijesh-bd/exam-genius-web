@@ -234,7 +234,7 @@ export class PracticeStore {
     const topicIds = t.scope === 'topic' ? [t.id] : [];
     const nodeIds = t.scope === 'node' ? [t.id] : [];
     const requestKey = s.requestKey ?? newRequestKey();
-    // Same order as Flutter: check the bank first; use AI only when the bank is short.
+    // Bank only: the server serves approved questions (404 coming_soon when there are none).
     e.sub = this.api
       .availability({ examId: t.examId, topicIds, nodeIds, subjectId: t.subjectId, language: s.language })
       .pipe(
@@ -250,7 +250,7 @@ export class PracticeStore {
             difficulty: 'medium',
             count: s.count,
             level: 'exam',
-            source: avail.available >= s.count ? 'bank' : 'ai',
+            source: 'bank',
             requestKey,
             language: s.language,
           });

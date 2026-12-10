@@ -70,3 +70,16 @@ export function appendPage(items: LibrarySet[], next: LibrarySet[]): LibrarySet[
   const seen = new Set(items.map((s) => s.id));
   return [...items, ...next.filter((s) => !seen.has(s.id))];
 }
+
+/** Where a saved library item opens: notes → topic notes, practice → practice again, test → result. */
+export function savedLink(item: { kind: string; refId: string; examId?: string; nodeId?: string | null }): {
+  commands: string[];
+  queryParams: Record<string, string>;
+} {
+  if (item.kind === 'notes' && item.examId && item.nodeId) {
+    return { commands: ['/notes', item.examId, item.nodeId], queryParams: { scope: 'node' } };
+  }
+  if (item.kind === 'test') return { commands: ['/mock-tests/result', item.refId], queryParams: {} };
+  if (item.kind === 'practice') return { commands: ['/library/practice', item.refId], queryParams: {} };
+  return { commands: ['/library'], queryParams: {} };
+}

@@ -60,6 +60,25 @@ export function testMinutes(count: number, pattern: ExamPattern | null): number 
   return Math.max(5, Math.round((pattern.durationMinutes / pattern.totalQuestions) * count));
 }
 
+/**
+ * No published content yet for this row on this tab (light "coming soon" mark).
+ * Without availability data (still loading / failed) nothing is marked.
+ */
+export function comingSoon(
+  tab: ExamTab,
+  u: StudyUnit,
+  c: TabContext,
+  nodes: Readonly<Record<string, { notes?: boolean; revision?: boolean; questions?: number }>> | null | undefined,
+): boolean {
+  if (!nodes) return false;
+  const id = tab === 'revision' || tab === 'mock' ? (chapterTopic(u, c.status) ?? u.id) : u.id;
+  const a = nodes[id];
+  if (!a) return true;
+  if (tab === 'notes') return !a.notes;
+  if (tab === 'revision') return !a.revision;
+  return !(a.questions && a.questions > 0);
+}
+
 /** Where the tab's button on this row goes, or null when it cannot act yet. */
 export function actionFor(tab: ExamTab, u: StudyUnit, c: TabContext): Link | null {
   const opts = { scope: u.scope, subjectId: c.subjectId };

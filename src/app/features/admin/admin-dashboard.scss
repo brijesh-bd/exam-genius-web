@@ -50,7 +50,7 @@
 .panels {
   display: grid;
   gap: var(--space-3);
-  @include bp.md { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @include bp.md { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .panel {
@@ -64,18 +64,7 @@
   h2 { margin: 0; font-size: var(--fs-base); }
 }
 
-.stack-bar {
-  display: flex;
-  height: 12px;
-  overflow: hidden;
-  background: var(--color-bg);
-  border-radius: var(--radius-full);
-  span { height: 100%; }
-}
 
-.ok { background: var(--color-success); }
-.warn { background: var(--color-warning); }
-.bad { background: var(--color-danger); }
 
 .legend {
   display: flex;
@@ -85,24 +74,7 @@
   div { display: flex; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) 0; }
   dt { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); }
   dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .bad-row dd { color: var(--color-danger-ink); }
 }
 
-.dot { width: 10px; height: 10px; border-radius: var(--radius-full); }
 
-.meter {
-  height: 8px;
-  overflow: hidden;
-  background: var(--color-bg);
-  border-radius: var(--radius-full);
-  span { display: block; height: 100%; background: var(--color-primary); }
-}
 
-.note {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--color-text-muted);
-}

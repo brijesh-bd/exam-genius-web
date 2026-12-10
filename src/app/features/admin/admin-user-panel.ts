@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
-import { ADMIN_PERMISSIONS, AdminRole, AdminUser, AuditEntry } from '../../core/api/admin.models';
+import { AdminRole, AdminUser, AuditEntry } from '../../core/api/admin.models';
 import { AdminApi } from '../../core/api/admin.service';
 import { CatalogService } from '../../core/api/catalog.service';
 import { I18nKey } from '../../core/i18n/i18n';
@@ -12,12 +12,11 @@ import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { PERMISSION_KEYS, adminErrorKey, auditActionKey, roleKey } from './admin-logic';
 
-type Pending = { kind: 'role'; role: AdminRole } | { kind: 'status'; suspend: boolean } | null;
+type Pending = { kind: 'status'; suspend: boolean } | null;
 
 /**
- * One user's details. A Super Admin (not on their own account) can change the
- * role (+ Admin permissions) and suspend / reactivate, each after a confirm
- * step. The server enforces every rule; its refusals are shown as sent.
+ * One user's details. A Super Admin (not on their own account) can suspend /
+ * reactivate after a confirm step (roles are managed on the server only). The server enforces every rule; its refusals are shown as sent.
  */
 @Component({
   selector: 'app-admin-user-panel',
@@ -32,7 +31,6 @@ export class AdminUserPanel {
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly roleKey = roleKey;
-  protected readonly allPerms = ADMIN_PERMISSIONS;
 
   readonly user = input.required<AdminUser>();
   readonly canEdit = input(false);
@@ -40,7 +38,6 @@ export class AdminUserPanel {
   readonly changed = output<AdminUser>();
 
   protected readonly pending = signal<Pending>(null);
-  protected readonly perms = signal<ReadonlySet<string>>(new Set());
   protected readonly reason = signal('');
   protected readonly busy = signal(false);
   protected readonly message = signal<{ text: string; ok: boolean } | null>(null);
@@ -54,16 +51,8 @@ export class AdminUserPanel {
 
   protected readonly role = computed<AdminRole>(() => this.user().role ?? 'user');
   protected readonly suspended = computed(() => this.user().status === 'suspended');
-  protected readonly permsChanged = computed(() => {
-    const now = new Set(this.user().permissions ?? []);
-    const next = this.perms();
-    return now.size !== next.size || [...next].some((p) => !now.has(p));
-  });
 
   constructor() {
-    effect(() => {
-      this.perms.set(new Set(this.user().permissions ?? []));
-    });
     effect(() => {
       if (this.showHistory()) this.loadHistory();
     });
@@ -71,13 +60,6 @@ export class AdminUserPanel {
 
   protected permKey(p: string): I18nKey {
     return PERMISSION_KEYS[p] ?? 'admin.noPermissions';
-  }
-
-  protected togglePerm(p: string, on: boolean): void {
-    const next = new Set(this.perms());
-    if (on) next.add(p);
-    else next.delete(p);
-    this.perms.set(next);
   }
 
   protected ask(p: Pending): void {
@@ -89,7 +71,6 @@ export class AdminUserPanel {
   protected confirmText(): string {
     const p = this.pending();
     const name = this.user().name || this.user().mobile || '';
-    if (p?.kind === 'role') return this.t('admin.roleConfirm', { name, role: this.t(roleKey(p.role)) });
     if (p?.kind === 'status') return this.t(p.suspend ? 'admin.suspendConfirm' : 'admin.reactivateConfirm', { name });
     return '';
   }
@@ -98,21 +79,10 @@ export class AdminUserPanel {
     const p = this.pending();
     if (!p || this.busy()) return;
     const id = this.user().id;
-    const req =
-      p.kind === 'role'
-        ? this.api.setRole(id, p.role, p.role === 'admin' ? [...this.perms()] : [])
-        : this.api.setStatus(id, p.suspend ? 'suspended' : 'active', this.reason());
-    this.run(req);
+    this.run(this.api.setStatus(id, p.suspend ? 'suspended' : 'active', this.reason()));
   }
 
-  /** Saves the permission checkboxes of an Admin (role stays Admin). */
-  protected savePerms(): void {
-    if (this.busy()) return;
-    this.message.set(null);
-    this.run(this.api.setRole(this.user().id, 'admin', [...this.perms()]));
-  }
-
-  private run(req: ReturnType<AdminApi['setRole']>): void {
+  private run(req: ReturnType<AdminApi['setStatus']>): void {
     this.busy.set(true);
     req.subscribe({
       next: (u) => {

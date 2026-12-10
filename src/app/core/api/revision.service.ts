@@ -26,11 +26,6 @@ export class RevisionApi {
     return this.http.get<RevisionCopy>(apiUrl('/revision/content'), { params });
   }
 
-  /** Writes the shared copy when none exists (can take a minute); otherwise returns it. */
-  generate(examId: string, itemId: string, language: PracticeLanguage): Observable<RevisionCopy> {
-    return this.http.post<RevisionCopy>(apiUrl('/revision/generate'), { examId, itemId, language });
-  }
-
   progress(examId: string, itemId: string, language: PracticeLanguage, flags: RevisionFlags): Observable<RevisionProgress> {
     return this.http.put<RevisionProgress>(apiUrl('/revision/progress'), { examId, itemId, language, ...flags });
   }

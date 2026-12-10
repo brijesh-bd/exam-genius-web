@@ -120,10 +120,3 @@ describe('note revision tools', () => {
   });
 });
 
-describe('topic summary', () => {
-  it('keeps only lists with content, as lines', async () => {
-    const { summaryBlocks } = await import('./topic-summary');
-    const b = summaryBlocks({ keyConcepts: [' '], definitions: [{ term: 'A', definition: 'B' }, { term: 'x' }], formulas: [{ expression: 'a=b' }, { name: 'N', expression: 'c=d' }] });
-    expect(b.map((x) => [x.title, x.items])).toEqual([['notes.sumDefinitions', ['A: B']], ['notes.sumFormulas', ['a=b', 'N: c=d']]]);
-  });
-});

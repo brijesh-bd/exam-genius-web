@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { SaveToLibrary } from '../library/save-to-library';
 import { RouterLink } from '@angular/router';
 import { QuestionReview } from '../../core/api/api.models';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -13,7 +14,7 @@ import { PracticeState, formatDuration } from './practice-store';
 /** Score, counts and time, then each question with answers and explanation. */
 @Component({
   selector: 'app-practice-result',
-  imports: [RouterLink, Button, Icon, ReviewItem, StateMessage],
+  imports: [RouterLink, Button, Icon, ReviewItem, StateMessage, SaveToLibrary],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-result.html',
   styleUrl: './practice-result.scss',

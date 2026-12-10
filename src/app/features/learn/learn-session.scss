@@ -155,24 +155,6 @@
   .main { flex: 1; @include bp.sm { flex: 0 1 auto; margin-inline-start: auto; } }
 }
 
-.toast {
-  position: fixed;
-  inset-inline: var(--space-4);
-  bottom: calc(140px + env(safe-area-inset-bottom));
-  z-index: var(--z-toast);
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-  span {
-    max-width: 480px;
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--fs-sm);
-    color: var(--color-surface);
-    background: var(--color-text);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-  }
-}
 
 @media (max-width: 379.98px) {
   .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

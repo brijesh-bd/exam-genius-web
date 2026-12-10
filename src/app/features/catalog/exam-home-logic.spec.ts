@@ -175,3 +175,15 @@ describe('last exam storage', () => {
     expect(loadLastExam()).toEqual({ category: 'ssc', examId: 'ssc_cgl' });
   });
 });
+
+describe('coming soon mark', () => {
+  it('marks rows without published content for the tab', async () => {
+    const { comingSoon } = await import('./exam-home-logic');
+    const u = { id: 'rm.ns', scope: 'node' as const };
+    expect(comingSoon('notes', u, ctx, null)).toBe(false);
+    expect(comingSoon('notes', u, ctx, {})).toBe(true);
+    expect(comingSoon('notes', u, ctx, { 'rm.ns': { notes: true, revision: false, questions: 0 } })).toBe(false);
+    expect(comingSoon('practice', u, ctx, { 'rm.ns': { notes: true, revision: false, questions: 0 } })).toBe(true);
+    expect(comingSoon('practice', u, ctx, { 'rm.ns': { notes: false, revision: false, questions: 12 } })).toBe(false);
+  });
+});

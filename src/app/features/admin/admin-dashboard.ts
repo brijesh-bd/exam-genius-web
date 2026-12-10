@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Period } from '../../core/api/admin.models';
 import { AdminApi } from '../../core/api/admin.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nKey } from '../../core/i18n/i18n';
@@ -8,18 +9,23 @@ import { loader } from '../../shared/load';
 import { Icon, IconName } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
-import { adminErrorKey, can, isSuper, percent } from './admin-logic';
+import { adminErrorKey, can } from './admin-logic';
 import { accessOf } from './admin-guard';
 
 interface Stat {
   key: I18nKey;
   value: string;
   icon: IconName;
-  tone?: 'warn' | 'bad';
+  tone?: 'bad';
   link?: string;
 }
 
-/** /admin — overview numbers: users, exams, patterns, question bank, mocks, AI, papers. */
+interface PeriodRow {
+  key: I18nKey;
+  p: Period;
+}
+
+/** /admin — business numbers only: sign-ups, active users, subscriptions, open reports. */
 @Component({
   selector: 'app-admin-dashboard',
   imports: [RouterLink, Icon, Skeleton, StateMessage],
@@ -41,7 +47,7 @@ export class AdminDashboardPage {
     return key ? this.t(key) : this.i18n.apiError(e);
   }
 
-  private n(v: number | undefined): string {
+  protected n(v: number | undefined): string {
     return this.i18n.number(v ?? 0);
   }
 
@@ -52,42 +58,21 @@ export class AdminDashboardPage {
     const a = this.access();
     return [
       { key: 'admin.statUsers', value: this.n(d.users?.total), icon: 'user', link: can(a, 'users') ? '/admin/users' : undefined },
-      { key: 'admin.statActive', value: this.n(d.users?.activeLast30Days), icon: 'chart' },
-      { key: 'admin.statAdmins', value: this.n(d.users?.admins), icon: 'lock' },
       { key: 'admin.statSuspended', value: this.n(d.users?.suspended), icon: 'alert', tone: d.users?.suspended ? 'bad' : undefined },
-      { key: 'admin.statExams', value: this.n(d.exams?.total), icon: 'graduation' },
-      {
-        key: 'admin.statPatterns',
-        value: `${this.n(d.patterns?.available)} / ${this.n(d.patterns?.total)}`,
-        icon: 'clipboard',
-        link: can(a, 'patterns') ? '/admin/patterns' : undefined,
-      },
-      { key: 'admin.statAiCalls', value: this.n(d.ai?.callsLast24h), icon: 'sparkles' },
+      { key: 'dash.subsActive', value: this.n(d.subscriptions?.active), icon: 'crown' },
+      { key: 'dash.subsPro', value: this.n(d.subscriptions?.pro), icon: 'sparkles' },
+      { key: 'dash.subsTrial', value: this.n(d.subscriptions?.trial), icon: 'gift' },
+      { key: 'dash.openReports', value: this.n(d.openReports), icon: 'flag', tone: d.openReports ? 'bad' : undefined, link: '/admin/questions' },
     ];
   });
 
-  protected readonly bank = computed(() => {
+  protected readonly periods = computed<PeriodRow[]>(() => {
     const s = this.data.state();
-    if (s.status !== 'ok') return null;
-    const b = s.data.questionBank ?? {};
-    const approved = b.approved ?? 0;
-    const pending = b.pending ?? 0;
-    const rejected = b.rejected ?? 0;
-    const total = approved + pending + rejected;
-    return { approved, pending, rejected, total, share: percent(approved, total) };
-  });
-
-  protected readonly mocks = computed(() => {
-    const s = this.data.state();
-    if (s.status !== 'ok') return null;
-    const started = s.data.mocks?.fullLengthAttempts ?? 0;
-    const done = s.data.mocks?.fullLengthCompleted ?? 0;
-    return { started, done, rate: percent(done, started) };
-  });
-
-  protected readonly papers = computed(() => {
-    const s = this.data.state();
-    return s.status === 'ok' ? (s.data.papers ?? null) : null;
+    if (s.status !== 'ok') return [];
+    return [
+      { key: 'dash.signups', p: s.data.signups ?? {} },
+      { key: 'dash.activeUsers', p: s.data.activeUsers ?? {} },
+    ];
   });
 
   protected readonly updated = computed(() => {
@@ -98,11 +83,4 @@ export class AdminDashboardPage {
     );
     return this.t('admin.generatedAt', { time });
   });
-
-  protected readonly superAdmin = computed(() => isSuper(this.access()));
-
-  /** Bar width (%) of a part, for the stacked bar. */
-  protected width(part: number, total: number): number {
-    return total ? (part * 100) / total : 0;
-  }
 }

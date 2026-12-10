@@ -90,22 +90,3 @@ export interface NotesQuery {
   pageSize?: number;
 }
 
-/** POST /notes/generate body (complete Standard Notes, as the Flutter app asks). */
-export interface NotesGenerateRequest {
-  examId: string;
-  topicId?: string;
-  nodeId?: string;
-  language: PracticeLanguage;
-  coverage: 'complete';
-  requestKey: string;
-}
-
-/** POST /notes/topic-summary — a short AI overview of a topic (cached on the server). */
-export interface TopicSummary {
-  covers?: string;
-  keyConcepts?: string[];
-  definitions?: { term?: string; definition?: string }[];
-  formulas?: { name?: string; expression?: string }[];
-  principles?: string[];
-  examFocus?: string[];
-}

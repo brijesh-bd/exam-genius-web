@@ -81,3 +81,12 @@ describe('library logic', () => {
     expect(q['subjectId']).toBeUndefined();
   });
 });
+
+describe('saved library links', () => {
+  it('opens notes, practice and tests', async () => {
+    const { savedLink } = await import('./library-logic');
+    expect(savedLink({ kind: 'notes', refId: 'x', examId: 'e', nodeId: 'n' })).toEqual({ commands: ['/notes', 'e', 'n'], queryParams: { scope: 'node' } });
+    expect(savedLink({ kind: 'test', refId: 'r1' }).commands).toEqual(['/mock-tests/result', 'r1']);
+    expect(savedLink({ kind: 'practice', refId: 's1' }).commands).toEqual(['/library/practice', 's1']);
+  });
+});

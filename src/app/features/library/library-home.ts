@@ -1,23 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { CatalogService } from '../../core/api/catalog.service';
-import { LibrarySet } from '../../core/api/library.models';
-import { LibraryApi } from '../../core/api/library.service';
+import { SavedItem, SavedKind } from '../../core/api/content.models';
+import { ContentApi } from '../../core/api/content.service';
 import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
-import { categoryIcon, categoryName } from '../../shared/catalog-ui';
+import { ToastService } from '../../core/ui/toast.service';
 import { loader } from '../../shared/load';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
-import { Icon } from '../../shared/ui/icon';
+import { Icon, IconName } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { savedLink } from './library-logic';
 
-/**
- * /library — My Learning Library: totals, one library per category, links to
- * saved notes and revision, recently generated sets. Categories never mix.
- */
+const KINDS: { kind: SavedKind | null; label: I18nKey }[] = [
+  { kind: null, label: 'admin.filterAll' },
+  { kind: 'notes', label: 'saved.kindNotes' },
+  { kind: 'practice', label: 'saved.kindPractice' },
+  { kind: 'test', label: 'saved.kindTest' },
+];
+
+const ICONS: Record<SavedKind, IconName> = { notes: 'fileText', practice: 'pencil', test: 'clipboard' };
+
+/** /library — only what the student saved: notes, practice sets, tests (GET /library/saved). */
 @Component({
   selector: 'app-library-home',
   imports: [RouterLink, Breadcrumbs, Icon, Skeleton, StateMessage],
@@ -26,56 +30,53 @@ import { StateMessage } from '../../shared/ui/state-message';
   styleUrl: './library-home.scss',
 })
 export class LibraryHomePage {
-  private readonly api = inject(LibraryApi);
-  private readonly catalog = inject(CatalogService);
+  private readonly api = inject(ContentApi);
+  private readonly toasts = inject(ToastService);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
-  protected readonly icon = categoryIcon;
+  protected readonly kinds = KINDS;
+  protected readonly link = savedLink;
 
-  protected readonly summary = loader(computed(() => true), () => this.api.summary());
-  private readonly cats = toSignal(this.catalog.categories().pipe(catchError(() => of([]))), { initialValue: [] });
+  protected readonly kind = signal<SavedKind | null>(null);
+  private readonly key = computed(() => ({ kind: this.kind() }));
+  protected readonly items = loader(this.key, (k) => this.api.saved(k.kind ?? undefined));
+  /** Removed in this visit (hidden at once). */
+  private readonly removed = signal<ReadonlySet<string>>(new Set());
+  protected readonly removing = signal<string | null>(null);
+
+  protected readonly list = computed<SavedItem[]>(() => {
+    const s = this.items.state();
+    const gone = this.removed();
+    return s.status === 'ok' ? s.data.filter((x) => !gone.has(x.id)) : [];
+  });
 
   protected readonly crumbs = computed<Crumb[]>(() => [{ label: this.t('nav.home'), link: '/' }, { label: this.t('nav.library') }]);
 
-  /** Every catalog category (plus any only the library knows), with its counts. */
-  protected readonly categories = computed(() => {
-    const s = this.summary.state();
-    if (s.status !== 'ok') return [];
-    const known = this.cats().map((c) => ({ id: c.id, name: categoryName(c, this.t) }));
-    const extra = s.data.categories
-      .filter((c) => !known.some((k) => k.id === c.category))
-      .map((c) => ({ id: c.category, name: c.category }));
-    return [...known, ...extra].map((c) => {
-      const n = s.data.categories.find((x) => x.category === c.id);
-      return { ...c, sets: n?.sets ?? 0, questions: n?.questions ?? 0 };
+  protected icon(k: SavedKind): IconName {
+    return ICONS[k] ?? 'bookmark';
+  }
+
+  protected kindLabel(k: SavedKind): I18nKey {
+    return KINDS.find((x) => x.kind === k)?.label ?? 'admin.filterAll';
+  }
+
+  protected date(iso: string | undefined): string {
+    return iso ? new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium' }).format(new Date(iso)) : '';
+  }
+
+  protected remove(item: SavedItem): void {
+    if (this.removing()) return;
+    this.removing.set(item.id);
+    this.api.unsave(item.id).subscribe({
+      next: () => {
+        this.removed.update((s) => new Set([...s, item.id]));
+        this.removing.set(null);
+        this.toasts.show(this.t('saved.removed'));
+      },
+      error: (e: unknown) => {
+        this.removing.set(null);
+        this.toasts.show(this.i18n.apiError(e));
+      },
     });
-  });
-
-  protected readonly stats = computed(() => {
-    const s = this.summary.state();
-    if (s.status !== 'ok') return [];
-    const d = s.data;
-    const items: { key: I18nKey; value: number; icon: 'library' | 'clipboard' | 'bookmark' | 'fileText' }[] = [
-      { key: 'library.statSets', value: d.totalSets, icon: 'library' },
-      { key: 'library.statQuestions', value: d.totalQuestions, icon: 'clipboard' },
-      { key: 'library.statNotes', value: d.notes ?? 0, icon: 'fileText' },
-    ];
-    return items;
-  });
-
-  protected compact(n: number): string {
-    return this.i18n.number(n, { notation: 'compact' });
-  }
-
-  protected setLine(s: LibrarySet): string {
-    return [s.examName, s.subjects.map((x) => x.name).join(', ')].filter(Boolean).join(' · ');
-  }
-
-  protected date(iso: string): string {
-    return new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium' }).format(new Date(iso));
-  }
-
-  protected diffKey(d: string): I18nKey {
-    return (['easy', 'medium', 'hard'].includes(d) ? `library.diff.${d}` : 'library.diff.medium') as I18nKey;
   }
 }

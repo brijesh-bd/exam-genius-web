@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { toPlainText } from '../core/security/plain-text';
+import { MermaidDiagram } from './ui/mermaid-diagram';
 
 /**
  * A small, safe Markdown subset for AI-written notes. It is parsed into plain
@@ -22,7 +23,8 @@ export type MdBlock =
   | { t: 'p'; spans: Span[] }
   | { t: 'ul' | 'ol'; items: Span[][] }
   | { t: 'quote'; spans: Span[] }
-  | { t: 'table'; headers: Span[][]; rows: Span[][][] };
+  | { t: 'table'; headers: Span[][]; rows: Span[][][] }
+  | { t: 'code'; lang: string; text: string };
 
 const INLINE = /\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|`([^`]+)`/g;
 
@@ -45,10 +47,18 @@ const HEADING = /^(#{1,5})\s+(.+)$/;
 const BOLD_LINE = /^\*\*([^*]{2,80})\*\*$/;
 const BULLET = /^[-*•]\s+(.+)$/;
 const NUMBERED = /^\d{1,3}[.)]\s+(.+)$/;
+const FENCE = /^(`{3,}|~{3,})\s*([\w-]*)/;
 const TABLE_RULE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
 
 const cells = (line: string): string[] =>
   line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+
+/** Removes the common leading indent of the non-blank lines. */
+function dedent(lines: string[]): string[] {
+  const pads = lines.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)![0].length);
+  const cut = pads.length ? Math.min(...pads) : 0;
+  return lines.map((l) => l.slice(cut));
+}
 
 export function parseMarkdown(source: unknown): MdBlock[] {
   const lines = toPlainText(source).split('\n');
@@ -63,6 +73,18 @@ export function parseMarkdown(source: unknown): MdBlock[] {
     const t = lines[i].trim();
     if (!t) {
       flush();
+      continue;
+    }
+
+    // Fenced code: ``` (or ~~~) up to the matching closing fence (or the end).
+    const fence = FENCE.exec(t);
+    if (fence) {
+      flush();
+      const mark = fence[1];
+      const body: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith(mark)) body.push(lines[i++]);
+      out.push({ t: 'code', lang: fence[2].toLowerCase(), text: dedent(body).join('\n') });
       continue;
     }
 
@@ -160,6 +182,13 @@ export function parseMarkdown(source: unknown): MdBlock[] {
             }
           </ol>
         }
+        @case ('code') {
+          @if (b.lang === 'mermaid') {
+            <app-mermaid [source]="b.text" />
+          } @else {
+            <pre class="code"><code>{{ b.text }}</code></pre>
+          }
+        }
         @case ('table') {
           <div class="scroll" tabindex="0">
             <table>
@@ -185,7 +214,7 @@ export function parseMarkdown(source: unknown): MdBlock[] {
       }
     }
   `,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, MermaidDiagram],
   styles: `
     :host { display: block; line-height: var(--lh-body); overflow-wrap: anywhere; }
     p, ul, ol, blockquote, .scroll { margin: 0 0 0.75em; }
@@ -199,6 +228,9 @@ export function parseMarkdown(source: unknown): MdBlock[] {
     :host > .h:first-child { margin-top: 0; }
     blockquote { padding: var(--space-2) var(--space-3); border-inline-start: 3px solid var(--color-primary); background: var(--color-primary-soft); border-radius: var(--radius-sm); }
     code { padding: 0 0.3em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+    pre.code { margin: 0 0 0.75em; padding: var(--space-3); overflow-x: auto; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+    pre.code code { padding: 0; border: 0; background: none; white-space: pre; }
+    app-mermaid { margin: 0 0 0.75em; }
     .scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
     table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
     th, td { padding: var(--space-2) var(--space-3); text-align: start; vertical-align: top; border-bottom: 1px solid var(--color-border); }

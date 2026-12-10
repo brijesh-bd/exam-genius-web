@@ -16,6 +16,19 @@
     </button>
   </div>
 
+  <div class="panels">
+    @for (row of periods(); track row.key) {
+      <section class="panel" [attr.aria-label]="t(row.key)">
+        <h2>{{ t(row.key) }}</h2>
+        <dl class="legend">
+          <div><dt>{{ t('dash.today') }}</dt><dd>{{ n(row.p.today) }}</dd></div>
+          <div><dt>{{ t('dash.last7') }}</dt><dd>{{ n(row.p.last7) }}</dd></div>
+          <div><dt>{{ t('dash.last30') }}</dt><dd>{{ n(row.p.last30) }}</dd></div>
+        </dl>
+      </section>
+    }
+  </div>
+
   <dl class="grid">
     @for (x of stats(); track x.key) {
       <div class="stat" [class]="x.tone ?? ''">
@@ -30,57 +43,4 @@
       </div>
     }
   </dl>
-
-  <div class="panels">
-    @if (bank(); as b) {
-      <section class="panel" aria-labelledby="bank-title">
-        <h2 id="bank-title">{{ t('admin.questionStatus') }}</h2>
-        <div class="stack-bar" aria-hidden="true">
-          <span class="ok" [style.width.%]="width(b.approved, b.total)"></span>
-          <span class="warn" [style.width.%]="width(b.pending, b.total)"></span>
-          <span class="bad" [style.width.%]="width(b.rejected, b.total)"></span>
-        </div>
-        <dl class="legend">
-          <div><dt><span class="dot ok"></span>{{ t('admin.statBankApproved') }}</dt><dd>{{ i18n.number(b.approved) }}</dd></div>
-          <div><dt><span class="dot warn"></span>{{ t('admin.statBankPending') }}</dt><dd>{{ i18n.number(b.pending) }}</dd></div>
-          <div><dt><span class="dot bad"></span>{{ t('admin.bankRejected') }}</dt><dd>{{ i18n.number(b.rejected) }}</dd></div>
-        </dl>
-        @if (b.share !== null) {
-          <p class="muted">{{ t('admin.approvedShare', { percent: i18n.number(b.share) }) }}</p>
-        }
-      </section>
-    }
-
-    @if (mocks(); as m) {
-      <section class="panel" aria-labelledby="mock-title">
-        <h2 id="mock-title">{{ t('admin.mockStatus') }}</h2>
-        <dl class="legend">
-          <div><dt>{{ t('admin.started') }}</dt><dd>{{ i18n.number(m.started) }}</dd></div>
-          <div><dt>{{ t('admin.completed') }}</dt><dd>{{ i18n.number(m.done) }}</dd></div>
-        </dl>
-        @if (m.rate !== null) {
-          <div class="meter" role="meter" [attr.aria-valuenow]="m.rate" aria-valuemin="0" aria-valuemax="100"
-               [attr.aria-label]="t('admin.completionRate', { percent: m.rate })">
-            <span [style.width.%]="m.rate"></span>
-          </div>
-          <p class="muted">{{ t('admin.completionRate', { percent: i18n.number(m.rate) }) }}</p>
-        }
-      </section>
-    }
-
-    @if (papers(); as p) {
-      <section class="panel" aria-labelledby="paper-title">
-        <h2 id="paper-title">{{ t('admin.papersStatus') }}</h2>
-        <dl class="legend">
-          <div><dt>{{ t('admin.papersPublished') }}</dt><dd>{{ i18n.number(p.published ?? 0) }}</dd></div>
-          <div><dt>{{ t('admin.papersPending') }}</dt><dd>{{ i18n.number(p.pendingReview ?? 0) }}</dd></div>
-          <div [class.bad-row]="!!p.failedJobs"><dt>{{ t('admin.papersFailed') }}</dt><dd>{{ i18n.number(p.failedJobs ?? 0) }}</dd></div>
-        </dl>
-      </section>
-    }
-  </div>
-
-  @if (!superAdmin()) {
-    <p class="note"><ui-icon name="lock" [size]="16" />{{ t('admin.readOnlyUsers') }}</p>
-  }
 }

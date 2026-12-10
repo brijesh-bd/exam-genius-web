@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { AvailabilityMap } from '../../core/api/content.models';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SyllabusNode } from '../../core/api/api.models';
@@ -9,7 +10,7 @@ import { Leaf, isLeaf, leavesOf, visibleChapters } from '../../shared/syllabus-t
 import { Icon, IconName } from '../../shared/ui/icon';
 import { SearchBox } from '../../shared/ui/search-box';
 import { StateMessage } from '../../shared/ui/state-message';
-import { ExamTab, Link, StudyUnit, TabContext, UnitStatus, actionFor, isImportant, perChapter, statusFor } from './exam-home-logic';
+import { ExamTab, Link, StudyUnit, TabContext, UnitStatus, actionFor, comingSoon, isImportant, perChapter, statusFor } from './exam-home-logic';
 
 interface ChapterRow {
   node: SyllabusNode;
@@ -19,6 +20,7 @@ interface ChapterRow {
 interface Action {
   link: Link | null;
   status: UnitStatus | null;
+  soon: boolean;
 }
 
 const BUTTON: Record<ExamTab, { label: I18nKey; aria: I18nKey; icon: IconName }> = {
@@ -49,6 +51,8 @@ export class SyllabusBrowser {
   readonly nodes = input<readonly SyllabusNode[] | null>(null);
   readonly topics = input<readonly { id: string; name: string }[]>([]);
   readonly ctx = input.required<TabContext>();
+  /** Published content per node (GET /content/availability); null = unknown. */
+  readonly availability = input<AvailabilityMap | null>(null);
   /** Chapter shown open (from the URL). */
   readonly open = input<string | null>(null);
   readonly openChange = output<string | null>();
@@ -87,7 +91,11 @@ export class SyllabusBrowser {
 
   protected act(id: string, scope: StudyUnit['scope'], node: SyllabusNode | null = null): Action {
     const u: StudyUnit = { id, scope, testCount: node?.testDefaults?.count };
-    return { link: actionFor(this.tab(), u, this.ctx()), status: statusFor(this.tab(), u, this.ctx().status, this.t) };
+    return {
+      link: actionFor(this.tab(), u, this.ctx()),
+      status: statusFor(this.tab(), u, this.ctx().status, this.t),
+      soon: comingSoon(this.tab(), u, this.ctx(), this.availability()),
+    };
   }
 
   protected isOpen(id: string): boolean {

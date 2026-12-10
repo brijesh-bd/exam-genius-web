@@ -1,0 +1,120 @@
+<div class="filters">
+  <div class="seg" role="group" [attr.aria-label]="t('review.status')">
+    <button type="button" [attr.aria-pressed]="status() === 'draft'" (click)="setStatus('draft')">{{ t('review.draft') }}</button>
+    <button type="button" [attr.aria-pressed]="status() === 'published'" (click)="setStatus('published')">{{ t('review.publishedTab') }}</button>
+  </div>
+  <div class="chips" role="group" [attr.aria-label]="t('review.kind')">
+    @for (k of kinds; track k.label) {
+      <button type="button" class="chip" [attr.aria-pressed]="kind() === k.id" (click)="setKind(k.id)">{{ t(k.label) }}</button>
+    }
+  </div>
+  <label class="field">
+    <span class="visually-hidden">{{ t('gen.exam') }}</span>
+    <select [value]="examId()" (change)="setExam($any($event.target).value)">
+      <option value="">{{ t('review.allExams') }}</option>
+      @for (e of exams(); track e.id) {
+        <option [value]="e.id">{{ e.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@let s = list.state();
+@if (s.status === 'loading') {
+  <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    @for (k of [1, 2, 3, 4]; track k) {
+      <ui-skeleton height="64px" radius="var(--radius-md)" />
+    }
+  </div>
+} @else if (s.status === 'error') {
+  <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+            [retryLabel]="t('common.retry')" (retry)="list.reload()" />
+} @else if (!items().length) {
+  <ui-state icon="check" [title]="t('review.empty')" />
+} @else {
+  <div class="bulk">
+    <label class="check">
+      <input type="checkbox" [checked]="allChecked()" (change)="toggleAll($any($event.target).checked)" />
+      {{ t('review.selectAll') }}
+    </label>
+    <span class="muted small">{{ t('review.total', { n: i18n.number(s.data.total) }) }}</span>
+    @if (status() === 'draft') {
+      <ui-button size="sm" [disabled]="!selected().size" [loading]="busy() === 'bulk'" (click)="publishSelected()">
+        <ui-icon name="check" [size]="16" />{{ t('review.publishN', { n: i18n.number(selected().size) }) }}
+      </ui-button>
+    }
+  </div>
+
+  <ul class="list">
+    @for (i of items(); track keyOf(i)) {
+      @let k = keyOf(i);
+      <li class="item" [class.open]="openKey() === k">
+        <div class="head">
+          <input type="checkbox" class="box" [attr.aria-label]="i.title || i.id" [checked]="selected().has(k)"
+                 (change)="toggle(i, $any($event.target).checked)" />
+          <div class="info">
+            <strong [lang]="i.lang ?? 'en'">{{ i.title || i.nodeId || i.id }}</strong>
+            <span class="meta small">
+              <span class="tag">{{ t(kindLabel(i.kind)) }}</span>
+              @if (i.lang) { <span class="tag">{{ i.lang === 'hi' ? 'हिंदी' : 'English' }}</span> }
+              @if (i.lite) { <span class="tag lite" [attr.title]="t('review.liteHint')">{{ t('review.lite') }}</span> }
+              @if (i.model) { <span class="muted">{{ i.model }}</span> }
+              @if (i.updatedAt) { <span class="muted">· {{ dateTime(i.updatedAt) }}</span> }
+            </span>
+            @if (i.preview && openKey() !== k) {
+              <span class="muted small clamp" [lang]="i.lang ?? 'en'">{{ i.preview }}</span>
+            }
+          </div>
+        </div>
+        <div class="actions">
+          <ui-button variant="ghost" size="sm" (click)="togglePreview(i)">
+            <ui-icon [name]="openKey() === k ? 'eyeOff' : 'eye'" [size]="16" />{{ t(openKey() === k ? 'review.hide' : 'review.preview') }}
+          </ui-button>
+          @if (i.status === 'published') {
+            <ui-button variant="secondary" size="sm" [loading]="busy() === 'un:' + k" (click)="unpublish(i)">{{ t('review.unpublish') }}</ui-button>
+          } @else {
+            <ui-button size="sm" [loading]="busy() === 'pub:' + k" (click)="publish([{ kind: i.kind, id: i.id }], 'pub:' + k)">{{ t('review.publish') }}</ui-button>
+          }
+          <ui-button variant="secondary" size="sm" [loading]="busy() === 're:' + k" (click)="regenerate(i)">
+            <ui-icon name="refresh" [size]="16" />{{ t('review.regenerate') }}
+          </ui-button>
+        </div>
+
+        @if (openKey() === k) {
+          @let p = preview();
+          <div class="preview" [lang]="i.lang ?? 'en'">
+            @if (!p || p.status === 'loading') {
+              <ui-skeleton height="120px" radius="var(--radius-md)" />
+            } @else if (p.status === 'error') {
+              <p class="err">{{ i18n.apiError(p.error) }}</p>
+            } @else if (p.data.markdown) {
+              <app-md [text]="p.data.markdown" [headingBase]="3" />
+            } @else if (p.data.question) {
+              <p class="q">{{ p.data.question }}</p>
+              <ol class="opts" type="A">
+                @for (o of p.data.options ?? []; track $index) {
+                  <li [class.right]="$index === p.data.correctIndex">
+                    {{ o }}@if ($index === p.data.correctIndex) { <span class="right-mark"> ✓ {{ t('revision.correct') }}</span> }
+                  </li>
+                }
+              </ol>
+              @if (p.data.explanation) {
+                <p class="muted small">{{ p.data.explanation }}</p>
+              }
+            } @else {
+              <p class="muted">{{ t('audit.nothing') }}</p>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (pages() > 1) {
+    <nav class="pager" [attr.aria-label]="t('review.pages')">
+      <ui-button variant="secondary" size="sm" [disabled]="page() <= 1" (click)="goPage(page() - 1)"><ui-icon name="arrowLeft" [size]="16" /></ui-button>
+      <span class="small">{{ i18n.number(page()) }} / {{ i18n.number(pages()) }}</span>
+      <ui-button variant="secondary" size="sm" [disabled]="page() >= pages()" (click)="goPage(page() + 1)"><ui-icon name="chevronRight" [size]="16" /></ui-button>
+    </nav>
+  }
+}

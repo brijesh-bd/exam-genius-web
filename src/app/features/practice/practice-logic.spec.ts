@@ -108,7 +108,7 @@ describe('PracticeStore', () => {
     return { store: TestBed.inject(PracticeStore), calls };
   }
 
-  it('uses the bank when it has enough questions, else AI', () => {
+  it('always asks the bank (never AI), even when it is short', () => {
     const a = setup(50, () => of(session));
     a.store.start(target, 'en');
     expect(a.calls[0].source).toBe('bank');
@@ -119,7 +119,7 @@ describe('PracticeStore', () => {
     TestBed.resetTestingModule();
     const b = setup(3, () => of(session));
     b.store.start(target, 'hi');
-    expect(b.calls[0].source).toBe('ai');
+    expect(b.calls[0].source).toBe('bank');
     expect(b.calls[0].language).toBe('hi');
   });
 

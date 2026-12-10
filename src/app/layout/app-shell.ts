@@ -11,11 +11,12 @@ import { ThemeToggle } from '../shared/ui/theme-toggle';
 import { InstallButton } from '../shared/ui/install-button';
 import { NAV_ITEMS, NavItem } from './nav-items';
 import { ProfileMenu } from './profile-menu';
+import { ToastHost } from '../shared/ui/toast-host';
 
 /** Signed-in frame: header, sidebar (md+), bottom nav (mobile). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton],
+  imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton, ToastHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.scss',
   template: `
@@ -59,6 +60,7 @@ import { ProfileMenu } from './profile-menu';
     <main id="main" class="main" tabindex="-1">
       <router-outlet />
     </main>
+    <ui-toast-host />
 
     <nav class="bottom-nav" [attr.aria-label]="t('nav.main')">
       @for (item of nav; track item.path) {

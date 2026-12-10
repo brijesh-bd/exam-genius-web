@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal } from '@angular/core';
+import { ToastService } from '../../core/ui/toast.service';
 import { Router, RouterLink } from '@angular/router';
 import { LearnFeedback, LearnSession, REPORT_REASONS, ReportReason } from '../../core/api/learn.models';
 import { LearnApi } from '../../core/api/learn.service';
@@ -47,7 +48,7 @@ export class LearnSessionPage {
   protected readonly pending = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly toast = signal<string | null>(null);
+  private readonly toasts = inject(ToastService);
   protected readonly reporting = signal(false);
   protected readonly finished = signal(false);
   /** Set by the setup page when fewer new questions were available. */
@@ -195,9 +196,6 @@ export class LearnSessionPage {
   }
 
   private flash(text: string): void {
-    this.toast.set(text);
-    setTimeout(() => {
-      if (this.toast() === text) this.toast.set(null);
-    }, 4000);
+    this.toasts.show(text);
   }
 }

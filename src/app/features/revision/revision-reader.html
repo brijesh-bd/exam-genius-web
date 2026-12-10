@@ -2,17 +2,7 @@
   <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
 
   @let s = load.state();
-  @if (generating()) {
-    <section class="card wait" aria-live="polite" aria-busy="true">
-      <span class="spinner" aria-hidden="true"></span>
-      <h1 lang="en">{{ title() }}</h1>
-      <p>{{ t('revision.writing') }}</p>
-      <p class="muted">{{ t('revision.waited', { time: waitedText() }) }}</p>
-      @if (slow()) {
-        <p class="note"><ui-icon name="clock" [size]="16" />{{ t('revision.slow') }}</p>
-      }
-    </section>
-  } @else if (s.status === 'loading') {
+  @if (s.status === 'loading') {
     <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
       <ui-skeleton width="70%" height="36px" />
       <ui-skeleton width="40%" height="16px" />
@@ -21,15 +11,25 @@
       }
       <ui-skeleton height="140px" radius="var(--radius-lg)" />
     </div>
-  } @else if (copy(); as c) {
+  } @else if (s.status === 'error') {
+    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
+              [retryLabel]="t('common.retry')" (retry)="load.reload()">
+      <a class="link-btn" routerLink="/revision" [queryParams]="{ exam: examId() }">{{ t('revision.title') }}</a>
+    </ui-state>
+  } @else if (s.status === 'ok' && s.data) {
+    @let c = s.data;
     <header class="head">
       <p class="eyebrow">{{ t('revision.eyebrow') }}</p>
-      <h1 lang="en">{{ c.chapter }}</h1>
-      <p class="muted"><span lang="en">{{ c.subjectName }}</span> · {{ t('revision.updated', { date: date(c.updatedAt) }) }}</p>
-
+      <h1 lang="en">{{ title() }}</h1>
+      @if (c.publishedAt) {
+        <p class="muted">{{ t('revision.updated', { date: date(c.publishedAt) }) }}</p>
+      }
+      @if (c.fallbackLang) {
+        <p class="muted small">{{ t('content.fallbackLang') }}</p>
+      }
       <div class="tools">
-        <button type="button" class="tool" [class.on]="c.revised" [attr.aria-pressed]="c.revised" [disabled]="saving() !== null" (click)="toggle('revised')">
-          <ui-icon name="check" [size]="16" />{{ t(c.revised ? 'revision.revised' : 'revision.markRevised') }}
+        <button type="button" class="tool" [class.on]="revised()" [attr.aria-pressed]="revised()" [disabled]="saving() !== null" (click)="toggleRevised()">
+          <ui-icon name="check" [size]="16" />{{ t(revised() ? 'revision.revised' : 'revision.markRevised') }}
         </button>
         <button type="button" class="tool" (click)="print()"><ui-icon name="fileText" [size]="16" />{{ t('notes.print') }}</button>
       </div>
@@ -38,218 +38,22 @@
     @if (flagError()) {
       <p class="error" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(flagError()) }}</p>
     }
-    @if (genError()) {
-      <p class="error" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(genError()) }}</p>
-    }
-    @if (c.outdated) {
-      <section class="notice">
-        <p><ui-icon name="sparkles" [size]="16" />{{ t('revision.outdated') }}</p>
-        <ui-button variant="secondary" size="sm" (click)="generate()">{{ t('revision.update') }}</ui-button>
-      </section>
-    }
 
-    @if (sections().length > 2) {
-      <nav class="toc" [attr.aria-label]="t('revision.contents')">
-        @for (k of sections(); track k) {
-          <a [href]="'#rv-' + k">{{ sectionTitle(k) }}</a>
-        }
-      </nav>
-    }
-
-    @let ct = c.content;
-    <article class="content" [lang]="c.language">
-      @for (k of sections(); track k) {
-        <section class="sec" [id]="'rv-' + k" [class]="'sec ' + k">
-          <h2>{{ sectionTitle(k) }}</h2>
-          @switch (k) {
-            @case ('overview') {
-              <app-md [text]="ct.overview" [headingBase]="3" />
-              @if (ct.asOf) {
-                <p class="muted small">{{ t('revision.asOf', { when: ct.asOf }) }}</p>
-              }
-            }
-            @case ('definitions') {
-              <dl class="defs">
-                @for (d of ct.definitions; track d.term) {
-                  <div><dt>{{ d.term }}</dt><dd>{{ d.definition }}</dd></div>
-                }
-              </dl>
-            }
-            @case ('concepts') {
-              @for (x of ct.concepts; track x.heading) {
-                <div class="item">
-                  <h3>{{ x.heading }}</h3>
-                  <app-md [text]="x.body" [headingBase]="4" />
-                  @if (x.correct) {
-                    <p class="right"><ui-icon name="check" [size]="16" /><span><strong>{{ t('revision.correctWay') }}</strong> {{ x.correct }}</span></p>
-                  }
-                  @if (x.incorrect) {
-                    <p class="wrong"><ui-icon name="x" [size]="16" /><span><strong>{{ t('revision.wrongWay') }}</strong> {{ x.incorrect }}</span></p>
-                  }
-                </div>
-              }
-            }
-            @case ('formulas') {
-              @for (g of formulaGroups(); track g.group) {
-                @if (g.group) {
-                  <h3 class="group">{{ g.group }}</h3>
-                }
-                @for (f of g.items; track f.formula) {
-                  <div class="item formula">
-                    <h4>{{ f.name }}</h4>
-                    <p class="expr" lang="en">{{ f.formula }}</p>
-                    <p>{{ f.meaning }}</p>
-                    @if (f.symbols.length) {
-                      <ul class="symbols">
-                        @for (v of f.symbols; track v.symbol) {
-                          <li><span class="sym" lang="en">{{ v.symbol }}</span> {{ v.meaning }}@if (v.unit) { <span class="muted">({{ v.unit }})</span>}</li>
-                        }
-                      </ul>
-                    }
-                    @if (f.conditions) {
-                      <p class="muted small">{{ t('revision.when') }} {{ f.conditions }}</p>
-                    }
-                    @if (f.shortcut) {
-                      <p class="tip"><ui-icon name="sparkles" [size]="16" /><span>{{ f.shortcut }}</span></p>
-                    }
-                    <details class="worked">
-                      <summary>{{ t('revision.example') }}</summary>
-                      <p>{{ f.example.problem }}</p>
-                      <ol>
-                        @for (st of f.example.steps; track $index) {
-                          <li>{{ st }}</li>
-                        }
-                      </ol>
-                      <p class="answer"><strong>{{ t('revision.answer') }}</strong> {{ f.example.answer }}</p>
-                    </details>
-                  </div>
-                }
-              }
-            }
-            @case ('reactions') {
-              <ul class="plain">
-                @for (r of ct.reactions; track r.equation) {
-                  <li><p class="expr" lang="en">{{ r.equation }}</p>@if (r.note) {<p class="muted small">{{ r.note }}</p>}</li>
-                }
-              </ul>
-            }
-            @case ('examples') {
-              @for (e of ct.examples; track e.problem) {
-                <div class="item">
-                  @if (e.title) {
-                    <h3>{{ e.title }}</h3>
-                  }
-                  <p>{{ e.problem }}</p>
-                  <ol>
-                    @for (st of e.steps; track $index) {
-                      <li>{{ st }}</li>
-                    }
-                  </ol>
-                  <p class="answer"><strong>{{ t('revision.answer') }}</strong> {{ e.answer }}</p>
-                </div>
-              }
-            }
-            @case ('tables') {
-              @for (tb of ct.tables; track $index) {
-                <figure class="table">
-                  @if (tb.title) {
-                    <figcaption>{{ tb.title }}</figcaption>
-                  }
-                  <div class="scroll" tabindex="0" role="region" [attr.aria-label]="tb.title || sectionTitle('tables')">
-                    <table>
-                      <thead><tr>@for (h of tb.headers; track $index) {<th scope="col">{{ h }}</th>}</tr></thead>
-                      <tbody>
-                        @for (row of tb.rows; track $index) {
-                          <tr>@for (cell of row; track $index) {<td>{{ cell }}</td>}</tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </figure>
-              }
-            }
-            @case ('timeline') {
-              <ol class="timeline">
-                @for (x of ct.timeline; track $index) {
-                  <li><strong>{{ x.when }}</strong> {{ x.event }}</li>
-                }
-              </ol>
-            }
-            @case ('vocabulary') {
-              <dl class="defs">
-                @for (v of ct.vocabulary; track v.word) {
-                  <div><dt>{{ v.word }}</dt><dd>{{ v.meaning }}</dd></div>
-                }
-              </dl>
-            }
-            @case ('diagram') {
-              @if (ct.diagram; as dg) {
-                @if (dg.title) {
-                  <h3>{{ dg.title }}</h3>
-                }
-                <dl class="defs parts">
-                  @for (p of dg.parts; track p.label) {
-                    <div><dt>{{ p.label }}</dt><dd>{{ p.description }}</dd></div>
-                  }
-                </dl>
-              }
-            }
-            @case ('quiz') {
-              <p class="muted small" aria-live="polite">
-                {{ t('revision.quizScore', { correct: i18n.number(score().correct), total: i18n.number(score().total) }) }}
-              </p>
-              @for (q of ct.quiz; track $index; let qi = $index) {
-                <fieldset class="quiz">
-                  <legend>{{ i18n.number(qi + 1) }}. {{ q.question }}</legend>
-                  <div class="options">
-                    @for (o of q.options; track $index; let oi = $index) {
-                      <option-button [letter]="letters[oi]" [state]="optionState(qi, oi, q.correctIndex)"
-                                     [stateLabel]="optionLabel(qi, oi, q.correctIndex)" [readonly]="picked()[qi] !== undefined"
-                                     (click)="pick(qi, oi)">{{ o }}</option-button>
-                    }
-                  </div>
-                  @if (picked()[qi] !== undefined && q.explanation) {
-                    <p class="explain">{{ q.explanation }}</p>
-                  }
-                </fieldset>
-              }
-              @if (score().answered) {
-                <ui-button variant="ghost" (click)="resetQuiz()">{{ t('revision.quizAgain') }}</ui-button>
-              }
-            }
-            @default {
-              <ul class="bullets" [class]="'bullets ' + k">
-                @for (x of $any(ct)[k]; track $index) {
-                  <li>{{ x }}</li>
-                }
-              </ul>
-            }
-          }
-        </section>
-      }
+    <article class="content" [lang]="c.lang">
+      <app-md [text]="c.markdown" [headingBase]="1" />
     </article>
 
-    @if (!c.revised) {
-      <ui-button [loading]="saving() === 'revised'" (click)="toggle('revised')">{{ t('revision.markRevised') }}</ui-button>
+    @if (!revised()) {
+      <ui-button [loading]="saving() === 'revised'" (click)="toggleRevised()">{{ t('revision.markRevised') }}</ui-button>
     }
     <app-next-step step="practice" [examId]="examId()" [id]="itemId()" scope="topic" [subjectId]="subject()" [nodeId]="node()" />
-  } @else if (notGenerated()) {
+  } @else {
     <section class="card">
       <p class="eyebrow">{{ t('revision.eyebrow') }}</p>
       <h1 lang="en">{{ title() }}</h1>
-      <p>{{ t('revision.notYet') }}</p>
-      @if (genError(); as e) {
-        <p class="error" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(e) }}</p>
-      }
-      @if (!genError() || !genIsLimit()) {
-        <ui-button (click)="generate()"><ui-icon name="sparkles" [size]="16" />{{ t(genError() ? 'common.retry' : 'revision.prepare') }}</ui-button>
-      }
-      <p class="note"><ui-icon name="clock" [size]="16" />{{ t('revision.prepareHint') }}</p>
-    </section>
-  } @else if (s.status === 'error') {
-    <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
-              [retryLabel]="t('common.retry')" (retry)="load.reload()">
+      <p>{{ t('content.comingSoon') }}</p>
+      <ui-button [disabled]="true"><ui-icon name="clock" [size]="16" />{{ t('content.comingSoonShort') }}</ui-button>
       <a class="link-btn" routerLink="/revision" [queryParams]="{ exam: examId() }">{{ t('revision.title') }}</a>
-    </ui-state>
+    </section>
   }
 </div>

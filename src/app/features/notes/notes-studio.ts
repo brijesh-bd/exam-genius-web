@@ -7,7 +7,6 @@ import { ExamCategory, SyllabusNode } from '../../core/api/api.models';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { categoryName } from '../../shared/catalog-ui';
 import { loader } from '../../shared/load';
@@ -16,8 +15,7 @@ import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
-import { NOTE_VARIANTS, NoteVariant, notesLink } from './notes-logic';
-import { TopicSummaryPanel } from './topic-summary';
+import { notesLink } from './notes-logic';
 
 /** The one topic the notes are for: a final-level tree node, or a flat topic. */
 interface Pick {
@@ -28,12 +26,11 @@ interface Pick {
 /**
  * /notes — AI Study Notes on one progressive screen, as in the Flutter app
  * (NotesStudioScreen): category → exam → subject → syllabus (one final-level
- * subtopic) → language → style → topic overview → Generate complete notes.
- * Generating opens the topic's notes page, which streams the notes.
+ * subtopic) → language → Open the published notes.
  */
 @Component({
   selector: 'app-notes-studio',
-  imports: [NgTemplateOutlet, RouterLink, Button, Icon, Skeleton, StateMessage, TopicSummaryPanel],
+  imports: [NgTemplateOutlet, RouterLink, Button, Icon, Skeleton, StateMessage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notes-studio.html',
   styleUrl: './notes-studio.scss',
@@ -45,7 +42,6 @@ export class NotesStudioPage {
   private readonly router = inject(Router);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
-  protected readonly variants = NOTE_VARIANTS;
   protected readonly isLeaf = isLeaf;
 
   /** undefined while loading, null on error. */
@@ -56,7 +52,6 @@ export class NotesStudioPage {
   private readonly chosenSubject = signal<string | null>(null);
   protected readonly picked = signal<Pick | null>(null);
   protected readonly lang = signal<'en' | 'hi'>(this.i18n.practiceLanguage());
-  protected readonly variant = signal<NoteVariant>('standard');
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   /** Nothing chosen yet: start from the student's exam (as the app does). */
@@ -116,10 +111,6 @@ export class NotesStudioPage {
     return categoryName(c, this.t);
   }
 
-  protected variantLabel(v: NoteVariant): I18nKey {
-    return `studio.style.${v}` as I18nKey;
-  }
-
   protected selectCategory(id: string): void {
     if (id === this.category()?.id) return;
     this.chosenCategory.set(id);
@@ -164,14 +155,12 @@ export class NotesStudioPage {
     return this.i18n.lang() === 'hi' && n.titleHi ? 'hi' : 'en';
   }
 
-  protected generate(): void {
+  protected open(): void {
     const e = this.exam();
     const p = this.picked();
     if (!e || !p) return;
     const link = notesLink(e.id, p.id, { scope: p.scope, subjectId: this.subject()?.id });
-    const queryParams: Record<string, string> = { ...link.queryParams, lang: this.lang(), auto: '1' };
-    if (this.variant() !== 'standard') queryParams['variant'] = this.variant();
-    void this.router.navigate(link.commands, { queryParams });
+    void this.router.navigate(link.commands, { queryParams: { ...link.queryParams, lang: this.lang() } });
   }
 
   private resetSubject(): void {

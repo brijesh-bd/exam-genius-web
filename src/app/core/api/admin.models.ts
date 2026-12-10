@@ -7,15 +7,18 @@ export type AdminStatus = 'active' | 'suspended';
 export const ADMIN_PERMISSIONS = ['questions', 'papers', 'patterns', 'content', 'analytics', 'users'] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
-/** GET /admin/overview */
+/** GET /admin/overview — business numbers only. */
+export interface Period {
+  today?: number;
+  last7?: number;
+  last30?: number;
+}
 export interface AdminOverview {
-  users?: { total?: number; activeLast30Days?: number; admins?: number; suspended?: number };
-  exams?: { total?: number };
-  patterns?: { total?: number; verified?: number; available?: number };
-  questionBank?: { approved?: number; pending?: number; rejected?: number };
-  mocks?: { fullLengthAttempts?: number; fullLengthCompleted?: number };
-  ai?: { callsLast24h?: number };
-  papers?: { published?: number; pendingReview?: number; failedJobs?: number };
+  signups?: Period;
+  activeUsers?: Period;
+  users?: { total?: number; suspended?: number };
+  subscriptions?: { active?: number; trial?: number; pro?: number };
+  openReports?: number;
   generatedAt?: string;
 }
 

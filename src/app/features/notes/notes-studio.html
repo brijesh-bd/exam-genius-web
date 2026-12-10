@@ -119,33 +119,15 @@
             <button type="button" [attr.aria-pressed]="lang() === 'hi'" (click)="lang.set('hi')" lang="hi">हिन्दी</button>
           </div>
         </fieldset>
-
-        <!-- 6. Style -->
-        <fieldset>
-          <legend>{{ t('studio.style') }}</legend>
-          <div class="chips">
-            @for (v of variants; track v) {
-              <button type="button" class="chip" [attr.aria-pressed]="variant() === v" (click)="variant.set(v)">{{ t(variantLabel(v)) }}</button>
-            }
-          </div>
-          @if (variant() !== 'standard') {
-            <p class="hint">{{ t('studio.personalHint') }}</p>
-          }
-        </fieldset>
       }
     </section>
-
-    <!-- 7. Topic overview -->
-    @if (exam() && picked(); as p) {
-      <app-topic-summary [examId]="exam()!.id" [targetId]="p.id" [scope]="p.scope" [lang]="lang()" />
-    }
 
     <div class="bar">
       @if (!picked()) {
         <p class="hint">{{ t('studio.pickFirst') }}</p>
       }
-      <ui-button size="lg" [fullWidth]="true" [disabled]="!picked()" (click)="generate()">
-        <ui-icon name="sparkles" [size]="18" /> {{ t('studio.generate') }}
+      <ui-button size="lg" [fullWidth]="true" [disabled]="!picked()" (click)="open()">
+        <ui-icon name="book" [size]="18" /> {{ t('studio.open') }}
       </ui-button>
     </div>
   }

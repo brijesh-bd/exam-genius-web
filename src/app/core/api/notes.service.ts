@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable } from 'rxjs';
 import { apiUrl } from './api-url';
-import { NotesGenerateRequest, NotesPage, NotesQuery, StudyNote, TopicSummary } from './notes.models';
+import { NotesPage, NotesQuery, StudyNote } from './notes.models';
 
 const enc = encodeURIComponent;
 
@@ -10,18 +10,6 @@ const enc = encodeURIComponent;
 @Injectable({ providedIn: 'root' })
 export class NotesApi {
   private readonly http = inject(HttpClient);
-
-  /** Writes and saves a note (can take a minute). Same requestKey → the same note. */
-  generate(body: NotesGenerateRequest): Observable<StudyNote> {
-    return this.http.post<StudyNote>(apiUrl('/notes/generate'), body);
-  }
-
-  /** A short overview of a topic or concept node (not full notes). */
-  topicSummary(body: { examId: string; topicId?: string; nodeId?: string; language: string }): Observable<TopicSummary> {
-    return this.http
-      .post<{ summary?: TopicSummary }>(apiUrl('/notes/topic-summary'), body)
-      .pipe(map((r) => r.summary ?? {}));
-  }
 
   list(q: NotesQuery): Observable<NotesPage> {
     let params = new HttpParams().set('category', q.category);

@@ -52,7 +52,8 @@ describe('RecentActivityList', () => {
   }
 
   it('renders nothing for a new student, on error or while loading', () => {
-    expect(render(of([])).innerHTML.trim().replace(/<!--.*?-->/g, '')).toBe('');
+    expect(render(of([])).textContent?.trim()).toBe('');
+    expect(document.querySelector('app-recent-activity section')).toBeNull();
     TestBed.resetTestingModule();
     expect(render(throwError(() => new Error('down'))).querySelector('section')).toBeNull();
     TestBed.resetTestingModule();

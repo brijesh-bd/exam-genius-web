@@ -10,13 +10,13 @@ import { Icon } from '../../shared/ui/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="subnav" [attr.aria-label]="t('paper.navLabel')">
-      <a routerLink="/admin/papers" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+      <a routerLink="/admin/mock-setup/papers" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
         <ui-icon name="fileText" [size]="18" />{{ t('paper.listTitle') }}
       </a>
-      <a routerLink="/admin/papers/jobs" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a routerLink="/admin/mock-setup/papers/jobs" routerLinkActive="active" ariaCurrentWhenActive="page">
         <ui-icon name="history" [size]="18" />{{ t('paper.jobsTitle') }}
       </a>
-      <a routerLink="/admin/papers/automation" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a routerLink="/admin/mock-setup/papers/automation" routerLinkActive="active" ariaCurrentWhenActive="page">
         <ui-icon name="wrench" [size]="18" />{{ t('paper.automationTitle') }}
       </a>
     </nav>

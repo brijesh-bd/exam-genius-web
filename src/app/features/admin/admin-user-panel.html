@@ -15,36 +15,17 @@
     </div>
   </dl>
 
-  @if (role() === 'admin') {
-    <fieldset class="perms" [disabled]="!canEdit() || busy()">
-      <legend>{{ t('admin.permissionsTitle') }}</legend>
-      @for (p of allPerms; track p) {
-        <label>
-          <input type="checkbox" [checked]="perms().has(p)" (change)="togglePerm(p, $any($event.target).checked)" />
-          {{ t(permKey(p)) }}
-        </label>
-      }
-      @if (canEdit() && permsChanged()) {
-        <ui-button size="sm" [loading]="busy()" (click)="savePerms()">{{ t('admin.permsSave') }}</ui-button>
-      }
-    </fieldset>
+  @if (role() === 'admin' && u.permissions?.length) {
+    <section class="perms">
+      <h3>{{ t('admin.permissionsTitle') }}</h3>
+      <p class="muted">@for (p of u.permissions; track p) { {{ t(permKey(p)) }}@if (!$last) {, } }</p>
+    </section>
   }
 
   @if (canEdit()) {
     @if (pending(); as p) {
       <section class="confirm" role="alertdialog" [attr.aria-labelledby]="'cf-' + u.id">
         <p [id]="'cf-' + u.id">{{ confirmText() }}</p>
-        @if (p.kind === 'role' && p.role === 'admin') {
-          <fieldset class="perms" [disabled]="busy()">
-            <legend>{{ t('admin.permissionsTitle') }}</legend>
-            @for (x of allPerms; track x) {
-              <label>
-                <input type="checkbox" [checked]="perms().has(x)" (change)="togglePerm(x, $any($event.target).checked)" />
-                {{ t(permKey(x)) }}
-              </label>
-            }
-          </fieldset>
-        }
         @if (p.kind === 'status' && p.suspend) {
           <label class="reason">
             <span>{{ t('admin.reasonLabel') }}</span>
@@ -60,15 +41,6 @@
       </section>
     } @else {
       <div class="actions" role="group" [attr.aria-label]="t('admin.actionsTitle')">
-        @if (role() !== 'admin') {
-          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'admin' })">{{ t('admin.makeAdmin') }}</ui-button>
-        }
-        @if (role() !== 'super_admin') {
-          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'super_admin' })">{{ t('admin.makeSuper') }}</ui-button>
-        }
-        @if (role() !== 'user') {
-          <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'role', role: 'user' })">{{ t('admin.revoke') }}</ui-button>
-        }
         @if (suspended()) {
           <ui-button variant="secondary" size="sm" (click)="ask({ kind: 'status', suspend: false })">{{ t('admin.reactivate') }}</ui-button>
         } @else {

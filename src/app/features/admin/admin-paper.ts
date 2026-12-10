@@ -150,7 +150,7 @@ export class AdminPaperPage {
         this.pending.set(null);
         this.message.set({ text: this.t(done), ok: true });
         if (open && d.id && d.id !== this.paperId()) {
-          void this.router.navigate(['/admin/papers', d.id]);
+          void this.router.navigate(['/admin/mock-setup/papers', d.id]);
         } else {
           this.paper.set({ status: 'ok', data: d });
         }

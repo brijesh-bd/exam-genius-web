@@ -2,8 +2,8 @@
   <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
 
   @let c = context.state();
-  @let ex = existing.state();
-  @if (c.status === 'loading' || (ctx() && ex.status === 'loading' && gen().phase === 'idle')) {
+  @let n = notes.state();
+  @if (c.status === 'loading') {
     <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
       <ui-skeleton width="70%" height="32px" />
       <ui-skeleton height="220px" radius="var(--radius-lg)" />
@@ -16,92 +16,48 @@
     </ui-state>
   } @else {
     @let cx = ctx()!;
-    @let g = gen();
     <header class="head">
       <p class="eyebrow">{{ t('notes.studyNotes') }}</p>
       <h1 [lang]="cx.titleLang">{{ cx.title }}</h1>
       <p class="muted" lang="en">{{ cx.examName }} · {{ cx.subjectName }}</p>
+      <div class="head-tools">
+        <ui-lang-choice [label]="t('studio.language')" [value]="noteLang()" (valueChange)="chosenLang.set($event)" />
+        @if (n.status === 'ok' && n.data) {
+          <app-save-to-library kind="notes" [refId]="examId() + ':' + topicId()" [title]="cx.title"
+                               [examId]="examId()" [nodeId]="topicId()" />
+        }
+      </div>
     </header>
 
-    @switch (g.phase) {
-      @case ('generating') {
-        <section class="card wait" aria-live="polite" aria-busy="true">
-          <div class="wait-head">
-            <span class="pulse" aria-hidden="true"><ui-icon name="fileText" [size]="26" /></span>
-            <div>
-              <h2>{{ t(g.stage === 'saving' ? 'notes.stageSaving' : g.stage === 'generating' ? 'notes.writing' : 'notes.stageChecking') }}</h2>
-              <p class="muted">{{ t('notes.writingSub') }}</p>
-            </div>
-          </div>
-          <div class="bar" aria-hidden="true"><span></span></div>
-          @if (g.parts; as parts) {
-            <ul class="parts" [attr.aria-label]="t('notes.partsLabel')">
-              @for (p of partOrder; track p) {
-                @if (parts[p]; as s) {
-                  <li class="part" [class.done]="s === 'done'" [class.busy]="s === 'writing' || s === 'retrying'">
-                    <ui-icon [name]="s === 'done' ? 'check' : 'pencil'" [size]="14" />
-                    {{ t(partKey(p, s)) }}
-                  </li>
-                }
-              }
-            </ul>
-          }
-          @if (g.retried) {
-            <p class="note"><ui-icon name="clock" [size]="16" />{{ t('notes.autoRetry') }}</p>
-          }
-          <p class="elapsed" role="timer" aria-live="off">{{ t('practice.elapsed', { t: waitedText() }) }}</p>
-          @if (slow()) {
-            <p class="note"><ui-icon name="clock" [size]="16" />{{ t('notes.slow') }}</p>
-          }
-          <p class="note">{{ t('notes.leaveNote') }}</p>
-        </section>
-        @if (g.live; as live) {
-          <section class="live" aria-labelledby="live-title">
-            <h2 id="live-title" class="live-title">{{ t(g.stage === 'saving' ? 'notes.stageSaving' : 'notes.liveTitle') }}</h2>
-            <app-note-content [content]="live" [lang]="noteLang()" [examId]="target().examId" [subjectId]="target().subjectId ?? ''" />
-            @if (g.writing) {
-              <p class="note" aria-live="polite"><ui-icon name="pencil" [size]="16" />{{ t('notes.writingSection') }}</p>
-            }
-          </section>
+    @if (n.status === 'loading') {
+      <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+        @for (k of [1, 2, 3, 4]; track k) {
+          <ui-skeleton height="18px" />
         }
+        <ui-skeleton height="160px" radius="var(--radius-lg)" />
+      </div>
+    } @else if (n.status === 'error') {
+      <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(n.error)"
+                [retryLabel]="t('common.retry')" (retry)="notes.reload()" />
+    } @else if (n.data) {
+      @if (n.data.fallbackLang) {
+        <p class="note"><ui-icon name="languages" [size]="16" />{{ t('content.fallbackLang') }}</p>
       }
-      @default {
-        @if (g.phase === 'error') {
-          <ui-state variant="error" icon="alert" [title]="t('notes.failed')" [text]="i18n.apiError(g.error)"
-                    [retryLabel]="isLimit() ? '' : t('common.retry')" (retry)="create()">
-            @if (dailyLimit()) {
-              <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">{{ t('api.aiDailyLinkQuestions') }}</a>
-            }
-          </ui-state>
-        } @else if (ex.status === 'error') {
-          <p class="note"><ui-icon name="alert" [size]="16" />{{ t('notes.checkFailed') }}</p>
-        }
-
-        @if (g.phase !== 'error' || isLimit()) {
-          <section class="card" aria-labelledby="create-title">
-            <h2 id="create-title">{{ t('notes.createTitle') }}</h2>
-            <p class="muted">{{ t('notes.createText') }}</p>
-            <ul class="includes">
-              <li><ui-icon name="book" [size]="16" />{{ t('notes.incExplain') }}</li>
-              <li><ui-icon name="calculator" [size]="16" />{{ t('notes.incExamples') }}</li>
-              <li><ui-icon name="sparkles" [size]="16" />{{ t('notes.incTips') }}</li>
-              <li><ui-icon name="check" [size]="16" />{{ t('notes.incRevision') }}</li>
-            </ul>
-            <ui-lang-choice [label]="t('studio.language')" [value]="noteLang()" (valueChange)="chosenLang.set($event)" />
-            @if (!isLimit()) {
-              <ui-button size="lg" [fullWidth]="true" (click)="create()">
-                <ui-icon name="sparkles" [size]="18" /> {{ t('notes.create') }}
-              </ui-button>
-            }
-          </section>
-        }
-
-        <app-topic-summary [examId]="target().examId" [targetId]="target().id" [scope]="target().scope" [lang]="noteLang()" />
-
-        <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">
-          <ui-icon name="pencil" [size]="16" /> {{ t('notes.practiseInstead') }}
-        </a>
-      }
+      <article class="card notes-body" [lang]="n.data.lang">
+        <app-md [text]="n.data.markdown" [headingBase]="1" />
+      </article>
+    } @else {
+      <section class="card" aria-live="polite">
+        <h2>{{ t('content.comingSoon') }}</h2>
+        <p class="muted">{{ t('content.comingSoonText') }}</p>
+        <ui-button size="lg" [fullWidth]="true" [disabled]="true">
+          <ui-icon name="clock" [size]="18" /> {{ t('content.comingSoonShort') }}
+        </ui-button>
+      </section>
     }
+
+    <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">
+      <ui-icon name="pencil" [size]="16" /> {{ t('notes.practiseInstead') }}
+    </a>
   }
 </div>

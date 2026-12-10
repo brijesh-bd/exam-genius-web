@@ -17,7 +17,10 @@
     </dl>
 
     <div class="actions">
-      <ui-button (click)="again.emit()"><ui-icon name="sparkles" [size]="18" /> {{ t('result.again') }}</ui-button>
+      <ui-button (click)="again.emit()"><ui-icon name="refresh" [size]="18" /> {{ t('result.again') }}</ui-button>
+      @if (state().session; as ses) {
+        <app-save-to-library kind="practice" [refId]="ses.sessionId" [title]="title()" [examId]="ses.examId" />
+      }
       @if (syllabusLink(); as l) {
         <a class="btn" [routerLink]="l.commands" [queryParams]="l.queryParams">{{ t('result.backSyllabus') }}</a>
       }

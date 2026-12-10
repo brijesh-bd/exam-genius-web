@@ -1,0 +1,206 @@
+<div class="layout">
+  <div class="main">
+    <!-- 1. Exam -->
+    <section class="card" aria-labelledby="exam-label">
+      <div class="exam-row">
+        <label class="field">
+          <span id="exam-label">{{ t('gen.exam') }}</span>
+          @if (cats() === undefined) {
+            <ui-skeleton height="44px" radius="var(--radius-md)" />
+          } @else {
+            <select [value]="examId() ?? ''" (change)="pickExam($any($event.target).value)">
+              <option value="">{{ t('gen.pickExam') }}</option>
+              @for (e of exams(); track e.id) {
+                <option [value]="e.id">{{ e.name }} · {{ e.group }}</option>
+              }
+            </select>
+          }
+        </label>
+        @if (examId()) {
+          <ui-button variant="secondary" size="sm" (click)="checking.set(!checking())">
+            <ui-icon name="layers" [size]="16" />{{ t('gen.check') }}
+          </ui-button>
+        }
+      </div>
+      @if (catsFailed()) {
+        <p class="err" role="alert"><ui-icon name="alert" [size]="16" />{{ t('common.loadError') }}</p>
+      }
+    </section>
+
+    @if (checking() && examId()) {
+      <app-syllabus-check [examId]="examId()!" (closed)="checking.set(false)" />
+    }
+
+    <!-- 2. Tree -->
+    @if (examId()) {
+      @let tr = tree.state();
+      <section class="card" aria-labelledby="tree-title">
+        <div class="tree-head">
+          <h2 id="tree-title">{{ t('gen.treeTitle') }}</h2>
+          @if (selected().size) {
+            <span class="muted">{{ t('gen.selectedCount', { n: i18n.number(selected().size) }) }}</span>
+            <button type="button" class="link-btn" (click)="clearSelection()">{{ t('gen.clear') }}</button>
+          }
+        </div>
+        <p class="legend muted">{{ t('gen.legend') }}</p>
+        @if (tr.status === 'loading') {
+          @for (k of [1, 2, 3]; track k) {
+            <ui-skeleton height="48px" radius="var(--radius-md)" />
+          }
+        } @else if (tr.status === 'error') {
+          <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(tr.error)"
+                    [retryLabel]="t('common.retry')" (retry)="tree.reload()" />
+        } @else if (!tr.data.subjects.length) {
+          <ui-state icon="layers" [title]="t('syllabus.empty')" />
+        } @else {
+          <ul class="tree" role="tree" [attr.aria-label]="t('gen.treeTitle')">
+            @for (s of tr.data.subjects; track s.id) {
+              @let sn = subjectNode(s);
+              @let st = checkState(sn, selected());
+              <li role="treeitem" [attr.aria-expanded]="isOpen(s.id)">
+                <div class="row subject">
+                  <button type="button" class="caret-btn" [attr.aria-label]="s.name" (click)="toggleOpen(s.id)">
+                    <ui-icon class="caret" [class.open]="isOpen(s.id)" name="chevronRight" [size]="18" />
+                  </button>
+                  <label class="check">
+                    <input type="checkbox" [checked]="st === 'all'" [indeterminate]="st === 'some'" (change)="toggle(sn)" />
+                    <strong>{{ s.name }}</strong>
+                  </label>
+                  <span class="muted small">{{ t('gen.units', { n: i18n.number(leafCount(sn)) }) }}</span>
+                  <button type="button" class="link-btn small" (click)="toggle(sn)">{{ t(st === 'all' ? 'gen.unselect' : 'gen.selectSubject') }}</button>
+                </div>
+                @if (isOpen(s.id)) {
+                  <ul role="group">
+                    @for (n of s.children; track n.id) {
+                      <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: n }" />
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- 3. Options -->
+      <section class="card options" aria-labelledby="opt-title">
+        <h2 id="opt-title">{{ t('gen.options') }}</h2>
+        <fieldset>
+          <legend>{{ t('gen.types') }}</legend>
+          <div class="chips">
+            @for (ty of types; track ty.id) {
+              <label class="chip" [class.on]="chosenTypes().has(ty.id)">
+                <input type="checkbox" [checked]="chosenTypes().has(ty.id)" (change)="toggleType(ty.id, $any($event.target).checked)" />
+                {{ t(ty.label) }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        @if (chosenTypes().has('questions')) {
+          <fieldset>
+            <legend>{{ t('gen.count') }}</legend>
+            <div class="chips">
+              @for (c of counts; track c) {
+                <label class="chip" [class.on]="count() === c">
+                  <input type="radio" name="gen-count" [checked]="count() === c" (change)="count.set(c)" />
+                  {{ i18n.number(c) }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        <fieldset>
+          <legend>{{ t('gen.lang') }}</legend>
+          <div class="chips">
+            @for (l of langs; track l.id) {
+              <label class="chip" [class.on]="lang() === l.id">
+                <input type="radio" name="gen-lang" [checked]="lang() === l.id" (change)="lang.set(l.id)" />
+                {{ t(l.label) }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <label class="check skip">
+          <input type="checkbox" [checked]="skipExisting()" (change)="skipExisting.set($any($event.target).checked)" />
+          {{ t('gen.skipExisting') }}
+        </label>
+
+        @if (formError(); as e) {
+          <p class="err" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(e) }}</p>
+        }
+
+        @if (estimate(); as est) {
+          <section class="estimate" role="alertdialog" aria-labelledby="est-title">
+            <h3 id="est-title">{{ t('gen.estimateTitle') }}</h3>
+            <dl>
+              <div><dt>{{ t('gen.estUnits') }}</dt><dd>{{ i18n.number(est.units) }}</dd></div>
+              <div><dt>{{ t('gen.estItems') }}</dt><dd>{{ i18n.number(est.items) }}</dd></div>
+              <div><dt>{{ t('gen.estSkipped') }}</dt><dd>{{ i18n.number(est.skipped) }}</dd></div>
+              <div><dt>{{ t('gen.estCalls') }}</dt><dd>{{ i18n.number(est.aiCalls) }}</dd></div>
+              <div><dt>{{ t('gen.estTime') }}</dt><dd>~{{ eta(est.estSeconds) }}</dd></div>
+              <div><dt>{{ t('gen.estCost') }}</dt><dd>~{{ usd(est.estCostUsd) }}</dd></div>
+            </dl>
+            @if (!est.items) {
+              <p class="muted">{{ t('gen.nothingToDo') }}</p>
+            }
+            <div class="actions">
+              <ui-button variant="secondary" size="sm" [disabled]="starting()" (click)="estimate.set(null)">{{ t('admin.cancel') }}</ui-button>
+              <ui-button size="sm" [loading]="starting()" [disabled]="!est.items" (click)="start()">
+                <ui-icon name="check" [size]="16" />{{ t('gen.confirm') }}
+              </ui-button>
+            </div>
+          </section>
+        } @else {
+          <ui-button [fullWidth]="true" [disabled]="!canEstimate()" [loading]="estimating()" (click)="getEstimate()">
+            {{ t('gen.estimate') }}
+          </ui-button>
+          @if (!selected().size) {
+            <p class="muted small">{{ t('gen.pickFirst') }}</p>
+          }
+        }
+      </section>
+    } @else {
+      <ui-state icon="sparkles" [title]="t('gen.pickExam')" [text]="t('gen.intro')" />
+    }
+  </div>
+
+  <aside class="side">
+    <app-content-jobs />
+  </aside>
+</div>
+
+<ng-template #nodeTpl let-n>
+  @let st = checkState(n, selected());
+  <li role="treeitem" [attr.aria-expanded]="n.leaf ? null : isOpen(n.id)">
+    <div class="row" [class.leaf]="n.leaf">
+      @if (!n.leaf) {
+        <button type="button" class="caret-btn" [attr.aria-label]="n.name" (click)="toggleOpen(n.id)">
+          <ui-icon class="caret" [class.open]="isOpen(n.id)" name="chevronRight" [size]="18" />
+        </button>
+      }
+      <label class="check">
+        <input type="checkbox" [checked]="st === 'all'" [indeterminate]="st === 'some'" (change)="toggle(n)" />
+        <span>{{ n.name }}</span>
+      </label>
+      @if (n.leaf) {
+        @let ns = bestStatus(n.status?.notes);
+        @let rs = bestStatus(n.status?.revision);
+        <span class="marks">
+          <span class="mark" [class]="'mark ' + ns" [attr.title]="t('gen.typeNotes')">{{ t('gen.typeNotes') }} {{ ns === 'none' ? '✗' : '✓' }}</span>
+          <span class="mark" [class]="'mark ' + rs" [attr.title]="t('gen.typeRevision')">{{ t('gen.markRevision') }} {{ rs === 'none' ? '✗' : '✓' }}</span>
+          <span class="mark q" [attr.title]="t('gen.qTitle')">{{ t('gen.markQuestions') }} {{ questionsText(n) }}</span>
+        </span>
+      } @else {
+        <span class="muted small">{{ t('gen.units', { n: i18n.number(leafCount(n)) }) }}</span>
+        <button type="button" class="link-btn small" (click)="toggle(n)">{{ t(st === 'all' ? 'gen.unselect' : 'gen.selectChapter') }}</button>
+      }
+    </div>
+    @if (!n.leaf && isOpen(n.id)) {
+      <ul role="group">
+        @for (c of n.children ?? []; track c.id) {
+          <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: c }" />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

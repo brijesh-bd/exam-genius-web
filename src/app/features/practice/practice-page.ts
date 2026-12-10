@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { LangChoice } from '../../shared/ui/lang-choice';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { interval, map } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
 import { LanguageService, apiErrorCode, isRetryableError } from '../../core/i18n/language.service';
@@ -21,13 +20,8 @@ import {
   PracticeStore,
   PracticeTarget,
   SET_SIZES,
-  elapsedSeconds,
-  formatDuration,
   offerCount,
 } from './practice-store';
-
-/** After this long, the waiting screen explains that AI is writing questions. */
-export const SLOW_AFTER_SECONDS = 8;
 
 /**
  * /practice/:examId/:topicId[?scope=node&subject=…] — practice set for one
@@ -100,10 +94,11 @@ export class PracticePage {
   /** Store state for this target (generation keeps running if the user leaves). */
   protected readonly state = computed(() => this.store.state(this.target(), this.lang())());
 
-  private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), { initialValue: Date.now() });
-  protected readonly waited = computed(() => elapsedSeconds(this.state().generationStartedAt, this.now()));
-  protected readonly waitedText = computed(() => formatDuration(this.waited()));
-  protected readonly slow = computed(() => this.waited() >= SLOW_AFTER_SECONDS);
+  /** The bank has no approved questions for this topic yet (404 coming_soon). */
+  protected readonly comingSoon = computed(() => {
+    const e = this.state().error;
+    return e instanceof HttpErrorResponse && e.status === 404;
+  });
   protected readonly offer = computed(() => offerCount(this.state()));
   protected readonly errorText = computed(() => {
     const e = this.state().error;

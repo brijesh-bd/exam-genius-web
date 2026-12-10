@@ -1,0 +1,98 @@
+<!-- Usage -->
+<section class="card" aria-labelledby="usage-title">
+  <h2 id="usage-title">{{ t('gen.usage') }}</h2>
+  @let u = usage.state();
+  @if (u.status === 'loading') {
+    <ui-skeleton height="80px" radius="var(--radius-md)" />
+  } @else if (u.status === 'error') {
+    <p class="err">{{ i18n.apiError(u.error) }}</p>
+  } @else {
+    <dl class="usage">
+      <div><dt>{{ t('gen.callsToday') }}</dt><dd>{{ i18n.number(u.data.today.calls) }}</dd></div>
+      <div><dt>{{ t('gen.costToday') }}</dt><dd>{{ usd(u.data.today.estCostUsd) }}</dd></div>
+    </dl>
+    @if (u.data.pausedUntil) {
+      <p class="warn"><ui-icon name="clock" [size]="16" />{{ t('gen.pausedUntil', { time: dateTime(u.data.pausedUntil) }) }}</p>
+    }
+    @if (u.data.last7.length) {
+      <h3 class="small">{{ t('gen.last7') }}</h3>
+      <table class="days">
+        <thead><tr><th scope="col">{{ t('gen.day') }}</th><th scope="col">{{ t('gen.calls') }}</th><th scope="col">{{ t('gen.cost') }}</th></tr></thead>
+        <tbody>
+          @for (d of u.data.last7; track d.date) {
+            <tr><td>{{ shortDate(d.date) }}</td><td>{{ i18n.number(d.calls) }}</td><td>{{ usd(d.estCostUsd) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>
+
+<!-- Jobs -->
+<section class="card" aria-labelledby="jobs-title">
+  <div class="tree-head">
+    <h2 id="jobs-title">{{ t('gen.jobs') }}</h2>
+    <button type="button" class="icon-btn" [attr.aria-label]="t('admin.refresh')" (click)="refreshJobs()"><ui-icon name="refresh" [size]="16" /></button>
+  </div>
+  @if (jobsError(); as e) {
+    <p class="err">{{ i18n.apiError(e) }}</p>
+  }
+  @let js = jobs();
+  @if (js === null && !jobsError()) {
+    <ui-skeleton height="60px" radius="var(--radius-md)" />
+  } @else if (js && !js.length) {
+    <p class="muted">{{ t('gen.noJobs') }}</p>
+  } @else if (js) {
+    <ul class="jobs">
+      @for (j of js; track j.id) {
+        <li class="job" [class.open]="openJobId() === j.id">
+          <button type="button" class="job-head" [attr.aria-expanded]="openJobId() === j.id" (click)="openJob(j.id)">
+            <span class="pill" [class]="'pill ' + j.status">{{ t(statusKey(j.status)) }}</span>
+            <span class="muted small">{{ dateTime(j.createdAt) }}</span>
+          </button>
+          <div class="progress" role="progressbar" [attr.aria-valuenow]="jobPercent(j.counts)" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-label]="t('gen.progress')">
+            <span [style.width.%]="jobPercent(j.counts)"></span>
+          </div>
+          <p class="counts small">
+            <span class="ok"><ui-icon name="check" [size]="14" />{{ i18n.number(j.counts.done) }}</span>
+            <span class="bad"><ui-icon name="x" [size]="14" />{{ i18n.number(j.counts.failed) }}</span>
+            <span class="muted">{{ t('gen.ofTotal', { n: i18n.number(j.counts.total) }) }}</span>
+          </p>
+          <div class="actions">
+            @if (jobActive(j.status)) {
+              <ui-button variant="danger" size="sm" [loading]="jobBusy() === 'stop:' + j.id" (click)="stop(j.id)">{{ t('gen.stop') }}</ui-button>
+            }
+            @if (jobPaused(j.status)) {
+              <ui-button size="sm" [loading]="jobBusy() === 'resume:' + j.id" (click)="resume(j.id)">{{ t('gen.resume') }}</ui-button>
+            }
+          </div>
+
+          @if (openJobId() === j.id) {
+            @let d = job();
+            @if (!d) {
+              <ui-skeleton height="48px" />
+            } @else {
+              <ul class="items">
+                @for (it of d.items; track it.id) {
+                  <li class="item" [class]="'item ' + it.status">
+                    <span class="item-main">
+                      <strong>{{ it.name || it.nodeId }}</strong>
+                      <span class="muted small">{{ t(typeKey(it.type)) }} · {{ it.lang === 'hi' ? 'हिंदी' : 'English' }} · {{ t(statusKey(it.status)) }}</span>
+                      @if (it.error) {
+                        <span class="err small">{{ it.error }}</span>
+                      }
+                    </span>
+                    @if (it.status === 'failed') {
+                      <ui-button variant="secondary" size="sm" [loading]="jobBusy() === 'retry:' + it.id" (click)="retry(d.id, it.id)">{{ t('common.retry') }}</ui-button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

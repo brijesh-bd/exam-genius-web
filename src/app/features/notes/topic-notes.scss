@@ -9,78 +9,22 @@
   gap: var(--space-5);
 }
 
-.includes {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li { display: flex; align-items: center; gap: var(--space-2); }
-  ui-icon { color: var(--color-primary); }
-}
-
-.wait-head {
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
-.pulse {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 56px;
-  height: 56px;
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-  border-radius: var(--radius-full);
-  animation: pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes pulse { 50% { transform: scale(1.06); opacity: 0.8; } }
-
-.bar {
-  height: 6px;
-  overflow: hidden;
-  background: var(--color-border);
-  border-radius: var(--radius-full);
-
-  span {
-    display: block;
-    width: 40%;
-    height: 100%;
-    background: var(--color-primary);
-    border-radius: inherit;
-    animation: slide 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-
-.elapsed { font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-
-.live { display: flex; flex-direction: column; gap: var(--space-3); }
-.live-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
-
-/* Parallel parts of the notes: one chip per part, ticked when ready. */
-.parts {
+.head-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--space-3);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: var(--space-4);
 }
-.part {
-  display: inline-flex;
+
+.notes-body { max-width: 72ch; }
+
+.note {
+  display: flex;
+  gap: var(--space-2);
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: var(--fs-sm);
   color: var(--color-text-muted);
-  background: var(--color-surface-2, var(--color-primary-soft));
-  &.busy { color: var(--color-primary); }
-  &.done { color: var(--color-success, var(--color-primary)); font-weight: 600; }
 }
