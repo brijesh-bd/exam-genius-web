@@ -13,7 +13,7 @@ import { NAV_ITEMS, NavItem } from './nav-items';
 import { ProfileMenu } from './profile-menu';
 import { ToastHost } from '../shared/ui/toast-host';
 
-/** Signed-in frame: header, sidebar (md+), bottom nav (mobile). */
+/** Signed-in frame: header with the main nav (md+), bottom nav (mobile). */
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton, ToastHost],
@@ -24,38 +24,30 @@ import { ToastHost } from '../shared/ui/toast-host';
 
     <header class="header">
       <a routerLink="/" class="brand" [attr.aria-label]="t('nav.home')"><ui-logo [collapse]="true" /></a>
+
+      <!-- Main navigation in the header on md+ (mobile uses the bottom nav). -->
+      <nav class="top-nav" [attr.aria-label]="t('nav.main')">
+        @for (item of headerNav; track item.path) {
+          <a [routerLink]="item.path" [class.active]="isActive(item)"
+             [attr.aria-current]="isActive(item) ? 'page' : null">
+            <ui-icon [name]="item.icon" [size]="20" />
+            <span>{{ t(item.label) }}</span>
+          </a>
+        }
+      </nav>
+
       <div class="actions">
+        @if (showPremium()) {
+          <a class="premium-cta" routerLink="/plans" [attr.aria-label]="t('premium.title')">
+            <ui-icon name="crown" [size]="18" /><span>{{ t('premium.cta') }}</span>
+          </a>
+        }
         <install-button />
         <language-toggle />
         <theme-toggle />
         <app-profile-menu />
       </div>
     </header>
-
-    <nav class="sidebar" [attr.aria-label]="t('nav.main')">
-      <a routerLink="/" class="side-brand" [attr.aria-label]="t('nav.home')">
-        <ui-logo [inverse]="true" />
-        <span class="tagline">{{ t('shell.tagline') }}</span>
-      </a>
-      @for (item of nav; track item.path) {
-        <a [routerLink]="item.path" [class.active]="isActive(item)"
-           [attr.aria-current]="isActive(item) ? 'page' : null">
-          <ui-icon [name]="item.icon" />
-          <span>{{ t(item.label) }}</span>
-        </a>
-      }
-      @if (showPremium()) {
-        <aside class="premium" [attr.aria-label]="t('premium.title')">
-          <p class="premium-title"><ui-icon name="crown" [size]="20" />{{ t('premium.title') }}</p>
-          <ul>
-            <li><ui-icon name="check" [size]="14" />{{ t('premium.f1') }}</li>
-            <li><ui-icon name="check" [size]="14" />{{ t('premium.f2') }}</li>
-            <li><ui-icon name="check" [size]="14" />{{ t('premium.f3') }}</li>
-          </ul>
-          <a class="premium-cta" routerLink="/plans">{{ t('premium.cta') }} <ui-icon name="chevronRight" [size]="16" /></a>
-        </aside>
-      }
-    </nav>
 
     <main id="main" class="main" tabindex="-1">
       <router-outlet />
@@ -82,7 +74,9 @@ export class AppShell {
   private readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly nav = NAV_ITEMS;
-  /** Premium card in the sidebar: hidden for Pro users (and until the status is known). */
+  /** Header links: Profile is left out, the profile icon menu already opens it. */
+  protected readonly headerNav = NAV_ITEMS.filter((i) => i.path !== '/profile');
+  /** Premium button in the header: hidden for Pro users (and until the status is known). */
   private readonly sub = toSignal(inject(SubscriptionApi).status().pipe(catchError(() => of(null))), { initialValue: null });
   protected readonly showPremium = computed(() => {
     const s = this.sub();

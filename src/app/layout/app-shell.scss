@@ -2,7 +2,6 @@
 
 $header-h: 64px;
 $bottom-h: 64px;
-$sidebar-w: 256px;
 
 :host {
   display: grid;
@@ -10,11 +9,6 @@ $sidebar-w: 256px;
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
   background: var(--color-bg);
-
-  @include bp.md {
-    grid-template-areas: 'sidebar header' 'sidebar main';
-    grid-template-columns: $sidebar-w minmax(0, 1fr);
-  }
 }
 
 .skip {
@@ -47,146 +41,91 @@ $sidebar-w: 256px;
   border-bottom: 1px solid var(--color-border);
 
   @include bp.md {
-    justify-content: flex-end;
+    gap: var(--space-4);
     padding-inline: var(--space-6);
   }
 }
 
-// On md+ the logo sits in the sidebar.
 .brand {
-  @include bp.md { display: none !important; }
-
   display: inline-flex;
+  flex-shrink: 0;
   min-height: 44px;
   align-items: center;
   text-decoration: none;
   border-radius: var(--radius-md);
+}
+
+// Main links: in the header on md+, the bottom nav below that.
+.top-nav {
+  display: none;
+
+  @include bp.md {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    transition: background var(--duration) var(--ease), color var(--duration) var(--ease);
+
+    &:hover { color: var(--color-text); background: var(--color-bg); }
+
+    // Open page: tinted pill, bolder text and aria-current (not colour alone).
+    &.active {
+      font-weight: 700;
+      color: var(--color-primary);
+      background: var(--color-primary-soft);
+    }
+
+    &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+    // Icons only on tablets / small laptops; labels from lg.
+    span { display: none; }
+
+    @include bp.lg { span { display: inline; } }
+  }
 }
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-}
-
-.sidebar {
-  display: none;
-
-  @include bp.md {
-    grid-area: sidebar;
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    height: 100dvh;
-    padding: var(--space-5) var(--space-3);
-    overflow-y: auto;
-    // Still scrolls on short screens, without a visible scrollbar.
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar { display: none; }
-    color: var(--color-on-brand);
-    background: linear-gradient(180deg, var(--color-sidebar-start), var(--color-sidebar-end));
-  }
-
-  a:not(.side-brand, .premium-cta) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 48px;
-    padding: 0 var(--space-4);
-    font-weight: 500;
-    color: var(--color-on-brand-muted);
-    text-decoration: none;
-    border-radius: var(--radius-md);
-    transition: background var(--duration) var(--ease);
-
-    &:hover { color: var(--color-on-brand); background: var(--color-glass); }
-
-    // The open page: white pill with brand text and an accent bar (clear on the dark panel).
-    &.active {
-      position: relative;
-      font-weight: 700;
-      color: var(--color-brand-start);
-      background: var(--color-on-brand);
-      box-shadow: 0 6px 18px var(--color-brand-glow);
-
-      &::before {
-        position: absolute;
-        inset-block: var(--space-2);
-        inset-inline-start: calc(var(--space-3) * -1);
-        width: 4px;
-        content: '';
-        background: var(--color-accent);
-        border-radius: var(--radius-full);
-      }
-    }
-  }
-
-  a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-}
-
-.side-brand {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 var(--space-2) var(--space-6);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-
-  .tagline {
-    padding-inline-start: 40px;
-    font-size: var(--fs-xs);
-    color: var(--color-on-brand-muted);
-  }
-}
-
-.premium {
-  margin-top: auto;
-  padding: var(--space-4);
-  background: var(--color-glass);
-  border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-lg);
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: var(--space-3) 0 var(--space-4);
-    padding: 0;
-    font-size: var(--fs-sm);
-    color: var(--color-on-brand-muted);
-    list-style: none;
-  }
-
-  li { display: flex; gap: var(--space-2); align-items: center; }
-}
-
-.premium-title {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-
-  ui-icon { color: var(--color-accent); }
 }
 
 .premium-cta {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--color-on-brand);
-  text-decoration: none;
-  background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
-  border-radius: var(--radius-full);
+  display: none;
 
-  &:hover { filter: brightness(1.1); }
+  @include bp.lg {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    font-weight: 600;
+    color: var(--color-on-brand);
+    white-space: nowrap;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
+    border-radius: var(--radius-full);
+
+    &:hover { filter: brightness(1.1); }
+    &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+    ui-icon { color: var(--color-accent); }
+  }
 }
 
 .main {
