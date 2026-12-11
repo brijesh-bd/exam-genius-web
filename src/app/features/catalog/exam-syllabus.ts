@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ContentApi } from '../../core/api/content.service';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of } from 'rxjs';
 import { ActivityApi, SubjectStatus } from '../../core/api/activity.service';
@@ -10,9 +11,10 @@ import { PracticeApi } from '../../core/api/practice.service';
 import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { categoryName } from '../../shared/catalog-ui';
+import { findPath } from '../../shared/syllabus-tree';
+import { ContentReader } from '../notes/content-reader';
 import { loader } from '../../shared/load';
 import { subjectIcon } from '../../shared/subject-icon';
-import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
@@ -39,18 +41,21 @@ const TAB_LABEL: Record<ExamTab, I18nKey> = {
   revision: 'examHome.tabRevision',
   practice: 'examHome.tabPractice',
   mock: 'examHome.tabMock',
+  full: 'examHome.tabFull',
 };
 const PROGRESS_LABEL: Record<ExamTab, I18nKey> = {
   notes: 'examHome.progressNotes',
   revision: 'examHome.progressRevision',
   practice: 'examHome.progressPractice',
   mock: 'examHome.progressMock',
+  full: 'examHome.progressMock',
 };
 const LIBRARY_LABEL: Record<ExamTab, I18nKey> = {
   notes: 'examHome.savedNotes',
   revision: 'examHome.savedRevision',
   practice: 'examHome.myTests',
   mock: 'examHome.myTests',
+  full: 'examHome.myTests',
 };
 
 /**
@@ -63,7 +68,7 @@ const LIBRARY_LABEL: Record<ExamTab, I18nKey> = {
  */
 @Component({
   selector: 'app-exam-syllabus',
-  imports: [RouterLink, Breadcrumbs, Icon, Skeleton, StateMessage, SyllabusBrowser],
+  imports: [RouterLink, Icon, Skeleton, StateMessage, SyllabusBrowser, ContentReader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exam-syllabus.html',
   styleUrls: ['./catalog-pages.scss', './exam-syllabus.scss'],
@@ -75,6 +80,7 @@ export class ExamSyllabus {
   private readonly activity = inject(ActivityApi);
   private readonly content = inject(ContentApi);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
   protected readonly tabs = EXAM_TABS;
@@ -90,6 +96,8 @@ export class ExamSyllabus {
   readonly tabParam = input<string>(undefined, { alias: 'tab' });
   readonly open = input<string>();
   readonly stage = input<string>();
+  /** Notes / Quick Revision on md+: id open in the reader pane beside the syllabus. */
+  readonly read = input<string>();
 
   protected readonly tab = computed<ExamTab>(() => asTab(this.tabParam()) ?? 'notes');
 
@@ -185,6 +193,20 @@ export class ExamSyllabus {
     return s.status === 'ok' ? (s.data?.nodes ?? null) : null;
   });
 
+  /** md+ (960px): wide enough for the syllabus and the reader side by side. */
+  private readonly wide = signal(false);
+  /** Notes and Quick Revision open their content beside the list (phones keep the full pages). */
+  protected readonly split = computed(() => this.wide() && (this.tab() === 'notes' || this.tab() === 'revision'));
+  protected readonly reading = computed(() => (this.split() ? this.read() || null : null));
+  /** Reader title until the content has its own: the node, else the subject's topic. */
+  protected readonly readTitle = computed(() => {
+    const id = this.reading();
+    if (!id) return '';
+    const path = findPath(this.nodes() ?? [], id);
+    if (path?.length) return this.i18n.title(path[path.length - 1]);
+    return this.active()?.topics.find((x) => x.id === id)?.name ?? '';
+  });
+
   protected readonly progress = computed(() => {
     const a = this.active();
     if (!a || this.tree.state().status !== 'ok') return null;
@@ -198,18 +220,20 @@ export class ExamSyllabus {
     return d ? { ...libraryLink(this.tab(), d.cat.id, d.exam.id), label: LIBRARY_LABEL[this.tab()] } : null;
   });
 
-  protected readonly crumbs = computed<Crumb[]>(() => {
-    const s = this.data.state();
-    const d = s.status === 'ok' ? s.data : null;
-    const items: Crumb[] = [{ label: this.t('nav.home'), link: '/' }];
-    if (d) {
-      items.push({ label: categoryName(d.cat, this.t), link: ['/exams', d.cat.id] });
-      items.push({ label: d.exam.name, lang: 'en' });
-    }
-    return items;
-  });
+  /** Back arrow: the previous page; opened directly (no history) → the exam's category. */
+  protected goBack(): void {
+    if (typeof window !== 'undefined' && window.history.length > 1) this.location.back();
+    else void this.router.navigate(['/exams', this.category()]);
+  }
 
   constructor() {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(min-width: 960px)');
+      this.wide.set(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => this.wide.set(e.matches);
+      mq.addEventListener('change', onChange);
+      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onChange));
+    }
     // No tab / subject in the URL: reopen where the student was last time in this exam.
     effect(() => {
       const examId = this.examId();
@@ -232,6 +256,10 @@ export class ExamSyllabus {
       if (!a) return;
       savePlace(this.examId(), { tab: this.tab(), subject: a.id, open: this.open() || undefined });
     });
+  }
+
+  protected closeReader(): void {
+    void this.router.navigate([], { queryParams: { read: null }, queryParamsHandling: 'merge' });
   }
 
   protected setOpen(id: string | null): void {

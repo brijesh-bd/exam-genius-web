@@ -6,6 +6,34 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
+  // Wider than other pages (global .page = 1200px): the header nav spans the
+  // full width since the sidebar moved into it, so leave less empty space.
+  max-width: 1440px;
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-8);
+
+  @include bp.lg {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+
+.main-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+// Sticks beside the long left column while scrolling (lg+ only).
+.side-col {
+  @include bp.lg {
+    position: sticky;
+    top: calc(64px + var(--space-6));
+  }
 }
 
 // Greeting banner (dashboard design).

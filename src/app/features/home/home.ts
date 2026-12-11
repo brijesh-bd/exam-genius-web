@@ -4,15 +4,18 @@ import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Icon } from '../../shared/ui/icon';
 import { CategoryCards } from '../catalog/category-cards';
+import { ContinueExam } from './continue-exam';
+import { HomeSide } from './home-side';
 import { RecentActivityList } from './recent-activity';
 
 /**
- * Student home, same as the Flutter dashboard: greeting, then
- * "Choose Your Exam" with the exam categories and the module tiles.
+ * Student home: greeting banner, then two columns from lg. Left: the last
+ * opened exam with its four tabs, "Choose Your Exam" and recent activity.
+ * Right: progress and (Free users) the Premium card.
  */
 @Component({
   selector: 'app-home',
-  imports: [Icon, CategoryCards, RecentActivityList],
+  imports: [Icon, CategoryCards, ContinueExam, HomeSide, RecentActivityList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
   styleUrl: './home.scss',

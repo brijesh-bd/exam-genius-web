@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page home">
   <header class="hello">
     <div class="hello-text">
       <h1 class="greeting">{{ greeting() }} <span aria-hidden="true">👋</span></h1>
@@ -12,15 +12,26 @@
     <img class="art" src="images/ai-robot.webp" alt="" width="600" height="400" />
   </header>
 
-  <section id="categories" aria-labelledby="cat-title">
-    <div class="section-head">
-      <h2 id="cat-title" class="section-title">
-        <span class="title-icon"><ui-icon name="target" [size]="22" /></span>
-        {{ t('home.chooseExam') }}
-      </h2>
-    </div>
-    <app-category-cards />
-  </section>
+  <!-- Two columns from lg: study content on the left, progress + plan on the right. -->
+  <div class="layout">
+    <div class="main-col">
+      <app-continue-exam />
 
-  <app-recent-activity />
+      <section id="categories" aria-labelledby="cat-title">
+        <div class="section-head">
+          <h2 id="cat-title" class="section-title">
+            <span class="title-icon"><ui-icon name="target" [size]="22" /></span>
+            {{ t('home.chooseExam') }}
+          </h2>
+        </div>
+        <app-category-cards />
+      </section>
+
+      <app-recent-activity />
+    </div>
+
+    <aside class="side-col">
+      <app-home-side />
+    </aside>
+  </div>
 </div>

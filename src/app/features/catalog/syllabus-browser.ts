@@ -21,6 +21,10 @@ interface Action {
   link: Link | null;
   status: UnitStatus | null;
   soon: boolean;
+  /** Inline reading: the link only sets ?read= on this page (merged). */
+  merge: boolean;
+  /** Id shown in the reader pane when this button is used (inline reading only). */
+  readId: string | null;
 }
 
 const BUTTON: Record<ExamTab, { label: I18nKey; aria: I18nKey; icon: IconName }> = {
@@ -28,6 +32,7 @@ const BUTTON: Record<ExamTab, { label: I18nKey; aria: I18nKey; icon: IconName }>
   revision: { label: 'examHome.doRevision', aria: 'examHome.doRevisionFor', icon: 'refresh' },
   practice: { label: 'examHome.doPractice', aria: 'examHome.doPracticeFor', icon: 'pencil' },
   mock: { label: 'examHome.takeTest', aria: 'examHome.takeTestFor', icon: 'clipboard' },
+  full: { label: 'examHome.takeTest', aria: 'examHome.takeTestFor', icon: 'clipboard' },
 };
 
 /**
@@ -56,6 +61,13 @@ export class SyllabusBrowser {
   /** Chapter shown open (from the URL). */
   readonly open = input<string | null>(null);
   readonly openChange = output<string | null>();
+  /**
+   * Notes / Quick Revision on md+: the button opens the content in the
+   * reader pane beside this list (?read=) instead of going to another page.
+   */
+  readonly inline = input(false);
+  /** Id open in the reader pane (its button is highlighted). */
+  readonly reading = input<string | null>(null);
 
   protected readonly query = signal('');
   protected readonly button = computed(() => BUTTON[this.tab()]);
@@ -91,11 +103,15 @@ export class SyllabusBrowser {
 
   protected act(id: string, scope: StudyUnit['scope'], node: SyllabusNode | null = null): Action {
     const u: StudyUnit = { id, scope, testCount: node?.testDefaults?.count };
-    return {
-      link: actionFor(this.tab(), u, this.ctx()),
+    const link = actionFor(this.tab(), u, this.ctx());
+    const base = {
       status: statusFor(this.tab(), u, this.ctx().status, this.t),
       soon: comingSoon(this.tab(), u, this.ctx(), this.availability()),
     };
+    // Notes: ['/notes', examId, id]; revision: ['/revision', examId, chapterTopic].
+    const readId = this.inline() && link && (this.tab() === 'notes' || this.tab() === 'revision') ? (link.commands[2] ?? null) : null;
+    if (readId) return { ...base, link: { commands: [], queryParams: { read: readId } }, merge: true, readId };
+    return { ...base, link, merge: false, readId: null };
   }
 
   protected isOpen(id: string): boolean {

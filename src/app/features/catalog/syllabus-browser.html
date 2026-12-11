@@ -9,7 +9,9 @@
       </span>
     }
     @if (a.link; as l) {
-      <a class="btn primary" [routerLink]="l.commands" [queryParams]="l.queryParams"
+      <a class="btn primary" [class.compact]="a.merge" [routerLink]="l.commands" [queryParams]="l.queryParams"
+         [queryParamsHandling]="a.merge ? 'merge' : null"
+         [class.on]="a.readId !== null && a.readId === reading()" [attr.aria-current]="a.readId !== null && a.readId === reading() ? 'true' : null"
          [attr.aria-label]="t(button().aria, { topic: title })">
         <ui-icon [name]="button().icon" [size]="16" />{{ t(button().label) }}
       </a>

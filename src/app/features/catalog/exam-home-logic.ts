@@ -7,8 +7,8 @@ import { startQuery } from '../mock-test/mock-logic';
 import { notesLink } from '../notes/notes-logic';
 import { practiceLink } from '../practice/practice-link';
 
-/** The four tabs of an exam page, in this order. */
-export const EXAM_TABS = ['notes', 'revision', 'practice', 'mock'] as const;
+/** The tabs of an exam page, in this order ('full' = full-length mock tests, no syllabus list). */
+export const EXAM_TABS = ['notes', 'revision', 'practice', 'mock', 'full'] as const;
 export type ExamTab = (typeof EXAM_TABS)[number];
 
 export const PRACTICE_COUNTS = [5, 10, 20] as const;
@@ -106,6 +106,9 @@ export function actionFor(tab: ExamTab, u: StudyUnit, c: TabContext): Link | nul
         }),
       };
     }
+    case 'full':
+      // Full-length tests start from their own cards, not from syllabus rows.
+      return null;
   }
 }
 
@@ -137,6 +140,8 @@ export function statusFor(tab: ExamTab, u: StudyUnit, status: SubjectStatus | nu
       const m = chapter?.mock ?? own?.mock;
       return m ? { done: true, text: t('examHome.lastScore', { n: m.lastScore, total: m.lastMax }) } : null;
     }
+    case 'full':
+      return null;
   }
 }
 

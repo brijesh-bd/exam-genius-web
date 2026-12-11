@@ -170,3 +170,55 @@
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-full);
 }
+
+/* Inline reading (exam page, md+): the row whose content is open in the reader pane. */
+.btn.on {
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.row:has(> .actions .btn.on) {
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.leaf:has(> .actions .btn.on) {
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+/* Inline reading: a light "Read" link per row instead of a big filled button;
+   the open row gets the filled one. Rows without content yet look muted. */
+.btn.compact {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+
+  &:hover { background: var(--color-primary-soft); }
+
+  &.on {
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+  }
+}
+
+.leaf:has(> .actions .soon) .leaf-text,
+.row:has(> .actions .soon) .name { color: var(--color-text-muted); }
+
+/* Read / practise button always at the right edge of its row (tablet and up),
+   whatever the length of the topic name or a "Coming soon" tag beside it. */
+@include bp.sm {
+  .leaf { flex-wrap: nowrap; }
+  .leaf-text { flex: 1 1 auto; }
+  .leaf > .actions,
+  .row > .actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    justify-self: end;
+    margin-inline-start: auto;
+  }
+}

@@ -1,5 +1,9 @@
 @use '../../../styles/breakpoints' as bp;
 
+// Wider than other pages (global .page = 1200px), like Home: room for the
+// syllabus list and the notes / revision reader side by side.
+.page { max-width: 1440px; }
+
 .title { margin: 0; font-size: var(--fs-3xl); }
 
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -60,11 +64,36 @@
 }
 
 
-.head { display: flex; flex-direction: column; gap: var(--space-2); }
+.head { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+
+// Back arrow | centred exam name | spacer of the same width (keeps the name centred).
+.head-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+
+  &:hover { color: var(--color-primary); border-color: var(--color-primary); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
 
 .pattern {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-1) var(--space-2);
   align-items: center;
   margin: 0;
@@ -74,7 +103,7 @@
   ui-icon { color: var(--color-primary); }
 }
 
-.stages { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.stages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 
 .stage, .count {
   display: inline-flex;
@@ -108,7 +137,7 @@
 
   &::-webkit-scrollbar { display: none; }
 
-  @include bp.md { margin: 0; padding: 0; }
+  @include bp.md { justify-content: center; margin: 0; padding: 0; }
 }
 
 .tab {
@@ -227,4 +256,52 @@
   background: var(--color-success);
   border-radius: inherit;
   transition: width 250ms ease-out;
+}
+
+// Notes / Quick Revision (md+): syllabus list | reader pane.
+.reader-layout.split {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+
+  @include bp.lg { grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); }
+}
+
+.reader-list { min-width: 0; }
+
+// Stays in view while the list scrolls; scrolls on its own when the notes are long.
+.reader-pane {
+  position: sticky;
+  top: calc(64px + var(--space-4));
+  max-height: calc(100dvh - 64px - var(--space-8));
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overscroll-behavior: contain;
+}
+
+.reader-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12, 3rem) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+
+  strong { font-size: var(--fs-lg); color: var(--color-text); }
+}
+
+.reader-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-2);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-full);
 }

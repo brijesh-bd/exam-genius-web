@@ -1,5 +1,4 @@
 <div class="page">
-  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
 
   @let s = data.state();
   @if (s.status === 'loading') {
@@ -24,7 +23,13 @@
     </ui-state>
   } @else {
     <header class="head">
-      <h1 class="title" lang="en">{{ s.data.exam.name }}</h1>
+      <div class="head-row">
+        <button type="button" class="back" (click)="goBack()" [attr.aria-label]="t('common.back')" [title]="t('common.back')">
+          <ui-icon name="arrowLeft" [size]="20" />
+        </button>
+        <h1 class="title" lang="en">{{ s.data.exam.name }}</h1>
+        <span aria-hidden="true"></span>
+      </div>
       @if (patterns().length > 1) {
         <nav class="stages" [attr.aria-label]="t('examHome.stage')">
           @for (p of patterns(); track p.id) {
@@ -46,7 +51,7 @@
 
     <nav class="tabs" [attr.aria-label]="t('examHome.tabs')">
       @for (tb of tabs; track tb) {
-        <a class="tab" [routerLink]="[]" [queryParams]="{ tab: tb }" queryParamsHandling="merge"
+        <a class="tab" [routerLink]="[]" [queryParams]="{ tab: tb, read: null }" queryParamsHandling="merge"
            [class.active]="tab() === tb" [attr.aria-current]="tab() === tb ? 'page' : null">{{ t(tabLabel[tb]) }}</a>
       }
     </nav>
@@ -64,9 +69,6 @@
         </div>
       }
       @switch (tab()) {
-        @case ('notes') {
-          <a class="lib" routerLink="/notes/studio" [queryParams]="{ exam: examId() }"><ui-icon name="sparkles" [size]="16" />{{ t('examHome.notesStudio') }}</a>
-        }
         @case ('revision') {
           <a class="lib" routerLink="/revision/browse" [queryParams]="{ exam: examId() }"><ui-icon name="search" [size]="16" />{{ t('examHome.revisionSearch') }}</a>
         }
@@ -74,14 +76,15 @@
           <a class="lib" routerLink="/practice/learn" [queryParams]="{ exam: examId() }"><ui-icon name="brain" [size]="16" />{{ t('examHome.learnMode') }}</a>
         }
       }
-      @if (library(); as lib) {
+      <!-- Notes tab: no "language & style" / "saved notes" links (notes open in the reader pane). -->
+      @if (tab() !== 'notes' ? library() : null; as lib) {
         <a class="lib" [routerLink]="lib.commands" [queryParams]="lib.queryParams">
           <ui-icon name="library" [size]="16" />{{ t(lib.label) }}
         </a>
       }
     </div>
 
-    @if (tab() === 'mock' && activeSession(); as sid) {
+    @if (tab() === 'full' && activeSession(); as sid) {
       <div class="full resume">
         <span class="full-icon"><ui-icon name="clock" [size]="22" /></span>
         <span class="full-text"><strong>{{ t('mock.resumeTitle') }}</strong><span>{{ t('mock.resumeText') }}</span></span>
@@ -89,7 +92,7 @@
       </div>
     }
 
-    @if (tab() === 'mock' && papers().length) {
+    @if (tab() === 'full' && papers().length) {
       <section class="fulls" [attr.aria-label]="t('mock.available')">
         @for (r of papers(); track r.paper.id) {
           <div class="full">
@@ -104,7 +107,7 @@
       </section>
     }
 
-    @if (tab() === 'mock') {
+    @if (tab() === 'full') {
       <section class="fulls" [attr.aria-label]="t('examHome.fullMocks')">
         @for (p of patterns().length ? patterns() : [null]; track p?.id ?? 'none') {
           <div class="full">
@@ -126,12 +129,14 @@
       </section>
     }
 
-    @if (!s.data.subjects.length) {
+    <!-- Full-length tests are whole-exam papers: no subject / syllabus list. -->
+    @if (tab() === 'full') {
+    } @else if (!s.data.subjects.length) {
       <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.noSubjects')" />
     } @else {
       <nav class="chips" [attr.aria-label]="t('syllabus.subjects')">
         @for (sub of s.data.subjects; track sub.id) {
-          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id, open: null }" queryParamsHandling="merge" replaceUrl
+          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id, open: null, read: null }" queryParamsHandling="merge" replaceUrl
              [class.active]="active()?.id === sub.id" [attr.aria-current]="active()?.id === sub.id ? 'page' : null">
             <ui-icon [name]="subjectIcon(sub.id)" [size]="18" />
             <span lang="en">{{ sub.name }}</span>
@@ -167,8 +172,28 @@
           } @else if (!tr.data && !subj.topics.length) {
             <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.empty')" />
           } @else if (ctx(); as c) {
-            <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c" [availability]="availability()"
-                                  [open]="open() ?? null" (openChange)="setOpen($event)" />
+            <!-- Notes / Quick Revision on md+: syllabus on the left, the picked topic's content on the right. -->
+            <div class="reader-layout" [class.split]="split()">
+              <div class="reader-list">
+                <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c" [availability]="availability()"
+                                      [open]="open() ?? null" (openChange)="setOpen($event)"
+                                      [inline]="split()" [reading]="reading()" />
+              </div>
+              @if (split()) {
+                <aside class="reader-pane" [attr.aria-label]="t(tab() === 'revision' ? 'revision.title' : 'notes.studyNotes')">
+                  @if (reading(); as rid) {
+                    <app-content-reader [kind]="tab() === 'revision' ? 'revision' : 'notes'" [examId]="examId()" [itemId]="rid"
+                                        [subjectId]="subj.id" [titleHint]="readTitle()" (closed)="closeReader()" />
+                  } @else {
+                    <div class="reader-empty">
+                      <span class="reader-empty-icon"><ui-icon [name]="tab() === 'revision' ? 'refresh' : 'book'" [size]="28" /></span>
+                      <strong>{{ t('examHome.pickToRead') }}</strong>
+                      <span>{{ t('examHome.pickToReadText') }}</span>
+                    </div>
+                  }
+                </aside>
+              }
+            </div>
           }
         </section>
       }
