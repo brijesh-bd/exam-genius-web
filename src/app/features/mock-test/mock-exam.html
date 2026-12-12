@@ -1,11 +1,6 @@
 @let ls = load.state();
-@if (ls.status === 'loading') {
-  <div class="page stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
-    <ui-skeleton height="56px" radius="var(--radius-lg)" />
-    <ui-skeleton height="320px" radius="var(--radius-lg)" />
-  </div>
-} @else if (ls.status === 'error') {
-  <div class="page">
+@if (ls.status === 'error') {
+  <div class="notice">
     @if (closedReason()) {
       <ui-state icon="check" [title]="t('mock.alreadySubmitted')" [text]="t('mock.alreadySubmittedText')">
         <a class="link-btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
@@ -18,141 +13,143 @@
     }
   </div>
 } @else if (phase() === 'closed' && !submitError()) {
-  <div class="page">
+  <div class="notice">
     <ui-state icon="check" [title]="t('mock.alreadySubmitted')" [text]="t('mock.alreadySubmittedText')">
       <a class="link-btn" routerLink="/mock-tests">{{ t('nav.mock') }}</a>
     </ui-state>
   </div>
 } @else if (session()) {
-  <!-- Sticky exam header: title, timer, palette toggle. -->
-  <header class="exam-head">
-    <div class="head-text">
-      <h1 lang="en">{{ title() }}</h1>
-      @if (currentSection(); as sec) {
-        <p class="sec" lang="en">{{ sec }}@if (sectionLeft()) { · {{ t('mock.sectionLeft', { t: sectionLeft()! }) }} }</p>
+  <header class="head">
+    <div class="head-row">
+      <h1>{{ title() }}</h1>
+      <div class="seg" role="group" [attr.aria-label]="t('practice.langLabel')">
+        <button type="button" lang="hi" [attr.aria-pressed]="lang() === 'hi'" [disabled]="switching()" (click)="setLang('hi')">हिंदी</button>
+        <button type="button" lang="en" [attr.aria-pressed]="lang() === 'en'" [disabled]="switching()" (click)="setLang('en')">English</button>
+      </div>
+      @if (clock()) {
+        <p class="timer" [class]="tone()" role="timer" [attr.aria-label]="t('mock.timeLeft', { t: sectionLeft() ?? clock() })">
+          <ui-icon name="clock" [size]="18" />
+          <span class="mono">{{ sectionLeft() ?? clock() }}</span>
+        </p>
       }
+      <button type="button" class="pal-toggle" [attr.aria-expanded]="paletteOpen()" aria-controls="palette"
+              (click)="paletteOpen.set(!paletteOpen())">
+        <ui-icon name="layers" [size]="18" /><span>{{ t('mock.palette') }}</span>
+      </button>
     </div>
-    @if (clock()) {
-      <p class="timer" [class]="tone()" role="timer" [attr.aria-label]="t('mock.timeLeft', { t: clock() })">
-        <ui-icon name="clock" [size]="18" /><span class="mono">{{ clock() }}</span>
-      </p>
+
+    @if (tabs().length > 1) {
+      <nav class="tabs" [attr.aria-label]="t('mock.sections')">
+        @for (s of tabs(); track $index) {
+          <button type="button" class="tab" [class.active]="$index === section()" [disabled]="s.locked || busy()"
+                  [attr.aria-current]="$index === section() ? 'true' : null" (click)="go(s.from)">
+            @if (s.locked) { <ui-icon name="lock" [size]="14" /> }
+            {{ s.name }} <span class="n">{{ i18n.number(s.count) }}</span>
+          </button>
+        }
+      </nav>
     }
-    <button type="button" class="pal-toggle" [attr.aria-expanded]="paletteOpen()" aria-controls="palette"
-            (click)="paletteOpen.set(!paletteOpen())">
-      <ui-icon name="layers" [size]="18" /><span>{{ t('mock.palette') }}</span>
-    </button>
+    @if (sectionLeft()) {
+      <p class="sub">{{ t('mock.sectionClock', { t: clock() }) }}</p>
+    }
   </header>
 
-  @if (tone() !== 'normal' && phase() === 'answering') {
-    <p class="time-warn" [class]="tone()" role="status">
-      <ui-icon name="alert" [size]="16" />{{ t(tone() === 'danger' ? 'mock.lastMinute' : 'mock.fiveMinutes') }}
+  @if (totalTone() !== 'normal' && phase() === 'answering') {
+    <p class="strip" [class]="totalTone()" role="status">
+      <ui-icon name="alert" [size]="16" />{{ t(totalTone() === 'danger' ? 'mock.lastMinute' : 'mock.fiveMinutes') }}
     </p>
   }
   @if (offline()) {
-    <p class="saved-local" role="status"><ui-icon name="alert" [size]="16" />{{ t('mock.offline') }}</p>
+    <p class="strip" role="status"><ui-icon name="alert" [size]="16" />{{ t('mock.offline') }}</p>
+  }
+  @if (session()?.practiceAgain; as again) {
+    <p class="seen-note" role="status"><ui-icon name="refresh" [size]="16" />{{ again.unseen ? t('practice.seenSome', { n: i18n.number(again.repeats) }) : t('practice.seenAll') }}</p>
+  }
+  @if (langError()) {
+    <p class="strip" role="alert"><ui-icon name="languages" [size]="16" />{{ t('mock.langError') }}</p>
   }
 
-  <div class="layout">
-    <main class="main-col">
-      @if (question(); as q) {
-        <article class="card" [attr.aria-labelledby]="'q-' + q.id">
-          <div class="q-meta">
-            <span class="q-count">{{ t('practice.qOf', { i: i18n.number(index() + 1), n: i18n.number(questions().length) }) }}</span>
-            @if (q.marks != null) {
-              <span class="q-marks">{{ t('mock.qMarks', { m: i18n.number(q.marks), n: i18n.number(q.negative ?? 0) }) }}</span>
+  <div class="body">
+    <section class="work" [attr.role]="embedded() ? null : 'main'" [attr.aria-label]="title()">
+      <div class="scroll">
+        @if (question(); as q) {
+          <article [attr.aria-labelledby]="'q-' + q.id">
+            <div class="q-meta">
+              <h2>{{ t('mock.qNo', { i: i18n.number(number()) }) }}</h2>
+              @if (q.marks != null) {
+                <span class="marks">{{ t('mock.marksLabel') }}
+                  <b class="plus">+{{ i18n.number(q.marks) }}</b> <b class="minus">{{ q.negative ? '−' + i18n.number(q.negative) : '0' }}</b>
+                </span>
+              }
+            </div>
+            @if (q.lang && q.lang !== lang()) {
+              <p class="only"><ui-icon name="languages" [size]="14" />{{ t('mock.oneLang') }}</p>
             }
-          </div>
-          <p class="q-text" tabindex="-1" [id]="'q-' + q.id" [lang]="lang()">{{ q.question }}</p>
-          @if (q.visual) {
-            <app-question-visual [visual]="q.visual" [label]="t('practice.visual')" />
-          }
-
-          <div class="options" role="radiogroup" [attr.aria-labelledby]="'q-' + q.id" (keydown)="onOptionsKey($event)">
-            @for (opt of q.options; track $index; let o = $index) {
-              <option-button [letter]="letters[o]" [radio]="true" [state]="selected() === o ? 'selected' : 'default'"
-                             [focusable]="selected() === null ? o === 0 : selected() === o"
-                             [readonly]="busy()" (click)="choose(o)" [lang]="lang()">{{ opt }}</option-button>
+            <p class="q-text" tabindex="-1" [id]="'q-' + q.id" [lang]="q.lang ?? lang()">{{ q.question }}</p>
+            @if (q.visual) {
+              <app-question-visual [visual]="q.visual" [label]="t('practice.visual')" />
             }
-          </div>
-
-          <div class="q-tools">
-            <button type="button" class="tool" [attr.aria-pressed]="isMarked()" [disabled]="busy()" (click)="toggleMark()">
-              <ui-icon name="target" [size]="16" />{{ t(isMarked() ? 'mock.unmark' : 'mock.mark') }}
-            </button>
-            @if (selected() !== null) {
-              <button type="button" class="tool" [disabled]="busy()" (click)="clear()">{{ t('practice.clear') }}</button>
-            }
-            <!-- Re-created per question, so an open reason list never carries over. -->
-            @for (id of [q.id]; track id) {
-              <app-report-question [sessionId]="sessionId()" [questionId]="id" [disabled]="busy()" />
-            }
-          </div>
-        </article>
-      }
-
-      @if (submitError()) {
-        <div class="error" role="alert">
-          <ui-icon name="alert" [size]="18" />
-          <div>
-            <p>{{ submitErrorText() }}</p>
-            <ui-button size="sm" variant="secondary" (click)="retrySubmit()">{{ t('common.retry') }}</ui-button>
-          </div>
-        </div>
-      }
-
-      @if (confirming()) {
-        <section class="confirm" tabindex="-1" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
-          <h2 id="confirm-title">{{ t('mock.confirmTitle') }}</h2>
-          <dl id="confirm-text" class="confirm-counts">
-            <div><dt>{{ t('mock.stAnswered') }}</dt><dd>{{ i18n.number(questions().length - unanswered()) }}</dd></div>
-            <div><dt>{{ t('mock.unanswered') }}</dt><dd>{{ i18n.number(unanswered()) }}</dd></div>
-            <div><dt>{{ t('mock.stMarked') }}</dt><dd>{{ i18n.number(counts().marked + counts().answeredMarked) }}</dd></div>
-          </dl>
-          @if (unanswered() > 0) {
-            <p class="muted">{{ t('practice.confirmUnanswered', { n: i18n.number(unanswered()) }) }}</p>
-          }
-          <div class="confirm-actions">
-            <ui-button variant="secondary" (click)="confirming.set(false)">{{ t('practice.keep') }}</ui-button>
-            <ui-button (click)="submit()">{{ t('mock.submitTest') }}</ui-button>
-          </div>
-        </section>
-      }
-
-      <!-- Sticky action bar (above the bottom nav on mobile). -->
-      <div class="bar">
-        <ui-button variant="secondary" [disabled]="index() <= openRange()[0] || busy()" (click)="prev()">
-          <ui-icon name="arrowLeft" [size]="18" /><span class="lbl">{{ t('practice.prev') }}</span>
-        </ui-button>
-        <ui-button variant="secondary" class="mark-next" [disabled]="busy()" (click)="markAndNext()">
-          <span class="lbl">{{ t('mock.markNext') }}</span><ui-icon name="target" [size]="18" class="icon-only" />
-        </ui-button>
-        @if (index() < openRange()[1] - 1) {
-          <ui-button [disabled]="busy()" (click)="next()">
-            <span class="lbl">{{ t('mock.saveNext') }}</span><ui-icon name="chevronRight" [size]="18" />
-          </ui-button>
+            <div class="options" role="radiogroup" [attr.aria-labelledby]="'q-' + q.id" (keydown)="onOptionsKey($event)">
+              @for (opt of q.options; track $index; let o = $index) {
+                <option-button [letter]="letters[o]" [radio]="true" [state]="selected() === o ? 'selected' : 'default'"
+                               [focusable]="selected() === null ? o === 0 : selected() === o"
+                               [readonly]="busy()" (click)="choose(o)" [lang]="q.lang ?? lang()">{{ opt }}</option-button>
+              }
+            </div>
+            <div class="tools">
+              <!-- Re-created per question, so an open reason list never carries over. -->
+              @for (id of [q.id]; track id) {
+                <app-report-question [sessionId]="sessionId()" [questionId]="id" [disabled]="busy()" />
+              }
+            </div>
+          </article>
         }
-        <ui-button class="submit" [variant]="index() < openRange()[1] - 1 ? 'ghost' : 'primary'" [loading]="phase() === 'submitting'"
-                   (click)="askSubmit()">
-          {{ t(phase() === 'submitting' ? 'practice.submitting' : 'practice.submit') }}
-        </ui-button>
-      </div>
-    </main>
 
-    <!-- Palette: side panel on desktop, bottom sheet on mobile. -->
+        @if (submitError()) {
+          <div class="error" role="alert">
+            <ui-icon name="alert" [size]="18" />
+            <div>
+              <p>{{ submitErrorText() }}</p>
+              <ui-button size="sm" variant="secondary" (click)="retrySubmit()">{{ t('common.retry') }}</ui-button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="bar">
+        <ui-button variant="secondary" [disabled]="busy()" (click)="markAndNext()">{{ t('mock.markNext') }}</ui-button>
+        <ui-button variant="secondary" [disabled]="busy()" (click)="clear()">{{ t('mock.clearResponse') }}</ui-button>
+        <ui-button class="prev" variant="secondary" [disabled]="index() <= openRange()[0] || busy()" (click)="prev()">{{ t('practice.prev') }}</ui-button>
+        <ui-button [disabled]="busy()" (click)="saveAndNext()">{{ t('mock.saveNext') }}</ui-button>
+        <ui-button class="bar-submit" variant="ghost" [disabled]="busy()" (click)="askSubmit()">{{ t('practice.submit') }}</ui-button>
+      </div>
+    </section>
+
+    <!-- Question palette: right panel on desktop, slides in from a button on phones. -->
     <aside id="palette" class="side" [class.open]="paletteOpen()" [attr.aria-label]="t('mock.palette')">
-      <div class="sheet-head">
-        <h2>{{ t('mock.palette') }}</h2>
+      <div class="side-head">
+        <h2>{{ sectionName() ?? t('mock.palette') }}</h2>
         <button type="button" class="close" (click)="paletteOpen.set(false)" [attr.aria-label]="t('mock.closePalette')">
           <ui-icon name="x" [size]="20" />
         </button>
       </div>
-      <app-question-palette [groups]="groups()" [counts]="counts()" [current]="index()" (go)="go($event)" />
-      @if (sectional()) {
-        <p class="note"><ui-icon name="lock" [size]="14" />{{ t('mock.sectionLocked') }}</p>
-      }
+      <app-question-palette class="side-scroll" [items]="paletteItems()" [counts]="counts()" [current]="index()" (go)="go($event)" />
+      <div class="side-foot">
+        <ui-button [fullWidth]="true" [loading]="phase() === 'submitting'" (click)="askSubmit()">
+          {{ t(phase() === 'submitting' ? 'practice.submitting' : 'practice.submit') }}
+        </ui-button>
+      </div>
     </aside>
-    @if (paletteOpen()) {
+    @if (paletteOpen() && !embedded()) {
       <button type="button" class="scrim" tabindex="-1" aria-hidden="true" (click)="paletteOpen.set(false)"></button>
     }
+  </div>
+
+  <app-submit-summary [open]="confirming()" [rows]="summary()" [title]="title()" [clock]="clock()"
+                      (confirmed)="submit()" (cancelled)="confirming.set(false)" />
+} @else {
+  <div class="notice stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
+    <ui-skeleton height="56px" radius="var(--radius-lg)" />
+    <ui-skeleton height="320px" radius="var(--radius-lg)" />
   </div>
 }

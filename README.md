@@ -42,11 +42,16 @@ npm run build        # unsafe-HTML check + production build -> dist/exam-genius-
   Critical-CSS inlining is turned off because it adds an inline `onload` handler that
   this policy would block. `style-src` allows `'unsafe-inline'` because Angular injects
   component styles at runtime.
+  The extra Trusted Types policies are for note diagrams only
+  (`src/app/shared/ui/mermaid-diagram.ts`): `dompurify` is Mermaid's own sanitiser,
+  `eg-diagram` parses the finished SVG before it is scrubbed, and `default` accepts only
+  strings without `<` (Mermaid's style text), so no markup can pass through it. If the
+  server sends a policy without these names, diagrams stay hidden.
 - **Production hosting** must also send the policy as a response header, plus the
   directives a meta tag cannot carry:
 
   ```
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler default dompurify eg-diagram
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   ```

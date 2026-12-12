@@ -2,12 +2,15 @@
   <div class="seg" role="group" [attr.aria-label]="t('review.status')">
     <button type="button" [attr.aria-pressed]="status() === 'draft'" (click)="setStatus('draft')">{{ t('review.draft') }}</button>
     <button type="button" [attr.aria-pressed]="status() === 'published'" (click)="setStatus('published')">{{ t('review.publishedTab') }}</button>
+    <button type="button" [attr.aria-pressed]="status() === 'diagram'" (click)="setStatus('diagram')">{{ t('review.diagramTab') }}</button>
   </div>
+  @if (status() !== 'diagram') {
   <div class="chips" role="group" [attr.aria-label]="t('review.kind')">
     @for (k of kinds; track k.label) {
       <button type="button" class="chip" [attr.aria-pressed]="kind() === k.id" (click)="setKind(k.id)">{{ t(k.label) }}</button>
     }
   </div>
+  }
   <label class="field">
     <span class="visually-hidden">{{ t('gen.exam') }}</span>
     <select [value]="examId()" (change)="setExam($any($event.target).value)">
@@ -18,6 +21,10 @@
     </select>
   </label>
 </div>
+
+@if (status() === 'diagram') {
+  <p class="muted small">{{ t('review.diagramIntro') }}</p>
+}
 
 @let s = list.state();
 @if (s.status === 'loading') {
@@ -30,7 +37,7 @@
   <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
             [retryLabel]="t('common.retry')" (retry)="list.reload()" />
 } @else if (!items().length) {
-  <ui-state icon="check" [title]="t('review.empty')" />
+  <ui-state icon="check" [title]="t(status() === 'diagram' ? 'review.diagramEmpty' : 'review.empty')" />
 } @else {
   <div class="bulk">
     <label class="check">
@@ -42,6 +49,12 @@
       <ui-button size="sm" [disabled]="!selected().size" [loading]="busy() === 'bulk'" (click)="publishSelected()">
         <ui-icon name="check" [size]="16" />{{ t('review.publishN', { n: i18n.number(selected().size) }) }}
       </ui-button>
+    }
+    @if (status() === 'diagram') {
+      <ui-button size="sm" [disabled]="!selected().size" [loading]="busy() === 'fix-bulk'" (click)="fixSelected()">
+        <ui-icon name="sparkles" [size]="16" />{{ t('review.diagramFixN', { n: i18n.number(selected().size) }) }}
+      </ui-button>
+      <ui-button variant="secondary" size="sm" [loading]="busy() === 'fix-all'" (click)="fixAll()">{{ t('review.diagramFixAll') }}</ui-button>
     }
   </div>
 
@@ -57,6 +70,11 @@
             <span class="meta small">
               <span class="tag">{{ t(kindLabel(i.kind)) }}</span>
               @if (i.lang) { <span class="tag">{{ i.lang === 'hi' ? 'हिंदी' : 'English' }}</span> }
+              @if (noDiagram(i)) {
+                <span class="tag no-diagram"><ui-icon name="alert" [size]="14" />{{ t(i.diagram === 'invalid' ? 'review.diagramInvalid' : 'review.diagramMissing') }}</span>
+              }
+              @if (i.update) { <span class="tag">{{ t('review.diagramUpdate') }}</span> }
+              @if (status() === 'diagram') { <span class="tag">{{ t(i.status === 'published' ? 'review.publishedTab' : 'review.draft') }}</span> }
               @if (i.lite) { <span class="tag lite" [attr.title]="t('review.liteHint')">{{ t('review.lite') }}</span> }
               @if (i.model) { <span class="muted">{{ i.model }}</span> }
               @if (i.updatedAt) { <span class="muted">· {{ dateTime(i.updatedAt) }}</span> }
@@ -70,10 +88,15 @@
           <ui-button variant="ghost" size="sm" (click)="togglePreview(i)">
             <ui-icon [name]="openKey() === k ? 'eyeOff' : 'eye'" [size]="16" />{{ t(openKey() === k ? 'review.hide' : 'review.preview') }}
           </ui-button>
-          @if (i.status === 'published') {
+          @if (noDiagram(i)) {
+            <ui-button size="sm" [loading]="busy() === 'fix:' + k" (click)="fixDiagrams({ ids: [i.id] }, 'fix:' + k)">
+              <ui-icon name="sparkles" [size]="16" />{{ t(i.diagram === 'invalid' ? 'review.diagramFix' : 'review.diagramAdd') }}
+            </ui-button>
+          }
+          @if (i.status === 'published' && !(i.update && status() === 'draft')) {
             <ui-button variant="secondary" size="sm" [loading]="busy() === 'un:' + k" (click)="unpublish(i)">{{ t('review.unpublish') }}</ui-button>
           } @else {
-            <ui-button size="sm" [loading]="busy() === 'pub:' + k" (click)="publish([{ kind: i.kind, id: i.id }], 'pub:' + k)">{{ t('review.publish') }}</ui-button>
+            <ui-button size="sm" [disabled]="noDiagram(i)" [loading]="busy() === 'pub:' + k" (click)="publish([{ kind: i.kind, id: i.id }], 'pub:' + k)">{{ t('review.publish') }}</ui-button>
           }
           <ui-button variant="secondary" size="sm" [loading]="busy() === 're:' + k" (click)="regenerate(i)">
             <ui-icon name="refresh" [size]="16" />{{ t('review.regenerate') }}
@@ -88,7 +111,7 @@
             } @else if (p.status === 'error') {
               <p class="err">{{ i18n.apiError(p.error) }}</p>
             } @else if (p.data.markdown) {
-              <app-md [text]="p.data.markdown" [headingBase]="3" />
+              <app-note-body [text]="p.data.markdown" [lang]="i.lang ?? 'en'" [card]="false" [headingBase]="3" />
             } @else if (p.data.question) {
               <p class="q">{{ p.data.question }}</p>
               <ol class="opts" type="A">

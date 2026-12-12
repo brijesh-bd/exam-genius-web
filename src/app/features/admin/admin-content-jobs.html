@@ -78,7 +78,7 @@
                   <li class="item" [class]="'item ' + it.status">
                     <span class="item-main">
                       <strong>{{ it.name || it.nodeId }}</strong>
-                      <span class="muted small">{{ t(typeKey(it.type)) }} · {{ it.lang === 'hi' ? 'हिंदी' : 'English' }} · {{ t(statusKey(it.status)) }}</span>
+                      <span class="muted small">{{ t(it.mode === 'diagram' ? 'gen.typeDiagram' : typeKey(it.type)) }} · {{ it.lang === 'hi' ? 'हिंदी' : 'English' }} · {{ t(statusKey(it.status)) }}</span>
                       @if (it.error) {
                         <span class="err small">{{ it.error }}</span>
                       }

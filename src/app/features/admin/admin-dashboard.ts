@@ -61,7 +61,6 @@ export class AdminDashboardPage {
       { key: 'admin.statSuspended', value: this.n(d.users?.suspended), icon: 'alert', tone: d.users?.suspended ? 'bad' : undefined },
       { key: 'dash.subsActive', value: this.n(d.subscriptions?.active), icon: 'crown' },
       { key: 'dash.subsPro', value: this.n(d.subscriptions?.pro), icon: 'sparkles' },
-      { key: 'dash.subsTrial', value: this.n(d.subscriptions?.trial), icon: 'gift' },
       { key: 'dash.openReports', value: this.n(d.openReports), icon: 'flag', tone: d.openReports ? 'bad' : undefined, link: '/admin/questions' },
     ];
   });

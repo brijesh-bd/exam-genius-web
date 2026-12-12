@@ -1,5 +1,9 @@
-<div class="page wrap">
-  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+<div class="wrap" [class.page]="!embedded()">
+  @if (back(); as b) {
+    <a class="back-topic" [routerLink]="b.commands" [queryParams]="b.queryParams"><ui-icon name="arrowLeft" [size]="16" />{{ t('practice.backTopic') }}</a>
+  } @else {
+    <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+  }
 
   @let s = dash.state();
   @if (!spec()) {
@@ -72,7 +76,9 @@
         <span>{{ t('mock.agree') }}</span>
       </label>
 
-      @if (error()) {
+      @if (proRequired(error())) {
+        <app-pro-upsell [full]="kind() === 'full'" />
+      } @else if (error()) {
         <div class="error" role="alert">
           <ui-icon name="alert" [size]="18" />
           <div>

@@ -7,12 +7,6 @@
     <p class="muted">{{ t('saved.sub') }}</p>
   </header>
 
-  <div class="filters" role="group" [attr.aria-label]="t('saved.filter')">
-    @for (k of kinds; track k.label) {
-      <button type="button" class="chip" [attr.aria-pressed]="kind() === k.kind" (click)="kind.set(k.kind)">{{ t(k.label) }}</button>
-    }
-  </div>
-
   @let s = items.state();
   @if (s.status === 'loading') {
     <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
@@ -23,24 +17,71 @@
   } @else if (s.status === 'error') {
     <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
               [retryLabel]="t('common.retry')" (retry)="items.reload()" />
-  } @else if (!list().length) {
-    <ui-state icon="bookmark" [title]="t('saved.empty')" [text]="t('saved.emptyText')" />
   } @else {
-    <ul class="saved">
-      @for (it of list(); track it.id) {
-        @let l = link(it);
-        <li class="row">
-          <span class="kind-icon" aria-hidden="true"><ui-icon [name]="icon(it.kind)" [size]="20" /></span>
-          <a class="main" [routerLink]="l.commands" [queryParams]="l.queryParams">
-            <strong>{{ it.title }}</strong>
-            <span class="muted small">{{ t(kindLabel(it.kind)) }}@if (it.savedAt) { · {{ date(it.savedAt) }} }</span>
-          </a>
-          <button type="button" class="remove" [disabled]="removing() === it.id" [attr.aria-label]="t('saved.remove') + ': ' + it.title"
-                  (click)="remove(it)">
-            <ui-icon name="trash" [size]="18" />
-          </button>
-        </li>
+    <div class="tabs" role="group" [attr.aria-label]="t('saved.filter')">
+      @for (k of kinds; track k.kind) {
+        <button type="button" class="tab" [attr.aria-pressed]="kind() === k.kind" (click)="setKind(k.kind)">
+          {{ t(k.label) }} <span class="n">{{ countOf(k.kind) }}</span>
+        </button>
       }
-    </ul>
+    </div>
+
+    @if (exams().length) {
+      <div class="filters" role="group" [attr.aria-label]="t('saved.byExam')">
+        <button type="button" class="chip" [attr.aria-pressed]="!exam()" (click)="setExam(null)">
+          {{ t('admin.filterAll') }} <span class="n">{{ i18n.number(total()) }}</span>
+        </button>
+        @for (e of exams(); track e.id) {
+          <button type="button" class="chip" [attr.aria-pressed]="exam()?.id === e.id" (click)="setExam(e.id)">
+            <span lang="en">{{ e.name }}</span> <span class="n">{{ i18n.number(e.count) }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (exam()) {
+      <div class="inside">
+        @if (subjects().length) {
+          <label class="field">
+            <span>{{ t('saved.subject') }}</span>
+            <select [value]="subject() ?? ''" (change)="setSubject($any($event.target).value)">
+              <option value="">{{ t('saved.allSubjects') }}</option>
+              @for (x of subjects(); track x.id) {
+                <option [value]="x.id" [selected]="x.id === subject()">{{ x.name }} ({{ i18n.number(x.count) }})</option>
+              }
+            </select>
+          </label>
+        }
+        <ui-search-box [id]="'saved-search'" [label]="t('saved.search')" [placeholder]="t('saved.search')" [clearLabel]="t('subject.clear')"
+                       [value]="q()" [resultText]="t('saved.found', { n: i18n.number(list().length) })" (valueChange)="setQuery($event)" />
+      </div>
+    }
+
+    @if (!total()) {
+      <ui-state icon="bookmark" [title]="t('saved.empty')" [text]="t('saved.emptyText')" />
+    } @else if (!list().length) {
+      <ui-state icon="search" [title]="t('saved.noMatch')" [text]="t('saved.noMatchText')" />
+    } @else {
+      <ul class="saved">
+        @for (it of list(); track it.id) {
+          @let l = link(it);
+          <li class="row">
+            <span class="kind-icon" aria-hidden="true"><ui-icon [name]="icon(it.kind)" [size]="20" /></span>
+            <a class="main" [routerLink]="l.commands" [queryParams]="l.queryParams">
+              <strong>{{ itemTitle(it) }}</strong>
+              <span class="muted small">
+                @if (!exam() && it.examName) { <span lang="en">{{ it.examName }}</span> · }
+                @if (it.subjectName) { <span lang="en">{{ it.subjectName }}</span> · }
+                {{ date(it.savedAt) }}
+              </span>
+            </a>
+            <button type="button" class="remove" [disabled]="removing() === it.id" [attr.aria-label]="t('saved.remove') + ': ' + itemTitle(it)"
+                    (click)="remove(it)">
+              <ui-icon name="trash" [size]="18" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
   }
 </div>

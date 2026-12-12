@@ -26,6 +26,11 @@ export class MockApi {
     return this.http.get<MockSession>(apiUrl(`/mock/sessions/${enc(sessionId)}`));
   }
 
+  /** The same test with its texts in [lang] (same question ids; one-language questions stay as they are). */
+  inLanguage(sessionId: string, lang: PracticeLanguage): Observable<MockSession> {
+    return this.http.get<MockSession>(apiUrl(`/practice/sessions/${enc(sessionId)}`), { params: { lang } });
+  }
+
   saveProgress(sessionId: string, progress: MockProgress): Observable<void> {
     return this.http.put<void>(apiUrl(`/mock/sessions/${enc(sessionId)}/progress`), progress);
   }

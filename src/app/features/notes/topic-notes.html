@@ -36,16 +36,13 @@
         }
         <ui-skeleton height="160px" radius="var(--radius-lg)" />
       </div>
+    } @else if (n.status === 'error' && proRequired(n.error)) {
+      <app-pro-upsell />
     } @else if (n.status === 'error') {
       <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(n.error)"
                 [retryLabel]="t('common.retry')" (retry)="notes.reload()" />
     } @else if (n.data) {
-      @if (n.data.fallbackLang) {
-        <p class="note"><ui-icon name="languages" [size]="16" />{{ t('content.fallbackLang') }}</p>
-      }
-      <article class="card notes-body" [lang]="n.data.lang">
-        <app-md [text]="n.data.markdown" [headingBase]="1" />
-      </article>
+      <app-note-body [text]="n.data.markdown" [lang]="n.data.lang" [fallback]="!!n.data.fallbackLang" />
     } @else {
       <section class="card" aria-live="polite">
         <h2>{{ t('content.comingSoon') }}</h2>
@@ -54,6 +51,15 @@
           <ui-icon name="clock" [size]="18" /> {{ t('content.comingSoonShort') }}
         </ui-button>
       </section>
+    }
+
+    @if (n.status !== 'loading' && (prevTarget() || nextTarget())) {
+      <!-- One bar per topic, so "reached the end" is seen again on the next topic. -->
+      @for (id of [topicId()]; track id) {
+        <app-reader-nav [prev]="prevTarget()" [next]="nextTarget()" [practice]="practiceTarget()"
+                        [read]="n.status === 'ok' && n.data ? isRead() : null"
+                        (readChange)="setRead($event)" (nextClicked)="readEnd()" (reachedEnd)="readEnd()" />
+      }
     }
 
     <a class="link-btn" [routerLink]="practice().commands" [queryParams]="practice().queryParams">

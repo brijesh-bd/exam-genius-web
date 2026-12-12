@@ -5,13 +5,14 @@ import { ContentApi } from '../../core/api/content.service';
 import { RevisionApi, RevisionFlags } from '../../core/api/revision.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
-import { Markdown } from '../../shared/markdown';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { ProUpsell, isProRequired } from '../../shared/pro/pro-upsell';
 import { NextStep } from '../catalog/next-step';
+import { NoteBody } from '../notes/note-body';
 
 /**
  * /revision/:examId/:itemId[?name=…] — one chapter's published quick revision
@@ -20,7 +21,7 @@ import { NextStep } from '../catalog/next-step';
  */
 @Component({
   selector: 'app-revision-reader',
-  imports: [RouterLink, NextStep, Markdown, Breadcrumbs, Button, Icon, Skeleton, StateMessage],
+  imports: [RouterLink, NextStep, NoteBody, Breadcrumbs, Button, Icon, Skeleton, StateMessage, ProUpsell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './revision-reader.html',
   styleUrl: './revision-reader.scss',
@@ -30,6 +31,8 @@ export class RevisionReaderPage {
   private readonly content = inject(ContentApi);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
+  /** 403 PRO_REQUIRED: the upgrade card instead of an error. */
+  protected readonly proRequired = isProRequired;
 
   readonly examId = input.required<string>();
   readonly itemId = input.required<string>();

@@ -48,6 +48,9 @@ const BOLD_LINE = /^\*\*([^*]{2,80})\*\*$/;
 const BULLET = /^[-*•]\s+(.+)$/;
 const NUMBERED = /^\d{1,3}[.)]\s+(.+)$/;
 const FENCE = /^(`{3,}|~{3,})\s*([\w-]*)/;
+/** First line of a Mermaid diagram (AI notes sometimes forget the fence or its language). */
+const DIAGRAM_START = /^(?:(?:flowchart|graph)\s+(?:TD|TB|BT|LR|RL)\b|(?:sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|mindmap)\s*$)/;
+const DIAGRAM_LANGS = new Set(['mermaid', 'flowchart', 'graph', 'mindmap']);
 const TABLE_RULE = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
 
 const cells = (line: string): string[] =>
@@ -58,6 +61,17 @@ function dedent(lines: string[]): string[] {
   const pads = lines.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)![0].length);
   const cut = pads.length ? Math.min(...pads) : 0;
   return lines.map((l) => l.slice(cut));
+}
+
+/** A fenced block; every way a Mermaid diagram is written becomes lang "mermaid". */
+function codeBlock(lang: string, info: string, body: string[]): MdBlock {
+  const l = lang.toLowerCase();
+  // "```mermaid flowchart TD" / "```flowchart TD": the fence line carries the first line.
+  const lead = l === 'mermaid' ? info : DIAGRAM_LANGS.has(l) ? `${lang} ${info}`.trim() : '';
+  const lines = lead ? [lead, ...body] : body;
+  const first = lines.find((x) => x.trim())?.trim() ?? '';
+  const diagram = DIAGRAM_LANGS.has(l) || (!l && DIAGRAM_START.test(first));
+  return { t: 'code', lang: diagram ? 'mermaid' : l, text: dedent(lines).join('\n') };
 }
 
 export function parseMarkdown(source: unknown): MdBlock[] {
@@ -82,9 +96,26 @@ export function parseMarkdown(source: unknown): MdBlock[] {
       flush();
       const mark = fence[1];
       const body: string[] = [];
+      const info = t.slice(fence[0].length).trim();
+      // Opened and closed on one line.
+      if (info.endsWith(mark)) {
+        out.push(codeBlock(fence[2], info.slice(0, -mark.length).trim(), []));
+        continue;
+      }
       i++;
       while (i < lines.length && !lines[i].trim().startsWith(mark)) body.push(lines[i++]);
-      out.push({ t: 'code', lang: fence[2].toLowerCase(), text: dedent(body).join('\n') });
+      out.push(codeBlock(fence[2], info, body));
+      continue;
+    }
+
+    // A diagram without any fence: up to the next blank line or heading.
+    if (DIAGRAM_START.test(t) || (t.toLowerCase() === 'mermaid' && DIAGRAM_START.test(lines[i + 1]?.trim() ?? ''))) {
+      flush();
+      if (t.toLowerCase() === 'mermaid') i++;
+      const body: string[] = [];
+      while (i < lines.length && lines[i].trim() && !HEADING.test(lines[i].trim())) body.push(lines[i++]);
+      i--;
+      out.push({ t: 'code', lang: 'mermaid', text: dedent(body).join('\n') });
       continue;
     }
 
@@ -217,6 +248,8 @@ export function parseMarkdown(source: unknown): MdBlock[] {
   imports: [NgTemplateOutlet, MermaidDiagram],
   styles: `
     :host { display: block; line-height: var(--lh-body); overflow-wrap: anywhere; }
+    /* --md-measure: longest text line; diagrams may use the whole width. */
+    :host > :not(app-mermaid) { max-width: var(--md-measure, none); }
     p, ul, ol, blockquote, .scroll { margin: 0 0 0.75em; }
     p { white-space: pre-line; }
     :host > :last-child { margin-bottom: 0; }

@@ -1,4 +1,4 @@
-import { Observable, combineLatest, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, concatMap, first, from, map, of, switchMap } from 'rxjs';
 import { SyllabusNode } from '../core/api/api.models';
 import { CatalogService } from '../core/api/catalog.service';
 import { PracticeApi } from '../core/api/practice.service';
@@ -47,13 +47,21 @@ export function loadTopicContext(
       if (!cat || !exam) return of(null);
       const base = { categoryId: cat.id, categoryLabel: categoryName(cat, t), examId: exam.id, examName: exam.name };
       if (k.scope === 'node') {
-        const subject = syllabus.subjects.find((s) => s.id === k.subjectId);
-        if (!subject) return of(null);
-        return practiceApi.tree(exam.id, subject.id).pipe(
-          map((tree) => {
-            const leaf = (tree ? findPath(tree.nodes, k.id) : null)?.at(-1);
-            return leaf ? { ...base, subjectId: subject.id, subjectName: subject.name, leaf } : null;
-          }),
+        // Without ?subject= (e.g. a link from My Library) look the node up in
+        // each subject's tree (trees are cached) and take the first match.
+        const subjects = k.subjectId ? syllabus.subjects.filter((s) => s.id === k.subjectId) : syllabus.subjects;
+        if (!subjects.length) return of(null);
+        return from(subjects).pipe(
+          concatMap((subject) =>
+            practiceApi.tree(exam.id, subject.id).pipe(
+              catchError(() => of(null)),
+              map((tree): TopicContextData | null => {
+                const leaf = (tree ? findPath(tree.nodes, k.id) : null)?.at(-1);
+                return leaf ? { ...base, subjectId: subject.id, subjectName: subject.name, leaf } : null;
+              }),
+            ),
+          ),
+          first((d): d is TopicContextData => d !== null, null),
         );
       }
       const subject = syllabus.subjects.find((s) => s.topics.some((tp) => tp.id === k.id));

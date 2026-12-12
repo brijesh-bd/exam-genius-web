@@ -50,7 +50,7 @@ export interface TopicStatus {
   notes?: { read: boolean; at: string };
   revision?: { viewed: boolean; revised: boolean; at: string };
   practice?: { attempts: number; bestCorrect: number; bestTotal: number; at: string };
-  mock?: { attempts: number; lastScore: number; lastMax: number; at: string };
+  mock?: { attempts: number; lastScore: number; lastMax: number; bestScore: number; bestMax: number; at: string };
 }
 
 export interface SubjectStatus {

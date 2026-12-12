@@ -89,6 +89,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--color-pr
   color: var(--color-text-muted);
   background: var(--color-bg);
   border-radius: var(--radius-full);
+  &.no-diagram { display: inline-flex; gap: var(--space-1); align-items: center; color: var(--color-danger-ink); background: var(--color-danger-soft); }
   &.lite { color: var(--color-warning-ink); background: var(--color-warning-soft); }
 }
 .clamp { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { PlanStore } from './plan-store';
-import { isPro, isTrial, setsLeft } from './plans-logic';
+import { isPro } from './plans-logic';
 
-/** Profile card: current plan, today's free sets or Pro expiry, link to Plans. Hidden if the plan can't load. */
+/** Profile card: current plan, what Free includes or Pro expiry. Hidden if the plan can't load. */
 @Component({
   selector: 'app-my-plan-card',
-  imports: [RouterLink, Icon, Skeleton],
+  imports: [Icon, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = store.state();
@@ -22,7 +21,6 @@ import { isPro, isTrial, setsLeft } from './plans-logic';
           <h2 id="plan-title">{{ t('plans.myPlan') }}: {{ t(pro() ? 'plans.pro' : 'plans.free') }}</h2>
           <p>{{ line() }}</p>
         </div>
-        <a class="go" routerLink="/plans">{{ t(pro() ? 'plans.see' : 'plans.upgrade') }}</a>
       </section>
     }
   `,
@@ -41,12 +39,6 @@ import { isPro, isTrial, setsLeft } from './plans-logic';
     .text { flex: 1; min-width: 180px; }
     h2 { margin: 0; font-size: var(--fs-base); }
     p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
-    .go {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4);
-      font-weight: 600; color: var(--color-on-primary); text-decoration: none;
-      background: var(--color-primary); border-radius: var(--radius-md);
-    }
-    .go:hover { background: var(--color-primary-hover); }
   `,
 })
 export class MyPlanCard {
@@ -71,11 +63,8 @@ export class MyPlanCard {
       const date = s.expiresAt
         ? new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium' }).format(new Date(s.expiresAt))
         : '';
-      return this.t(isTrial(s) ? 'plans.trialUntil' : 'plans.proUntil', { date });
+      return this.t('plans.proUntil', { date });
     }
-    return this.t('plans.setsLeft', {
-      left: this.i18n.number(setsLeft(s) ?? 0),
-      total: this.i18n.number(s.limits.setsPerDay ?? 0),
-    });
+    return this.t('plans.freeLine');
   });
 }

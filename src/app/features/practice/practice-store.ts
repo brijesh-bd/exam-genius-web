@@ -7,6 +7,14 @@ import { PracticeApi } from '../../core/api/practice.service';
 /** Set sizes offered by the Flutter app (default 10). */
 export const SET_SIZES = [5, 10, 20, 30, 40] as const;
 export const DEFAULT_SET_SIZE = 10;
+/** Largest set the server makes. */
+export const MAX_SET_SIZE = 40;
+
+/** Levels of the exam page's practice panel (?level=). */
+export const PRACTICE_LEVELS = ['mixed', 'easy', 'medium', 'hard'] as const;
+export type PracticeLevel = (typeof PRACTICE_LEVELS)[number];
+/** Level asked for when the URL has none. */
+export const DEFAULT_LEVEL: PracticeLevel = 'medium';
 
 /** What is practised: a flat syllabus topic, or a leaf node of a concept tree. */
 export interface PracticeTarget {
@@ -23,6 +31,8 @@ export type PracticePhase = 'setup' | 'generating' | 'error' | 'answering' | 'su
 export interface PracticeState {
   phase: PracticePhase;
   count: number;
+  /** Missing until one is chosen: DEFAULT_LEVEL. */
+  level?: PracticeLevel;
   language: PracticeLanguage;
   /** Same key on every retry / return: the backend returns the set it already made. */
   requestKey: string | null;
@@ -113,6 +123,10 @@ export class PracticeStore {
     this.patch(target, { count });
   }
 
+  setLevel(target: PracticeTarget, level: PracticeLevel): void {
+    this.patch(target, { level });
+  }
+
   /** Starts a new set (new requestKey). */
   start(target: PracticeTarget, language: PracticeLanguage, count?: number): void {
     const e = this.entry(target, language);
@@ -121,6 +135,7 @@ export class PracticeStore {
     this.update(e, {
       ...initial(language),
       count: count ?? s.count,
+      level: s.level,
       phase: 'generating',
       requestKey: newRequestKey(),
       generationStartedAt: Date.now(),
@@ -224,7 +239,7 @@ export class PracticeStore {
   reset(target: PracticeTarget, language: PracticeLanguage): void {
     const e = this.entry(target, language);
     e.sub?.unsubscribe();
-    this.update(e, { ...initial(language), count: e.state().count });
+    this.update(e, { ...initial(language), count: e.state().count, level: e.state().level });
   }
 
   private generate(e: Entry): void {
@@ -234,9 +249,10 @@ export class PracticeStore {
     const topicIds = t.scope === 'topic' ? [t.id] : [];
     const nodeIds = t.scope === 'node' ? [t.id] : [];
     const requestKey = s.requestKey ?? newRequestKey();
+    const difficulty = s.level ?? DEFAULT_LEVEL;
     // Bank only: the server serves approved questions (404 coming_soon when there are none).
     e.sub = this.api
-      .availability({ examId: t.examId, topicIds, nodeIds, subjectId: t.subjectId, language: s.language })
+      .availability({ examId: t.examId, topicIds, nodeIds, subjectId: t.subjectId, language: s.language, difficulty })
       .pipe(
         switchMap((avail) => {
           this.update(e, { ...e.state(), available: avail.available });
@@ -247,7 +263,7 @@ export class PracticeStore {
             topicIds,
             subjectId: t.scope === 'node' ? t.subjectId : undefined,
             selectedNodeIds: nodeIds,
-            difficulty: 'medium',
+            difficulty,
             count: s.count,
             level: 'exam',
             source: 'bank',

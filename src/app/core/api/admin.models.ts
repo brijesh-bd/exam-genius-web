@@ -17,7 +17,7 @@ export interface AdminOverview {
   signups?: Period;
   activeUsers?: Period;
   users?: { total?: number; suspended?: number };
-  subscriptions?: { active?: number; trial?: number; pro?: number };
+  subscriptions?: { active?: number; pro?: number };
   openReports?: number;
   generatedAt?: string;
 }

@@ -1,0 +1,111 @@
+<header class="head">
+  <div class="head-top">
+    <p class="eyebrow">{{ t(kind() === 'practice' ? 'examHome.tabPractice' : 'practicePanel.chapterTest') }}</p>
+    <button type="button" class="close" [attr.aria-label]="t('common.close')" [title]="t('common.close')" (click)="closed.emit()">
+      <ui-icon name="x" [size]="18" />
+    </button>
+  </div>
+  <h2 class="title" [lang]="titleLang()">{{ title() }}</h2>
+</header>
+
+@if (unit().locked) {
+  <app-pro-upsell [flat]="true" />
+} @else {
+  <dl class="facts">
+    @if (kind() === 'practice') {
+      @let p = pool.state();
+      @if (p.status !== 'error') {
+        <div class="fact">
+          <dt>{{ t('practicePanel.pool') }}</dt>
+          <dd>
+            @if (p.status === 'ok') { {{ i18n.number(p.data.available) }} } @else { <ui-skeleton width="48px" height="24px" /> }
+          </dd>
+        </div>
+      }
+      <div class="fact">
+        <dt>{{ t('practicePanel.best') }}</dt>
+        @if (practised(); as d) {
+          <dd>{{ i18n.number(d.bestCorrect) }}/{{ i18n.number(d.bestTotal) }}</dd>
+          <dd class="sub">{{ t('practicePanel.attempts', { n: i18n.number(d.attempts) }) }}@if (date(d.at); as on) { · {{ on }} }</dd>
+        } @else {
+          <dd class="none">{{ t('practicePanel.notYet') }}</dd>
+        }
+      </div>
+    } @else {
+      <div class="fact">
+        <dt>{{ t('practicePanel.questions') }}</dt>
+        <dd>{{ i18n.number(count()) }}</dd>
+      </div>
+      <div class="fact">
+        <dt>{{ t('practicePanel.time') }}</dt>
+        <dd>{{ t('mock.nMinutes', { n: i18n.number(minutes()) }) }}</dd>
+      </div>
+      <div class="fact">
+        <dt>{{ t('practicePanel.marking') }}</dt>
+        <dd>{{ marking() }}</dd>
+      </div>
+      <div class="fact">
+        <dt>{{ t('practicePanel.best') }}</dt>
+        @if (tested(); as d) {
+          <dd>{{ i18n.number(d.bestScore) }}/{{ i18n.number(d.bestMax) }}</dd>
+          <dd class="sub">{{ t('examHome.lastScore', { n: i18n.number(d.lastScore), total: i18n.number(d.lastMax) }) }}</dd>
+          <dd class="sub">{{ t('practicePanel.attempts', { n: i18n.number(d.attempts) }) }}@if (date(d.at); as on) { · {{ on }} }</dd>
+        } @else {
+          <dd class="none">{{ t('practicePanel.notYet') }}</dd>
+        }
+      </div>
+    }
+  </dl>
+
+  <fieldset class="group">
+    <legend>{{ t('practice.howMany') }}</legend>
+    <div class="chips">
+      @for (n of counts(); track n) {
+        <label class="chip" [class.checked]="count() === n && !customText()">
+          <input type="radio" name="panel-count" [value]="n" [checked]="count() === n && !customText()" (change)="pick(n)" />
+          {{ i18n.number(n) }}
+        </label>
+      }
+      @if (customMax(); as max) {
+        <label class="custom">
+          <span>{{ t('practicePanel.custom', { max: i18n.number(max) }) }}</span>
+          <input #custom type="number" inputmode="numeric" min="1" step="1" [max]="max" [value]="customText()"
+                 (input)="typeCount(custom.value)" (change)="fixCount(custom.value)" />
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (kind() === 'practice') {
+    <fieldset class="group">
+      <legend>{{ t('practicePanel.level') }}</legend>
+      <div class="chips">
+        @for (l of levels(); track l) {
+          <label class="chip" [class.checked]="level() === l">
+            <input type="radio" name="panel-level" [value]="l" [checked]="level() === l" (change)="setLevel(l)" />
+            {{ t(levelLabel[l]) }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  }
+
+  @if (kind() === 'practice') {
+    <ui-lang-choice [label]="t('practice.langLabel')" [value]="lang()" (valueChange)="lang.set($event)" />
+  }
+
+  @if (empty() || (kind() === 'mock' && soon())) {
+    <p class="note" role="status">
+      <ui-icon name="clock" [size]="16" />{{ t(level() === 'mixed' || kind() === 'mock' ? 'practicePanel.noQuestions' : 'practicePanel.noQuestionsLevel') }}
+    </p>
+  }
+
+  @let start = empty() ? null : link();
+  @if (start && kind() === 'practice') {
+    <ui-button size="lg" [fullWidth]="true" (click)="startPractice()"><ui-icon name="pencil" [size]="18" />{{ t('practice.start') }}</ui-button>
+  } @else if (start) {
+    <a class="start" [routerLink]="start.commands" [queryParams]="start.queryParams"><ui-icon name="clipboard" [size]="18" />{{ t('examHome.startFull') }}</a>
+  } @else {
+    <ui-button size="lg" [fullWidth]="true" [disabled]="true">{{ t(kind() === 'practice' ? 'practice.start' : 'examHome.startFull') }}</ui-button>
+  }
+}

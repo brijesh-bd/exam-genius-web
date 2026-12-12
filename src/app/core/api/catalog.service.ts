@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 import { Observable, map, shareReplay, tap } from 'rxjs';
 import { Exam, ExamCategory, ExamSyllabus } from './api.models';
 import { apiUrl } from './api-url';
+import { AuthService } from '../auth/auth.service';
 
 /**
  * Static catalogue data (exams, syllabus). Cached in memory for the session;
@@ -13,6 +14,18 @@ export class CatalogService {
   private readonly http = inject(HttpClient);
   private categories$?: Observable<ExamCategory[]>;
   private readonly syllabi = new Map<string, Observable<ExamSyllabus>>();
+
+  constructor() {
+    // Syllabus topics carry this student's Free / Pro `locked` flags: another
+    // student (sign in / out) gets a fresh copy.
+    const auth = inject(AuthService);
+    let userId: string | null | undefined;
+    effect(() => {
+      const id = auth.user()?.id ?? null;
+      if (userId !== undefined && id !== userId) this.syllabi.clear();
+      userId = id;
+    });
+  }
 
   categories(): Observable<ExamCategory[]> {
     this.categories$ ??= this.http.get<{ categories: ExamCategory[] }>(apiUrl('/exams')).pipe(

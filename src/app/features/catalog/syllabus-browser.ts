@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { AvailabilityMap } from '../../core/api/content.models';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { SyllabusNode } from '../../core/api/api.models';
+import { Params, Router, RouterLink } from '@angular/router';
+import { SyllabusNode, Topic } from '../../core/api/api.models';
 import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { filterByName, matches } from '../../shared/search';
 import { Leaf, isLeaf, leavesOf, visibleChapters } from '../../shared/syllabus-tree';
+import { ProPrompt } from '../../shared/pro/pro-dialog';
 import { Icon, IconName } from '../../shared/ui/icon';
 import { SearchBox } from '../../shared/ui/search-box';
 import { StateMessage } from '../../shared/ui/state-message';
-import { ExamTab, Link, StudyUnit, TabContext, UnitStatus, actionFor, comingSoon, isImportant, perChapter, statusFor } from './exam-home-logic';
+import { Place, panelLink } from './exam-links';
+import { ExamTab, StudyUnit, TabContext, UnitStatus, actionFor, comingSoon, isImportant, perChapter, statusFor } from './exam-home-logic';
 
 interface ChapterRow {
   node: SyllabusNode;
@@ -18,13 +20,15 @@ interface ChapterRow {
 }
 
 interface Action {
-  link: Link | null;
+  link: { commands: readonly string[]; queryParams: Params } | null;
   status: UnitStatus | null;
   soon: boolean;
-  /** Inline reading: the link only sets ?read= on this page (merged). */
+  /** Opens beside this list (?read=): a light button. */
   merge: boolean;
   /** Id shown in the reader pane when this button is used (inline reading only). */
   readId: string | null;
+  /** Needs Pro: the button opens the upgrade dialog instead. */
+  locked: boolean;
 }
 
 const BUTTON: Record<ExamTab, { label: I18nKey; aria: I18nKey; icon: IconName }> = {
@@ -50,11 +54,13 @@ const BUTTON: Record<ExamTab, { label: I18nKey; aria: I18nKey; icon: IconName }>
 export class SyllabusBrowser {
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
+  private readonly prompt = inject(ProPrompt);
+  private readonly router = inject(Router);
 
   readonly tab = input.required<ExamTab>();
   /** Concept tree chapters, or null for a subject without a tree (flat topics). */
   readonly nodes = input<readonly SyllabusNode[] | null>(null);
-  readonly topics = input<readonly { id: string; name: string }[]>([]);
+  readonly topics = input<readonly Topic[]>([]);
   readonly ctx = input.required<TabContext>();
   /** Published content per node (GET /content/availability); null = unknown. */
   readonly availability = input<AvailabilityMap | null>(null);
@@ -62,10 +68,14 @@ export class SyllabusBrowser {
   readonly open = input<string | null>(null);
   readonly openChange = output<string | null>();
   /**
-   * Notes / Quick Revision on md+: the button opens the content in the
-   * reader pane beside this list (?read=) instead of going to another page.
+   * md+: the button opens the content (Notes / Quick Revision) or the start
+   * panel (Practice / Mock Test) in the pane beside this list (?read=)
+   * instead of going to another page.
    */
   readonly inline = input(false);
+  /** The exam page's address and place: rows open under it. */
+  readonly base = input.required<readonly string[]>();
+  readonly place = input<Place>({});
   /** Id open in the reader pane (its button is highlighted). */
   readonly reading = input<string | null>(null);
 
@@ -76,6 +86,14 @@ export class SyllabusBrowser {
   protected readonly isImportant = isImportant;
 
   constructor() {
+    // Previous / Next in the reader: the row being read scrolls into view
+    // (its chapter opens through ?open=, so wait for that render).
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect(() => {
+      if (!this.reading()) return;
+      this.open();
+      setTimeout(() => host.querySelector('.btn.on')?.closest('li')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    });
     // A new subject starts with a fresh search.
     effect(() => {
       this.ctx().subjectId;
@@ -101,7 +119,23 @@ export class SyllabusBrowser {
 
   protected readonly resultCount = computed(() => (this.nodes() ? this.chapters().length : this.flat().length));
 
-  protected act(id: string, scope: StudyUnit['scope'], node: SyllabusNode | null = null): Action {
+  /** Free plan (some rows need Pro): the free chapter gets a FREE badge. Pro sees no badges. */
+  protected readonly planLimited = computed(() => {
+    const nodes = this.nodes();
+    return nodes ? visibleChapters(nodes).some((n) => n.locked) : this.topics().some((t) => t.locked);
+  });
+
+  /** Practice / Mock Test beside the list: the pane shows the picked row's panel. */
+  private readonly panel = computed(() => this.inline() && (this.tab() === 'practice' || this.tab() === 'mock'));
+
+  /** Locked row or button: the upgrade card in the pane (practice / tests), else the "unlocks with Pro" dialog. */
+  protected showPro(id: string): void {
+    if (this.panel()) void this.router.navigate([...this.base()], { queryParams: { ...this.place(), read: id } });
+    else this.prompt.show('chapter');
+  }
+
+  protected act(id: string, scope: StudyUnit['scope'], node: SyllabusNode | null = null, locked = false): Action {
+    if (locked) return { link: null, status: null, soon: false, merge: false, readId: id, locked: true };
     const u: StudyUnit = { id, scope, testCount: node?.testDefaults?.count };
     const link = actionFor(this.tab(), u, this.ctx());
     const base = {
@@ -109,9 +143,11 @@ export class SyllabusBrowser {
       soon: comingSoon(this.tab(), u, this.ctx(), this.availability()),
     };
     // Notes: ['/notes', examId, id]; revision: ['/revision', examId, chapterTopic].
-    const readId = this.inline() && link && (this.tab() === 'notes' || this.tab() === 'revision') ? (link.commands[2] ?? null) : null;
-    if (readId) return { ...base, link: { commands: [], queryParams: { read: readId } }, merge: true, readId };
-    return { ...base, link, merge: false, readId: null };
+    // Practice / Mock Test: the row's own id (the panel builds the start link).
+    const readId = !this.inline() || !link ? null : this.panel() ? id : (link.commands[2] ?? null);
+    if (readId) return { ...base, link: { commands: this.base(), queryParams: { ...this.place(), read: readId } }, merge: true, readId, locked: false };
+    const own = link && (this.tab() === 'practice' || this.tab() === 'mock') ? panelLink(this.base(), { ...this.place(), read: id }, link) : link;
+    return { ...base, link: own, merge: false, readId: null, locked: false };
   }
 
   protected isOpen(id: string): boolean {

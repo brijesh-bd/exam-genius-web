@@ -21,6 +21,15 @@
   span { display: inline-flex; align-items: center; gap: var(--space-1); }
 }
 
+.seen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
 // Question navigator: one scrollable row.
 .palette {
   display: flex;

@@ -11,6 +11,8 @@
       }
       <ui-skeleton height="140px" radius="var(--radius-lg)" />
     </div>
+  } @else if (s.status === 'error' && proRequired(s.error)) {
+    <app-pro-upsell />
   } @else if (s.status === 'error') {
     <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
               [retryLabel]="t('common.retry')" (retry)="load.reload()">
@@ -24,9 +26,6 @@
       @if (c.publishedAt) {
         <p class="muted">{{ t('revision.updated', { date: date(c.publishedAt) }) }}</p>
       }
-      @if (c.fallbackLang) {
-        <p class="muted small">{{ t('content.fallbackLang') }}</p>
-      }
       <div class="tools">
         <button type="button" class="tool" [class.on]="revised()" [attr.aria-pressed]="revised()" [disabled]="saving() !== null" (click)="toggleRevised()">
           <ui-icon name="check" [size]="16" />{{ t(revised() ? 'revision.revised' : 'revision.markRevised') }}
@@ -39,9 +38,7 @@
       <p class="error" role="alert"><ui-icon name="alert" [size]="16" />{{ i18n.apiError(flagError()) }}</p>
     }
 
-    <article class="content" [lang]="c.lang">
-      <app-md [text]="c.markdown" [headingBase]="1" />
-    </article>
+    <app-note-body [text]="c.markdown" [lang]="c.lang" [fallback]="!!c.fallbackLang" />
 
     @if (!revised()) {
       <ui-button [loading]="saving() === 'revised'" (click)="toggleRevised()">{{ t('revision.markRevised') }}</ui-button>

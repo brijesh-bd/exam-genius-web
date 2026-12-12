@@ -6,29 +6,30 @@ export interface PlanOffer {
   popular?: boolean;
 }
 
-/** Limits of the current plan (null / missing = not limited that way). */
+/** What the current plan allows. Attempts are never limited (null / missing = not limited). */
 export interface PlanLimits {
-  /** Practice sets per day (bank + AI together). */
-  setsPerDay?: number | null;
-  /** AI sets per day; 0 = AI not in the plan, null = no separate cap. */
-  aiSetsPerDay?: number | null;
-  questionsPerDay?: number | null;
   maxQuestionsPerSet: number;
   maxSaved?: number | null;
   freshAi?: boolean;
   customCount?: boolean;
+  /** Free plan: the first N chapters of every subject are open; null = all (Pro). */
+  freeChaptersPerSubject?: number | null;
+}
+
+/** Full-length tests: Free = a few per account; total null = no limit (Pro). */
+export interface FullMockAllowance {
+  total: number | null;
+  used: number;
+  left: number | null;
 }
 
 /** GET /subscription — the server is the source of truth. */
 export interface SubscriptionStatus {
   tier: 'free' | 'pro' | string;
-  /** 'trial' | 'manual' | 'purchase' when Pro. */
+  /** 'manual' | 'purchase' when Pro. */
   source?: string | null;
   expiresAt?: string | null;
-  trialAvailable?: boolean;
-  trialDays?: number;
   limits: PlanLimits;
-  usageToday?: { sets?: number; questions?: number; aiSets?: number };
-  resetsAt?: string;
+  fullMocks?: FullMockAllowance;
   offers?: PlanOffer[];
 }

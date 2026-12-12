@@ -4,7 +4,7 @@ import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { apiUrl } from './api-url';
 import { SubscriptionStatus } from './subscription.models';
 
-/** Plan status and the one-time free trial, as the Flutter app uses them. */
+/** Plan status (Free / Pro). */
 @Injectable({ providedIn: 'root' })
 export class SubscriptionApi {
   private readonly http = inject(HttpClient);
@@ -25,9 +25,5 @@ export class SubscriptionApi {
         return get;
       }),
     );
-  }
-
-  startTrial(): Observable<SubscriptionStatus> {
-    return this.http.post<SubscriptionStatus>(apiUrl('/subscription/trial'), {});
   }
 }

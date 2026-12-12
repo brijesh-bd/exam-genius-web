@@ -5,6 +5,8 @@
     <!--
     Strict CSP. No inline scripts or eval; Trusted Types blocks string-to-HTML
     DOM sinks except through Angular's own sanitising policies.
+    Policies default / dompurify / eg-diagram belong to the Mermaid diagrams
+    (shared/ui/mermaid-diagram.ts); "default" refuses every string with markup.
     connect-src 'self': the API is same-origin (dev proxy / prod reverse proxy).
     The hosting server should ALSO send this policy as a header, adding
     `frame-ancestors 'none'` (not allowed in a meta tag). See README.
@@ -13,7 +15,7 @@
   -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types angular angular#bundler"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types angular angular#bundler default dompurify eg-diagram"
     />
     <meta name="referrer" content="no-referrer" />
     <title>ExamGenius AI</title>

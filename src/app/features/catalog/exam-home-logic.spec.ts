@@ -15,6 +15,7 @@ import {
   progressOf,
   savePlace,
   statusFor,
+  testMarking,
   testMinutes,
   unitsOf,
   verifiedStages,
@@ -38,7 +39,7 @@ const status: SubjectStatus = {
   chapterOf: { 'rm.ns': 'quant.ns', 'rm.ns.a': 'quant.ns', 'rm.ns.b': 'quant.ns', 'rm.avg': 'quant.avg' },
   statuses: {
     'rm.ns.a': { notes: { read: true, at: '' }, practice: { attempts: 3, bestCorrect: 8, bestTotal: 10, at: '' } },
-    'quant.ns': { revision: { viewed: true, revised: false, at: '' }, mock: { attempts: 1, lastScore: 18, lastMax: 25, at: '' } },
+    'quant.ns': { revision: { viewed: true, revised: false, at: '' }, mock: { attempts: 1, lastScore: 18, lastMax: 25, bestScore: 20, bestMax: 25, at: '' } },
   },
 };
 
@@ -47,6 +48,19 @@ const pattern = (over: Partial<ExamPattern> = {}): ExamPattern => ({
 });
 
 const ctx: TabContext = { examId: 'rrb_ntpc', subjectId: 'quant', status, practiceCount: 5, testCount: 50, pattern: pattern() };
+
+describe('exam home: chapter test marking', () => {
+  const sec = (subjectId: string, marksPerQuestion: number, negativePerQuestion: number) =>
+    ({ name: subjectId, subjectId, questions: 25, marksPerQuestion, negativePerQuestion, available: 0 });
+
+  it('uses the chapter, then the subject section, then the first verified section, then the default', () => {
+    const list = [pattern({ available: false, sections: [sec('quant', 9, 9)] }), pattern({ sections: [sec('gk', 2, 0.5), sec('quant', 1, 0)] })];
+    expect(testMarking({ marks: 3, negative: 1 }, list, 'quant')).toEqual({ marks: 3, negative: 1 });
+    expect(testMarking(undefined, list, 'quant')).toEqual({ marks: 1, negative: 0 });
+    expect(testMarking(undefined, list, 'english')).toEqual({ marks: 2, negative: 0.5 });
+    expect(testMarking(undefined, [], 'quant')).toEqual({ marks: 1, negative: 0.25 });
+  });
+});
 
 describe('exam home: tabs and rows', () => {
   it('reads only known tabs', () => {

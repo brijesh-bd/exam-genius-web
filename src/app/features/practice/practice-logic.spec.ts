@@ -123,6 +123,18 @@ describe('PracticeStore', () => {
     expect(b.calls[0].language).toBe('hi');
   });
 
+  it('asks for the chosen level and keeps it for "Practice again"', () => {
+    const { store, calls } = setup(50, () => of(session));
+    store.start(target, 'en');
+    expect(calls[0].difficulty).toBe('medium');
+    store.reset(target, 'en');
+    store.setLevel(target, 'hard');
+    store.start(target, 'en');
+    store.reset(target, 'en');
+    store.start(target, 'en');
+    expect(calls.slice(1).map((c) => c.difficulty)).toEqual(['hard', 'hard']);
+  });
+
   it('resumes a set by id with its saved answers and syncs new answers to the server', () => {
     vi.useFakeTimers();
     try {

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiErrorBody } from '../../core/api/api.models';
+import { ApiErrorBody, QuestionReview } from '../../core/api/api.models';
 import {
   MockDifficulty,
   MockKind,
@@ -49,6 +49,55 @@ export function sectionRanges(sections: readonly MockSection[] | undefined, tota
   // Questions past the declared sections belong to the last one.
   out[out.length - 1][1] = Math.max(out[out.length - 1][1], total);
   return out;
+}
+
+/** One row of the summary shown before submit. */
+export interface SectionSummary {
+  name: string | null;
+  total: number;
+  counts: Record<CbtStatus, number>;
+}
+
+export function sectionSummary(s: CbtState, ids: readonly string[], sections: readonly MockSection[] | undefined): SectionSummary[] {
+  const ranges = sectionRanges(sections, ids.length);
+  const named = (sections ?? []).filter((x) => x.questions > 0);
+  return ranges.map(([from, to], i) => ({
+    name: ranges.length > 1 ? (named[i]?.name ?? null) : null,
+    total: to - from,
+    counts: statusCounts(s, ids.slice(from, to)),
+  }));
+}
+
+export interface SectionScore {
+  name: string;
+  total: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  score: number;
+  maxScore: number;
+}
+
+/** Score of every section from the reviewed questions; [] for a test without sections. */
+export function sectionScores(reviews: readonly QuestionReview[]): SectionScore[] {
+  const rows = new Map<string, SectionScore>();
+  for (const r of reviews) {
+    if (!r.section) continue;
+    const row = rows.get(r.section) ?? { name: r.section, total: 0, correct: 0, wrong: 0, skipped: 0, score: 0, maxScore: 0 };
+    rows.set(r.section, row);
+    row.total++;
+    row.maxScore += r.marks ?? 0;
+    if (r.selectedIndex === null) row.skipped++;
+    else if (r.selectedIndex === r.correctIndex) {
+      row.correct++;
+      row.score += r.marks ?? 0;
+    } else {
+      row.wrong++;
+      row.score -= r.negative ?? 0;
+    }
+  }
+  const round = (v: number) => Math.round(v * 100) / 100;
+  return [...rows.values()].map((r) => ({ ...r, score: round(r.score), maxScore: round(r.maxScore) }));
 }
 
 /** Officially timed sections: every section has minutes and they add up to the whole test. */

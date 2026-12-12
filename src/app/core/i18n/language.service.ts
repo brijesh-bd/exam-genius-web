@@ -18,15 +18,12 @@ const API_MESSAGES: Record<string, I18nKey> = {
 /** Backend error codes (practice limits, syllabus rules) mapped to translated keys. */
 const API_CODES: Record<string, I18nKey> = {
   BANK_INSUFFICIENT: 'api.bankInsufficient',
-  DAILY_SETS: 'api.dailySets',
-  DAILY_AI_SETS: 'api.dailyAiSets',
   AI_NOT_IN_PLAN: 'api.aiNotInPlan',
-  DAILY_QUESTIONS: 'api.dailyQuestions',
   SET_SIZE: 'api.setSize',
   AI_HOURLY_LIMIT: 'api.aiHourly',
   NOT_LEAF: 'api.notLeaf',
   MULTIPLE_NODES: 'api.notLeaf',
-  DAILY_MOCKS: 'api.dailyMocks',
+  PRO_REQUIRED: 'api.proRequired',
   PATTERN_UNAVAILABLE: 'api.patternUnavailable',
   PAPER_UNAVAILABLE: 'api.paperUnavailable',
   MOCK_INSUFFICIENT: 'api.mockInsufficient',

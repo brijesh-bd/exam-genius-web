@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { adminGuard, permissionGuard } from './features/admin/admin-guard';
+import { intoExamPage } from './features/catalog/exam-links';
 import { toExamPage } from './features/catalog/exam-redirect';
+
+/** A running set or test asks before it is left. */
+const canLeave = (c: { canLeave?: () => boolean | Promise<boolean> } | null) => c?.canLeave?.() ?? true;
 
 export const routes: Routes = [
   {
@@ -21,6 +25,14 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Create account · ExamGenius AI',
     loadComponent: () => import('./features/auth/register').then((m) => m.Register),
+  },
+  {
+    // Full-length test: the whole screen, without the app's header and navigation.
+    path: 'mock-tests/exam/:sessionId',
+    title: 'Mock test · ExamGenius AI',
+    canActivate: [authGuard],
+    canDeactivate: [canLeave],
+    loadComponent: () => import('./features/mock-test/mock-exam').then((m) => m.MockExamPage),
   },
   {
     // Signed-in area.
@@ -55,6 +67,35 @@ export const routes: Routes = [
         path: 'exams/:category/:examId',
         title: 'Syllabus · ExamGenius AI',
         loadComponent: () => import('./features/catalog/exam-syllabus').then((m) => m.ExamSyllabus),
+        // Practice sets and chapter tests open in the page's right panel.
+        children: [
+          {
+            path: 'practice/:topicId',
+            title: 'Practice · ExamGenius AI',
+            data: { embedded: true },
+            canDeactivate: [canLeave],
+            loadComponent: () => import('./features/practice/practice-page').then((m) => m.PracticePage),
+          },
+          {
+            path: 'test/start',
+            title: 'Instructions · ExamGenius AI',
+            data: { embedded: true },
+            loadComponent: () => import('./features/mock-test/mock-start').then((m) => m.MockStartPage),
+          },
+          {
+            path: 'test/exam/:sessionId',
+            title: 'Mock test · ExamGenius AI',
+            data: { embedded: true },
+            canDeactivate: [canLeave],
+            loadComponent: () => import('./features/mock-test/mock-exam').then((m) => m.MockExamPage),
+          },
+          {
+            path: 'test/result/:resultId',
+            title: 'Mock test result · ExamGenius AI',
+            data: { embedded: true },
+            loadComponent: () => import('./features/mock-test/mock-result').then((m) => m.MockResultPage),
+          },
+        ],
       },
       // Before practice/:examId/:topicId, which would otherwise match these.
       {
@@ -83,7 +124,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/library/category-library').then((m) => m.CategoryLibraryPage),
       },
       {
+        // Opens in the exam page (its own page only for an exam missing from the catalog).
         path: 'practice/:examId/:topicId',
+        canActivate: [intoExamPage('practice')],
+        canDeactivate: [canLeave],
         title: 'Practice · ExamGenius AI',
         loadComponent: () => import('./features/practice/practice-page').then((m) => m.PracticePage),
       },
@@ -131,15 +175,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/revision/revision-reader').then((m) => m.RevisionReaderPage),
       },
       {
+        // Full-length tests; chapter tests open in the exam page.
         path: 'mock-tests/start',
+        canActivate: [intoExamPage('test')],
         title: 'Instructions · ExamGenius AI',
         loadComponent: () => import('./features/mock-test/mock-start').then((m) => m.MockStartPage),
-      },
-      {
-        path: 'mock-tests/exam/:sessionId',
-        title: 'Mock test · ExamGenius AI',
-        canDeactivate: [(c: { canLeave?: () => boolean }) => c.canLeave?.() ?? true],
-        loadComponent: () => import('./features/mock-test/mock-exam').then((m) => m.MockExamPage),
       },
       {
         path: 'mock-tests/result/:resultId',

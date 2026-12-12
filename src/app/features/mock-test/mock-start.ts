@@ -4,12 +4,14 @@ import { Subscription } from 'rxjs';
 import { MockApi } from '../../core/api/mock.service';
 import { LanguageService, apiErrorCode } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
+import { examBase, injectPlace } from '../catalog/exam-links';
 import { isPlanLimit } from '../plans/plans-logic';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { ProUpsell, isProRequired } from '../../shared/pro/pro-upsell';
 import {
   StartSpec,
   defaultMinutes,
@@ -30,12 +32,13 @@ interface Summary {
 }
 
 /**
- * /mock-tests/start?exam=…&kind=… — test summary and instructions, then
+ * /mock-tests/start?exam=…&kind=… (full-length tests), or `test/start` in the
+ * exam page's right panel (embedded: chapter tests) — test summary and instructions, then
  * POST /mock/start (same request key on retry → the same test, never two).
  */
 @Component({
   selector: 'app-mock-start',
-  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage],
+  imports: [RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, ProUpsell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mock-start.html',
   styleUrl: './mock-start.scss',
@@ -45,9 +48,21 @@ export class MockStartPage {
   private readonly router = inject(Router);
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
+  /** 403 PRO_REQUIRED: the upgrade card instead of an error. */
+  protected readonly proRequired = isProRequired;
 
   // Query params.
   readonly exam = input<string>();
+  /** In the exam page's right panel (route data), with that page's params. */
+  readonly embedded = input(false);
+  readonly category = input<string>();
+  readonly examId = input<string>();
+  private readonly place = injectPlace();
+  protected readonly back = computed(() => {
+    const cat = this.category();
+    const exam = this.examId();
+    return this.embedded() && cat && exam ? { commands: examBase(cat, exam), queryParams: this.place() } : null;
+  });
   readonly kind = input<string>();
   readonly pattern = input<string>();
   readonly paper = input<string>();
@@ -166,7 +181,9 @@ export class MockStartPage {
       .subscribe({
         next: (session) => {
           forgetRequestKey(spec);
-          void this.router.navigate(['/mock-tests/exam', session.sessionId], { replaceUrl: true });
+          const b = this.back();
+          if (b) void this.router.navigate([...b.commands, 'test', 'exam', session.sessionId], { queryParams: b.queryParams, replaceUrl: true });
+          else void this.router.navigate(['/mock-tests/exam', session.sessionId], { replaceUrl: true });
         },
         error: (e: unknown) => {
           // A refused start made no test: the next try may use a new key.

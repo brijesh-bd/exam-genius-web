@@ -11,6 +11,7 @@ import {
   ContentUsage,
   GenerateBody,
   JobSummary,
+  PublishResult,
   PublishedContent,
   ReviewDetail,
   ReviewKind,
@@ -21,6 +22,9 @@ import {
 } from './content.models';
 
 const enc = encodeURIComponent;
+
+type QuestionText = Pick<ReviewDetail, 'question' | 'options' | 'explanation'>;
+type ReviewDetailJson = ReviewDetail & { en?: QuestionText | null; hi?: QuestionText | null };
 
 /** Published content result: null = not published yet (404 coming_soon). */
 export type ContentResult = PublishedContent | null;
@@ -63,6 +67,16 @@ export class ContentApi {
 
   unsave(id: string): Observable<unknown> {
     return this.http.delete(apiUrl(`/library/saved/${enc(id)}`));
+  }
+
+  /** Published notes read to the end (idempotent): the exam page shows ✓ Read. */
+  markRead(examId: string, nodeId: string): Observable<unknown> {
+    return this.http.post(apiUrl('/content/notes/read'), { examId, nodeId });
+  }
+
+  /** "Mark as read" switched off. */
+  unmarkRead(examId: string, nodeId: string): Observable<unknown> {
+    return this.http.delete(apiUrl('/content/notes/read'), { body: { examId, nodeId } });
   }
 }
 
@@ -117,11 +131,14 @@ export class ContentAdminApi {
   }
 
   reviewItem(kind: ReviewKind, id: string): Observable<ReviewDetail> {
-    return this.http.get<ReviewDetail>(apiUrl(`/admin/content/review/${enc(kind)}/${enc(id)}`));
+    return this.http.get<{ item: ReviewDetailJson }>(apiUrl(`/admin/content/review/${enc(kind)}/${enc(id)}`)).pipe(
+      // Bank questions keep their text per language; English first, as in the list.
+      map(({ item: { en, hi, ...item } }) => ({ ...item, ...(en ?? hi ?? {}) })),
+    );
   }
 
-  publish(items: { kind: ReviewKind; id: string }[]): Observable<{ published: number }> {
-    return this.http.post<{ published: number }>(apiUrl('/admin/content/publish'), { items });
+  publish(items: { kind: ReviewKind; id: string }[]): Observable<PublishResult> {
+    return this.http.post<PublishResult>(apiUrl('/admin/content/publish'), { items });
   }
 
   unpublish(items: { kind: ReviewKind; id: string }[]): Observable<unknown> {
@@ -130,6 +147,11 @@ export class ContentAdminApi {
 
   regenerate(kind: ReviewKind, id: string): Observable<ContentJob> {
     return this.http.post<{ job: ContentJob }>(apiUrl('/admin/content/regenerate'), { kind, id }).pipe(map((r) => r.job));
+  }
+
+  /** Makes only the diagrams of notes without a valid one; null = nothing (left) to do. */
+  fixDiagrams(target: { ids: string[] } | { all: true; examId?: string }): Observable<ContentJob | null> {
+    return this.http.post<{ job: ContentJob | null }>(apiUrl('/admin/content/diagrams/fix'), target).pipe(map((r) => r.job));
   }
 
   openReports(): Observable<number> {

@@ -45,6 +45,10 @@ export interface ApiErrorBody {
 export interface Topic {
   id: string;
   name: string;
+  /** In a free chapter of its subject (Free plan). */
+  free?: boolean;
+  /** Needs Pro for this student (server-side, per plan). */
+  locked?: boolean;
 }
 
 export interface Subject {
@@ -96,6 +100,10 @@ export interface SyllabusNode {
   priority?: 'very_high' | 'high' | 'medium' | 'normal';
   /** This chapter's own test defaults (e.g. Digital Logic: 40 questions). */
   testDefaults?: { count: number; levels?: Record<string, number>; marking?: { marks: number; negative: number } };
+  /** In a free chapter of its subject (Free plan). */
+  free?: boolean;
+  /** Needs Pro for this student (server-side, per plan). */
+  locked?: boolean;
   children: SyllabusNode[];
 }
 
@@ -134,7 +142,8 @@ export interface GenerateRequest {
   topicIds: string[];
   subjectId?: string;
   selectedNodeIds: string[];
-  difficulty: 'medium';
+  /** Used for flat topics; a tree topic's level comes from its syllabus (server). */
+  difficulty: 'mixed' | 'easy' | 'medium' | 'hard';
   count: number;
   level: 'exam';
   source: 'bank' | 'ai';
@@ -155,9 +164,17 @@ export interface PracticeQuestion {
   question: string;
   visual?: QuestionVisual;
   options: string[];
+  /** Language this text is in (a language subject stays in its own). */
+  lang?: PracticeLanguage | null;
 }
 
 /** POST /questions/generate → 201 (no answer key). */
+/** This set repeats questions the student has had before (the new ones ran out). */
+export interface PracticeAgain {
+  repeats: number;
+  unseen: number;
+}
+
 export interface PracticeSession {
   sessionId: string;
   examId: string;
@@ -166,6 +183,7 @@ export interface PracticeSession {
   requestedCount: number;
   timeLimitSeconds: number | null;
   questionSource: string | null;
+  practiceAgain?: PracticeAgain | null;
   questions: PracticeQuestion[];
   /** Saved answers of an unfinished set (resume). */
   progress?: { answers?: Record<string, number | null>; current?: number } | null;
@@ -179,6 +197,11 @@ export interface QuestionReview {
   options: string[];
   correctIndex: number;
   selectedIndex: number | null;
+  /** Mock tests: section and marks of the question. */
+  section?: string | null;
+  marks?: number | null;
+  negative?: number | null;
+  lang?: PracticeLanguage | null;
   explanation?: string | null;
   formula?: string | null;
   steps?: string[] | null;

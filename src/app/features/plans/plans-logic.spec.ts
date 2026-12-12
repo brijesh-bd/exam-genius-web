@@ -1,5 +1,5 @@
 import { PlanOffer, SubscriptionStatus } from '../../core/api/subscription.models';
-import { compareRows, isPlanLimit, isTrial, perMonth, savePercent, selectedOffer, setsLeft } from './plans-logic';
+import { compareRows, fullMocksLeft, isPlanLimit, perMonth, savePercent, selectedOffer } from './plans-logic';
 
 const offers: PlanOffer[] = [
   { id: 'm', months: 1, priceInr: 99 },
@@ -9,13 +9,13 @@ const offers: PlanOffer[] = [
 
 const free: SubscriptionStatus = {
   tier: 'free',
-  limits: { maxQuestionsPerSet: 10, setsPerDay: 2, aiSetsPerDay: 1, maxSaved: 10 },
-  usageToday: { sets: 1 },
+  limits: { maxQuestionsPerSet: 10, maxSaved: null, freeChaptersPerSubject: 1 },
+  fullMocks: { total: 1, used: 0, left: 1 },
 };
 const pro: SubscriptionStatus = {
   tier: 'pro',
-  source: 'trial',
-  limits: { maxQuestionsPerSet: 40, questionsPerDay: 300 },
+  source: 'manual',
+  limits: { maxQuestionsPerSet: 40 },
 };
 
 describe('plans logic', () => {
@@ -34,34 +34,38 @@ describe('plans logic', () => {
     expect(selectedOffer([], null)).toBeNull();
   });
 
-  it('builds the comparison for a free student', () => {
+  it('compares the free-chapter model for a free student, in order', () => {
     const rows = compareRows(free);
-    expect(rows.find((r) => r.key === 'sets')).toEqual({ key: 'sets', free: { kind: 'perDay', n: 2 }, pro: { kind: 'unlimited' } });
-    expect(rows.find((r) => r.key === 'size')?.free).toEqual({ kind: 'upTo', n: 10 });
-    expect(rows.find((r) => r.key === 'size')?.pro).toEqual({ kind: 'upTo', n: 40 });
-    expect(rows.find((r) => r.key === 'saved')?.free).toEqual({ kind: 'count', n: 10 });
-    expect(rows.find((r) => r.key === 'ai')).toEqual({ key: 'ai', free: { kind: 'perDay', n: 1 }, pro: { kind: 'unlimited' } });
+    expect(rows.map((r) => r.key)).toEqual(['chapters', 'study', 'sets', 'tests', 'full', 'lang', 'library']);
+    expect(rows.find((r) => r.key === 'chapters')).toEqual({ key: 'chapters', free: { kind: 'firstChapters', n: 1 }, pro: { kind: 'allChapters' } });
+    expect(rows.find((r) => r.key === 'study')?.free).toEqual({ kind: 'freeChapter' });
+    expect(rows.find((r) => r.key === 'sets')).toEqual({ key: 'sets', free: { kind: 'unlimitedFree' }, pro: { kind: 'unlimited' } });
+    expect(rows.find((r) => r.key === 'tests')?.free).toEqual({ kind: 'unlimitedFree' });
+    expect(rows.find((r) => r.key === 'full')).toEqual({ key: 'full', free: { kind: 'count', n: 1 }, pro: { kind: 'unlimited' } });
+    expect(rows.find((r) => r.key === 'lang')).toEqual({ key: 'lang', free: { kind: 'yes' }, pro: { kind: 'yes' } });
+    expect(rows.find((r) => r.key === 'library')).toEqual({ key: 'library', free: { kind: 'yes' }, pro: { kind: 'yes' } });
   });
 
-  it('builds the comparison for a pro student from known free defaults', () => {
+  it('uses the server numbers on Free and the known defaults on Pro', () => {
+    const more = compareRows({ ...free, limits: { ...free.limits, freeChaptersPerSubject: 2 }, fullMocks: { total: 2, used: 0, left: 2 } });
+    expect(more.find((r) => r.key === 'chapters')?.free).toEqual({ kind: 'firstChapters', n: 2 });
+    expect(more.find((r) => r.key === 'full')?.free).toEqual({ kind: 'count', n: 2 });
     const rows = compareRows(pro);
-    expect(rows.find((r) => r.key === 'sets')?.free).toEqual({ kind: 'perDay', n: 2 });
-    expect(rows.find((r) => r.key === 'saved')?.free).toEqual({ kind: 'unlimited' });
-    expect(rows.find((r) => r.key === 'size')?.pro).toEqual({ kind: 'upTo', n: 40 });
+    expect(rows.find((r) => r.key === 'chapters')?.free).toEqual({ kind: 'firstChapters', n: 1 });
+    expect(rows.find((r) => r.key === 'full')?.free).toEqual({ kind: 'count', n: 1 });
   });
 
-  it('shows "no" when AI is not in a plan', () => {
-    const rows = compareRows({ ...free, limits: { ...free.limits, aiSetsPerDay: 0 } });
-    expect(rows.find((r) => r.key === 'ai')?.free).toEqual({ kind: 'no' });
+  it('free full-length tests left', () => {
+    expect(fullMocksLeft(free)).toBe(1);
+    expect(fullMocksLeft({ ...free, fullMocks: { total: 1, used: 1, left: 0 } })).toBe(0);
+    expect(fullMocksLeft(pro)).toBeNull();
+    expect(fullMocksLeft(null)).toBeNull();
   });
 
-  it('counts free sets left and knows trials and limit errors', () => {
-    expect(setsLeft(free)).toBe(1);
-    expect(setsLeft({ ...free, usageToday: { sets: 5 } })).toBe(0);
-    expect(setsLeft(pro)).toBeNull();
-    expect(isTrial(pro)).toBe(true);
-    expect(isTrial(free)).toBe(false);
-    expect(isPlanLimit('DAILY_SETS')).toBe(true);
+  it('offers Pro for locked chapters and set sizes, never for the number of attempts', () => {
+    expect(isPlanLimit('DAILY_SETS')).toBe(false);
+    expect(isPlanLimit('DAILY_MOCKS')).toBe(false);
+    expect(isPlanLimit('PRO_REQUIRED')).toBe(true);
     expect(isPlanLimit('AI_BUSY')).toBe(false);
     expect(isPlanLimit(null)).toBe(false);
   });

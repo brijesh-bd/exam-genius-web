@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { ContentApi } from '../../core/api/content.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { loader } from '../../shared/load';
-import { Markdown } from '../../shared/markdown';
 import { Icon } from '../../shared/ui/icon';
 import { LangChoice } from '../../shared/ui/lang-choice';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { ProUpsell, isProRequired } from '../../shared/pro/pro-upsell';
 import { SaveToLibrary } from '../library/save-to-library';
-import { isConceptId, notesLink } from './notes-logic';
+import { NoteBody } from './note-body';
+import { NavLink, NavTarget, ReaderNav } from './reader-nav';
 
 export type ReaderKind = 'notes' | 'revision';
 
@@ -17,11 +17,11 @@ export type ReaderKind = 'notes' | 'revision';
  * Exam page (md+), right pane of the Notes / Quick Revision tabs: the
  * published notes or revision of the topic picked in the syllabus on the
  * left, without leaving the page. The full pages (/notes/…, /revision/…)
- * stay for phones, shared links and "open full page".
+ * stay for phones, shared links and the Library.
  */
 @Component({
   selector: 'app-content-reader',
-  imports: [RouterLink, Icon, LangChoice, Markdown, Skeleton, StateMessage, SaveToLibrary],
+  imports: [Icon, LangChoice, NoteBody, Skeleton, StateMessage, ProUpsell, SaveToLibrary, ReaderNav],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = load.state();
@@ -39,9 +39,6 @@ export type ReaderKind = 'notes' | 'revision';
           <app-save-to-library kind="notes" [refId]="examId() + ':' + itemId()" [title]="title()"
                                [examId]="examId()" [nodeId]="itemId()" />
         }
-        <a class="full" [routerLink]="fullLink().commands" [queryParams]="fullLink().queryParams">
-          {{ t('examHome.openFullPage') }} <ui-icon name="chevronRight" [size]="16" />
-        </a>
       </div>
     </header>
 
@@ -52,22 +49,28 @@ export type ReaderKind = 'notes' | 'revision';
         }
         <ui-skeleton height="160px" radius="var(--radius-lg)" />
       </div>
+    } @else if (s.status === 'error' && proRequired(s.error)) {
+      <app-pro-upsell />
     } @else if (s.status === 'error') {
       <ui-state variant="error" icon="alert" [title]="t('common.loadError')" [text]="i18n.apiError(s.error)"
                 [retryLabel]="t('common.retry')" (retry)="load.reload()" />
     } @else if (s.data) {
-      @if (s.data.fallbackLang) {
-        <p class="note"><ui-icon name="languages" [size]="16" />{{ t('content.fallbackLang') }}</p>
-      }
-      <article class="body" [lang]="s.data.lang">
-        <app-md [text]="s.data.markdown" [headingBase]="2" />
-      </article>
+      <app-note-body [text]="s.data.markdown" [lang]="s.data.lang" [fallback]="!!s.data.fallbackLang" [card]="false" [headingBase]="2" />
     } @else {
       <div class="soon" aria-live="polite">
         <ui-icon name="clock" [size]="28" />
         <strong>{{ t('content.comingSoon') }}</strong>
         <span>{{ t('content.comingSoonText') }}</span>
       </div>
+    }
+
+    @if (s.status !== 'loading' && (prev() || next())) {
+      <!-- One bar per topic, so "reached the end" is seen again for the next topic. -->
+      @for (id of [itemId()]; track id) {
+        <app-reader-nav [prev]="prev()" [next]="next()" [practice]="practice()" [merge]="true"
+                        [read]="kind() === 'notes' && s.status === 'ok' && s.data ? read() : null"
+                        (readChange)="readChange.emit($event)" (nextClicked)="finished()" (reachedEnd)="finished()" />
+      }
     }
   `,
   styles: `
@@ -83,15 +86,8 @@ export type ReaderKind = 'notes' | 'revision';
     }
     .close:hover { color: var(--color-text); background: var(--color-bg); }
     .tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
-    .full {
-      display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; margin-inline-start: auto;
-      font-size: var(--fs-sm); font-weight: 600; color: var(--color-primary); text-decoration: none;
-    }
-    .full:hover { text-decoration: underline; }
-    .close:focus-visible, .full:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .close:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
     .stack { display: flex; flex-direction: column; gap: var(--space-3); }
-    .note { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
-    .body { max-width: 75ch; line-height: 1.7; }
     .soon {
       display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
       padding: var(--space-10, 2.5rem) var(--space-4); text-align: center; color: var(--color-text-muted);
@@ -102,6 +98,8 @@ export type ReaderKind = 'notes' | 'revision';
 export class ContentReader {
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
+  /** 403 PRO_REQUIRED: the upgrade card instead of an error. */
+  protected readonly proRequired = isProRequired;
   private readonly content = inject(ContentApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -109,10 +107,20 @@ export class ContentReader {
   readonly examId = input.required<string>();
   /** Notes: the syllabus node / topic id. Revision: the chapter topic id. */
   readonly itemId = input.required<string>();
-  readonly subjectId = input<string>();
   /** Title from the syllabus, used until (or when) the content has none. */
   readonly titleHint = input<string>('');
+  /** Previous / Next in the syllabus order (null = first / last). */
+  readonly prev = input<NavTarget | null>(null);
+  readonly next = input<NavTarget | null>(null);
+  /** "Practice this chapter" at a chapter's last topic. */
+  readonly practice = input<NavLink | null>(null);
+  /** This topic is marked read (notes). */
+  readonly read = input(false);
   readonly closed = output<void>();
+  /** "Mark as read" toggled. */
+  readonly readChange = output<boolean>();
+  /** Notes read to the end (bottom bar seen, or Next used): mark read. */
+  readonly done = output<void>();
 
   /** Language picked here (overrides the student's question language). */
   protected readonly chosenLang = signal<'en' | 'hi' | null>(null);
@@ -131,13 +139,11 @@ export class ContentReader {
     return (s.status === 'ok' && s.data?.title) || this.titleHint() || this.t(this.kind() === 'revision' ? 'revision.title' : 'notes.studyNotes');
   });
 
-  protected readonly fullLink = computed(() => {
-    const subjectId = this.subjectId();
-    if (this.kind() === 'revision') {
-      return { commands: ['/revision', this.examId(), this.itemId()], queryParams: subjectId ? { subject: subjectId } : {} };
-    }
-    return notesLink(this.examId(), this.itemId(), { scope: isConceptId(this.itemId()) ? 'node' : 'topic', subjectId });
-  });
+  /** Only real notes count as read (not a "coming soon" or Pro card). */
+  protected finished(): void {
+    const s = this.load.state();
+    if (this.kind() === 'notes' && s.status === 'ok' && s.data) this.done.emit();
+  }
 
   constructor() {
     // A new topic starts at its top (the pane scrolls on its own).

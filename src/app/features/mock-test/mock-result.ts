@@ -15,7 +15,8 @@ import { StateMessage } from '../../shared/ui/state-message';
 import { formatDuration } from '../practice/practice-store';
 import { ReviewItem } from '../practice/review-item';
 import { ReviewFilter, filterReviews, reviewStatus } from '../practice/review-status';
-import { resultLanguage } from './mock-logic';
+import { examBase, injectPlace } from '../catalog/exam-links';
+import { resultLanguage, sectionScores } from './mock-logic';
 
 const INSIGHT_KEYS: Record<string, I18nKey> = {
   NO_ATTEMPTS: 'mock.inNoAttempts',
@@ -41,6 +42,16 @@ export class MockResultPage {
   protected readonly t = this.i18n.t.bind(this.i18n);
 
   readonly resultId = input.required<string>();
+  /** In the exam page's right panel (route data), with that page's params. */
+  readonly embedded = input(false);
+  readonly category = input<string>();
+  readonly examId = input<string>();
+  private readonly place = injectPlace();
+  protected readonly back = computed(() => {
+    const cat = this.category();
+    const exam = this.examId();
+    return this.embedded() && cat && exam ? { commands: examBase(cat, exam), queryParams: this.place() } : null;
+  });
 
   protected readonly res = loader(this.resultId, (id) => this.api.result(id));
   /** Optional: the result still shows when the analysis fails. */
@@ -60,11 +71,35 @@ export class MockResultPage {
     return s.status === 'ok' ? s.data : null;
   });
 
-  private readonly order = computed(() => new Map((this.result()?.reviews ?? []).map((r, i) => [r.questionId, i + 1])));
-  protected readonly reviews = computed(() => filterReviews(this.result()?.reviews ?? [], this.filter()));
+  /** Section-wise score (full-length tests with sections). */
+  protected readonly sections = computed(() => {
+    const rows = sectionScores(this.result()?.reviews ?? []);
+    return rows.length > 1 ? rows : [];
+  });
+  /** Section whose solutions are listed; null = all. */
+  protected readonly section = signal<string | null>(null);
+
+  /** Question numbers as in the test: from 1 in every section. */
+  private readonly order = computed(() => {
+    const seen = new Map<string, number>();
+    return new Map(
+      (this.result()?.reviews ?? []).map((r) => {
+        const key = this.sections().length ? (r.section ?? '') : '';
+        const n = (seen.get(key) ?? 0) + 1;
+        seen.set(key, n);
+        return [r.questionId, n];
+      }),
+    );
+  });
+  private readonly inSection = computed(() => {
+    const all = this.result()?.reviews ?? [];
+    const s = this.section();
+    return s === null ? all : all.filter((r) => r.section === s);
+  });
+  protected readonly reviews = computed(() => filterReviews(this.inSection(), this.filter()));
   protected readonly counts = computed(() => {
-    const r = this.result();
-    return { all: r?.reviews.length ?? 0, wrong: r?.incorrect ?? 0, skipped: r?.unattempted ?? 0 };
+    const all = this.inSection();
+    return { all: all.length, wrong: filterReviews(all, 'wrong').length, skipped: filterReviews(all, 'skipped').length };
   });
   protected readonly filters: { id: ReviewFilter; key: I18nKey }[] = [
     { id: 'all', key: 'result.all' },

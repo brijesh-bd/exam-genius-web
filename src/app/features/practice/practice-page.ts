@@ -1,22 +1,28 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { LangChoice } from '../../shared/ui/lang-choice';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CatalogService } from '../../core/api/catalog.service';
 import { PracticeApi } from '../../core/api/practice.service';
 import { LanguageService, apiErrorCode, isRetryableError } from '../../core/i18n/language.service';
 import { isPlanLimit } from '../plans/plans-logic';
 import { loader } from '../../shared/load';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 import { TopicContext, loadTopicContext, resolveTopicContext } from '../../shared/topic-context';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { ProUpsell, isProRequired } from '../../shared/pro/pro-upsell';
 import { PracticeResultView } from './practice-result';
 import { PracticeRunner } from './practice-runner';
+import { examBase, injectPlace } from '../catalog/exam-links';
 import { NextStep } from '../catalog/next-step';
 import {
+  DEFAULT_LEVEL,
+  MAX_SET_SIZE,
+  PRACTICE_LEVELS,
   PracticeStore,
   PracticeTarget,
   SET_SIZES,
@@ -24,12 +30,12 @@ import {
 } from './practice-store';
 
 /**
- * /practice/:examId/:topicId[?scope=node&subject=…] — practice set for one
- * chapter/topic: setup → preparing → questions → result & review.
+ * /exams/:category/:examId/practice/:topicId[?scope=node&subject=…] — in the
+ * exam page's right panel (embedded) — practice set for one chapter/topic: setup → preparing → questions → result & review.
  */
 @Component({
   selector: 'app-practice-page',
-  imports: [NextStep, LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, PracticeRunner, PracticeResultView],
+  imports: [NextStep, LangChoice, RouterLink, Breadcrumbs, Button, Icon, Skeleton, StateMessage, ProUpsell, PracticeRunner, PracticeResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './practice-page.html',
   styleUrl: './practice-page.scss',
@@ -38,19 +44,30 @@ export class PracticePage {
   private readonly catalog = inject(CatalogService);
   private readonly practiceApi = inject(PracticeApi);
   private readonly store = inject(PracticeStore);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
+  private readonly place = injectPlace();
   protected readonly i18n = inject(LanguageService);
   protected readonly t = this.i18n.t.bind(this.i18n);
-  protected readonly sizes = SET_SIZES;
+  /** 403 PRO_REQUIRED: the upgrade card instead of an error. */
+  protected readonly proRequired = isProRequired;
+  /** The offered sizes, plus a custom one picked on the exam page (Pro). */
+  protected readonly sizes = computed(() => [...new Set<number>([...SET_SIZES, this.state().count])].sort((a, b) => a - b));
 
   /** Route params / query params. */
   readonly examId = input.required<string>();
   readonly topicId = input.required<string>();
   readonly scope = input<string>();
+  /** In the exam page's right panel (route data), with that page's category. */
+  readonly embedded = input(false);
+  readonly category = input<string>();
   readonly subject = input<string>();
   /** ?resume=<sessionId>: open that unfinished set with its saved answers (Home → Recent activity). */
   readonly resume = input<string>();
-  /** ?count= from the exam page (5 / 10 / 20): preselected set size while in setup. */
+  /** ?count= from the exam page: preselected set size while in setup. */
   readonly count = input<string>();
+  /** ?level= from the exam page (flat topics); none = the default level. */
+  readonly level = input<string>();
 
   protected readonly key = computed(() => ({
     examId: this.examId(),
@@ -76,12 +93,26 @@ export class PracticePage {
     examName: this.ctx()?.examName,
   }));
 
+  /** "Back to topic": the panel's details of this topic. */
+  protected readonly back = computed(() => {
+    const cat = this.category();
+    return this.embedded() && cat ? { commands: examBase(cat, this.examId()), queryParams: this.place() } : null;
+  });
+
   private readonly countFromUrl = effect(() => {
     const n = Number(this.count());
     const target = this.target();
-    if (!(SET_SIZES as readonly number[]).includes(n)) return;
+    if (!Number.isInteger(n) || n < 1 || n > MAX_SET_SIZE) return;
     untracked(() => {
       if (this.store.state(target, this.lang())().phase === 'setup') this.store.setCount(target, n);
+    });
+  });
+
+  private readonly levelFromUrl = effect(() => {
+    const level = PRACTICE_LEVELS.find((l) => l === this.level()) ?? DEFAULT_LEVEL;
+    const target = this.target();
+    untracked(() => {
+      if (this.store.state(target, this.lang())().phase === 'setup') this.store.setLevel(target, level);
     });
   });
 
@@ -91,8 +122,25 @@ export class PracticePage {
     if (id) untracked(() => this.store.resume(key, this.lang(), id));
   });
 
+  /** Leaving a finished (or failed) set closes it: coming back starts a new attempt. */
+  private readonly closeOnLeave = effect((onCleanup) => {
+    const key = this.key();
+    onCleanup(() =>
+      untracked(() => {
+        const s = this.store.state(key, this.lang())();
+        if (s.phase === 'result' || s.phase === 'error') this.store.reset(key, s.language);
+      }),
+    );
+  });
+
   /** Store state for this target (generation keeps running if the user leaves). */
   protected readonly state = computed(() => this.store.state(this.target(), this.lang())());
+
+  /** A set started in the exam page's panel keeps the language chosen there. */
+  private readonly startedLang = effect(() => {
+    const s = this.state();
+    if (s.phase !== 'setup') untracked(() => this.lang.set(s.language === 'hi' ? 'hi' : 'en'));
+  });
 
   /** The bank has no approved questions for this topic yet (404 coming_soon). */
   protected readonly comingSoon = computed(() => {
@@ -142,11 +190,26 @@ export class PracticePage {
     return items;
   });
 
+  /** Route guard: leaving a set that is being answered drops it. */
+  async canLeave(): Promise<boolean> {
+    if (this.state().phase !== 'answering') return true;
+    const yes = await this.confirm.ask({
+      title: this.t('practice.leaveTitle'),
+      body: this.t('practice.leaveText'),
+      yes: this.t('leave.yes'),
+      no: this.t('leave.no'),
+    });
+    if (yes && this.state().phase === 'answering') this.store.reset(this.target(), this.lang());
+    return yes;
+  }
+
   protected setCount(n: number): void {
     this.store.setCount(this.target(), n);
   }
 
   protected start(count?: number): void {
+    // A new attempt: the resumed set of the link must not come back on refresh.
+    if (this.resume()) void this.router.navigate([], { queryParams: { resume: null }, queryParamsHandling: 'merge', replaceUrl: true });
     this.store.start(this.target(), this.lang(), count);
   }
 

@@ -1,8 +1,11 @@
 @use '../../../styles/breakpoints' as bp;
+@use '../mock-test/mock';
+
+@include mock.back-topic;
 
 :host { display: block; }
 
-.page {
+.wrap {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);

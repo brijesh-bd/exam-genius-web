@@ -1,5 +1,9 @@
-<div class="page">
-  <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+<div class="wrap" [class.page]="!embedded()">
+  @if (back(); as b) {
+    <a class="back-topic" [routerLink]="b.commands" [queryParams]="b.queryParams"><ui-icon name="arrowLeft" [size]="16" />{{ t('practice.backTopic') }}</a>
+  } @else {
+    <ui-breadcrumbs [label]="t('crumb.label')" [items]="crumbs()" />
+  }
 
   @let c = context.state();
   @if (c.status === 'loading') {
@@ -29,7 +33,7 @@
         <section class="card setup" aria-labelledby="count-label">
           <h2 id="count-label">{{ t('practice.howMany') }}</h2>
           <div class="sizes" role="radiogroup" aria-labelledby="count-label">
-            @for (n of sizes; track n) {
+            @for (n of sizes(); track n) {
               <label class="size" [class.checked]="st.count === n">
                 <input type="radio" name="count" [value]="n" [checked]="st.count === n" (change)="setCount(n)" />
                 <strong>{{ i18n.number(n) }}</strong>
@@ -74,6 +78,9 @@
         <header class="head">
           <h1 [lang]="cx.titleLang">{{ cx.title }}</h1>
         </header>
+        @if (proRequired(state().error)) {
+          <app-pro-upsell />
+        } @else {
         <ui-state variant="error" icon="alert" [title]="t('practice.failed')" [text]="errorText()"
                   [retryLabel]="isLimit() ? '' : t('common.retry')" (retry)="retry()">
           @if (offer() > 0) {
@@ -90,11 +97,12 @@
           }
         </ui-state>
         }
+        }
       }
 
       @case ('result') {
         <app-practice-result [state]="st" [title]="cx.title" [titleLang]="cx.titleLang"
-                             [syllabusLink]="syllabusLink()" (again)="again()" />
+                             [syllabusLink]="back() ? null : syllabusLink()" (again)="again()" />
         <app-next-step step="test" [examId]="key().examId" [id]="key().id" [scope]="key().scope" [subjectId]="key().subjectId" />
       }
 

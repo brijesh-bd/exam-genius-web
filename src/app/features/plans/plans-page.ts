@@ -8,12 +8,12 @@ import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
 import { PlanStore } from './plan-store';
-import { Cell, compareRows, isPro, isTrial, perMonth, savePercent, selectedOffer } from './plans-logic';
+import { Cell, compareRows, isPro, perMonth, savePercent, selectedOffer } from './plans-logic';
 
 /**
- * /plans — Free vs Pro comparison (from the server's limits), the Pro options
- * (popular one pre-selected) and the one-time free trial. Online payment is
- * not wired yet (same as the Flutter app): choosing a plan says so.
+ * /plans — Free vs Pro comparison (from the server's limits) and the Pro
+ * options (popular one pre-selected). Online payment is not wired yet (same
+ * as the Flutter app): choosing a plan says so.
  */
 @Component({
   selector: 'app-plans-page',
@@ -29,7 +29,6 @@ export class PlansPage {
 
   protected readonly state = this.store.state;
   protected readonly chosen = signal<string | null>(null);
-  protected readonly startingTrial = signal(false);
   protected readonly message = signal<{ text: string; ok: boolean } | null>(null);
 
   protected readonly crumbs = computed<Crumb[]>(() => [{ label: this.t('nav.home'), link: '/' }, { label: this.t('plans.name') }]);
@@ -61,7 +60,7 @@ export class PlansPage {
     const date = s.expiresAt
       ? new Intl.DateTimeFormat(this.i18n.lang() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium' }).format(new Date(s.expiresAt))
       : '';
-    return this.t(isTrial(s) ? 'plans.trialUntil' : 'plans.proUntil', { date });
+    return this.t('plans.proUntil', { date });
   }
 
   protected months(o: PlanOffer): string {
@@ -86,35 +85,23 @@ export class PlansPage {
 
   protected cellText(c: Cell): string {
     switch (c.kind) {
-      case 'perDay':
-        return this.t('plans.perDay', { n: this.i18n.number(c.n) });
-      case 'upTo':
-        return this.t('plans.upTo', { n: this.i18n.number(c.n) });
       case 'count':
         return this.i18n.number(c.n);
+      case 'firstChapters':
+        return c.n === 1 ? this.t('plans.cell.firstChapter') : this.t('plans.cell.firstChapters', { n: this.i18n.number(c.n) });
+      case 'allChapters':
+        return this.t('plans.cell.allChapters');
+      case 'freeChapter':
+        return this.t('plans.cell.freeChapter');
       case 'unlimited':
         return this.t('plans.unlimited');
+      case 'unlimitedFree':
+        return this.t('plans.cell.unlimitedFree');
       case 'yes':
         return this.t('plans.included');
       case 'no':
         return this.t('plans.notIncluded');
     }
-  }
-
-  protected startTrial(): void {
-    if (this.startingTrial()) return;
-    this.startingTrial.set(true);
-    this.message.set(null);
-    this.store.startTrial().subscribe({
-      next: () => {
-        this.startingTrial.set(false);
-        this.message.set({ text: this.t('plans.trialStarted'), ok: true });
-      },
-      error: () => {
-        this.startingTrial.set(false);
-        this.message.set({ text: this.t('plans.trialFailed'), ok: false });
-      },
-    });
   }
 
   /** Payments (Razorpay) come in a later step. */

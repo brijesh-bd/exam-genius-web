@@ -1,7 +1,6 @@
 import { PlanOffer, SubscriptionStatus } from '../../core/api/subscription.models';
 
 export const isPro = (s: SubscriptionStatus): boolean => s.tier === 'pro';
-export const isTrial = (s: SubscriptionStatus): boolean => isPro(s) && s.source === 'trial';
 
 /** Price per month, rounded to whole rupees. */
 export const perMonth = (o: PlanOffer): number => Math.round(o.priceInr / o.months);
@@ -19,54 +18,57 @@ export function selectedOffer(offers: readonly PlanOffer[], id: string | null): 
   return offers.find((o) => o.id === id) ?? offers.find((o) => o.popular) ?? offers.at(-1) ?? null;
 }
 
-/** A cell of the Free vs Pro table: a count per day, "up to" a number, unlimited, yes, or no. */
+/** A cell of the Free vs Pro table. */
 export type Cell =
-  | { kind: 'perDay'; n: number }
-  | { kind: 'upTo'; n: number }
   | { kind: 'count'; n: number }
+  /** The first n chapters of each subject. */
+  | { kind: 'firstChapters'; n: number }
+  | { kind: 'allChapters' }
+  /** Only in the free chapter(s). */
+  | { kind: 'freeChapter' }
   | { kind: 'unlimited' }
+  /** No limit, in the free chapter(s). */
+  | { kind: 'unlimitedFree' }
   | { kind: 'yes' }
   | { kind: 'no' };
 
 export interface CompareRow {
-  key: 'sets' | 'size' | 'review' | 'saved' | 'ai';
+  key: 'chapters' | 'study' | 'sets' | 'tests' | 'full' | 'lang' | 'library';
   free: Cell;
   pro: Cell;
 }
 
-const perDay = (n: number | null | undefined): Cell =>
-  n === 0 ? { kind: 'no' } : n == null ? { kind: 'unlimited' } : { kind: 'perDay', n };
+/** Known Free defaults, used when the student is Pro (the server sends only the current plan). */
+const FREE_DEFAULTS = { chapters: 1, fullMocks: 1 };
 
 /**
- * Free vs Pro rows built from the server's limits. The server sends only the
- * CURRENT plan's limits; the other plan's numbers are the known defaults
- * (same as the Flutter app).
+ * Free vs Pro rows (2026-12-11 model): Free = the first chapter of every
+ * subject (notes, revision, unlimited practice and chapter tests) and one
+ * full-length test; Pro = everything. Free numbers come from the server when
+ * the student is on Free, else the known defaults.
  */
 export function compareRows(s: SubscriptionStatus): CompareRow[] {
   const pro = isPro(s);
   const l = s.limits;
-  const freeSets = pro ? 2 : (l.setsPerDay ?? 2);
-  const freeSize = pro ? 10 : l.maxQuestionsPerSet;
-  const freeSaved = pro ? null : (l.maxSaved ?? null);
-  const proSize = pro ? l.maxQuestionsPerSet : 40;
-  const freeAi = pro ? 1 : l.aiSetsPerDay;
-  const proAi = pro ? l.aiSetsPerDay : null;
+  const chapters = pro ? FREE_DEFAULTS.chapters : (l.freeChaptersPerSubject ?? FREE_DEFAULTS.chapters);
+  const full = pro ? FREE_DEFAULTS.fullMocks : (s.fullMocks?.total ?? FREE_DEFAULTS.fullMocks);
   return [
-    { key: 'sets', free: { kind: 'perDay', n: freeSets }, pro: { kind: 'unlimited' } },
-    { key: 'size', free: { kind: 'upTo', n: freeSize }, pro: { kind: 'upTo', n: proSize } },
-    { key: 'review', free: { kind: 'yes' }, pro: { kind: 'yes' } },
-    { key: 'saved', free: freeSaved == null ? { kind: 'unlimited' } : { kind: 'count', n: freeSaved }, pro: { kind: 'unlimited' } },
-    { key: 'ai', free: perDay(freeAi), pro: perDay(proAi) },
+    { key: 'chapters', free: { kind: 'firstChapters', n: chapters }, pro: { kind: 'allChapters' } },
+    { key: 'study', free: { kind: 'freeChapter' }, pro: { kind: 'allChapters' } },
+    { key: 'sets', free: { kind: 'unlimitedFree' }, pro: { kind: 'unlimited' } },
+    { key: 'tests', free: { kind: 'unlimitedFree' }, pro: { kind: 'unlimited' } },
+    { key: 'full', free: { kind: 'count', n: full }, pro: { kind: 'unlimited' } },
+    { key: 'lang', free: { kind: 'yes' }, pro: { kind: 'yes' } },
+    { key: 'library', free: { kind: 'yes' }, pro: { kind: 'yes' } },
   ];
 }
 
-/** Free sets left today, or null when sets are not limited (Pro). */
-export function setsLeft(s: SubscriptionStatus): number | null {
-  const cap = s.limits.setsPerDay;
-  if (cap == null) return null;
-  return Math.min(cap, Math.max(0, cap - (s.usageToday?.sets ?? 0)));
+/** Free full-length tests left; null = not limited (Pro) or unknown. */
+export function fullMocksLeft(s: SubscriptionStatus | null): number | null {
+  if (!s || isPro(s)) return null;
+  return s.fullMocks?.left ?? null;
 }
 
-/** Backend error codes that mean "your plan's limit was reached": offer Pro. */
-const LIMIT_CODES = new Set(['DAILY_SETS', 'DAILY_AI_SETS', 'AI_NOT_IN_PLAN', 'DAILY_QUESTIONS', 'SET_SIZE', 'DAILY_MOCKS']);
+/** Backend error codes that Pro solves: offer it (never about how many attempts were made). */
+const LIMIT_CODES = new Set(['AI_NOT_IN_PLAN', 'SET_SIZE', 'PRO_REQUIRED']);
 export const isPlanLimit = (code: string | null): boolean => code !== null && LIMIT_CODES.has(code);

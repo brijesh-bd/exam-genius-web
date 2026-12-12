@@ -112,6 +112,7 @@
   overflow-wrap: anywhere;
 }
 
+.leaf-title { font-size: var(--fs-base, 1rem); font-weight: 600; color: var(--color-text); }
 .trail { font-size: var(--fs-xs); color: var(--color-text-muted); }
 
 /* "Important" (very high / high priority chapter). */
@@ -207,6 +208,7 @@
 }
 
 .leaf:has(> .actions .soon) .leaf-text,
+.leaf:has(> .actions .soon) .leaf-title,
 .row:has(> .actions .soon) .name { color: var(--color-text-muted); }
 
 /* Read / practise button always at the right edge of its row (tablet and up),
@@ -216,9 +218,36 @@
   .leaf-text { flex: 1 1 auto; }
   .leaf > .actions,
   .row > .actions {
+    flex-direction: column;
     flex-shrink: 0;
     flex-wrap: nowrap;
+    align-items: flex-end;
     justify-self: end;
     margin-inline-start: auto;
   }
+  /* Button first (right edge), then "Coming soon" / status below it. */
+  .actions > .btn { order: -1; }
+  .name, .leaf-text { overflow-wrap: break-word; }
+}
+
+/* Free plan: the free chapter's badge, and rows that need Pro (muted, lock, upgrade button). */
+.badge.free {
+  color: var(--color-success-ink);
+  background: var(--color-success-soft);
+  letter-spacing: 0.04em;
+}
+
+.chapter.locked > .row .name,
+.chapter.locked > .row .num,
+.leaf.locked .leaf-text,
+.leaf.locked .leaf-title { color: var(--color-text-muted); }
+
+.chapter.locked > .row:has(> .actions .pro-btn),
+.leaf.locked { cursor: pointer; }
+
+.btn.pro-btn {
+  color: var(--color-warning-ink);
+  background: var(--color-warning-soft);
+
+  &:hover { border-color: var(--color-warning); color: var(--color-warning-ink); }
 }

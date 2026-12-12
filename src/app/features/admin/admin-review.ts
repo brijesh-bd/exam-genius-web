@@ -8,11 +8,11 @@ import { I18nKey } from '../../core/i18n/i18n';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { Load, loader, toLoad } from '../../shared/load';
-import { Markdown } from '../../shared/markdown';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StateMessage } from '../../shared/ui/state-message';
+import { NoteBody } from '../notes/note-body';
 
 const KINDS: { id: ReviewKind | null; label: I18nKey }[] = [
   { id: null, label: 'admin.filterAll' },
@@ -23,10 +23,14 @@ const KINDS: { id: ReviewKind | null; label: I18nKey }[] = [
 
 const keyOf = (i: Pick<ReviewItem, 'kind' | 'id'>): string => `${i.kind}:${i.id}`;
 
-/** /admin/review — Review / Publish generated notes, revision and questions. */
+/**
+ * /admin/review — Review / Publish generated notes, revision and questions.
+ * A note is published only with a diagram that can be drawn; the "Diagram
+ * missing" tab lists the others and makes just their diagram.
+ */
 @Component({
   selector: 'app-admin-review',
-  imports: [Markdown, Button, Icon, Skeleton, StateMessage],
+  imports: [NoteBody, Button, Icon, Skeleton, StateMessage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-review.html',
   styleUrl: './admin-review.scss',
@@ -43,14 +47,14 @@ export class AdminReviewPage {
   private readonly cats = toSignal(this.catalog.categories().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly exams = computed(() => this.cats().flatMap((c) => c.exams.map((e) => ({ id: e.id, name: e.name }))));
 
-  protected readonly status = signal<'draft' | 'published'>('draft');
+  protected readonly status = signal<ReviewQuery['status']>('draft');
   protected readonly kind = signal<ReviewKind | null>(null);
   protected readonly examId = signal<string>('');
   protected readonly page = signal(1);
 
   private readonly query = computed<ReviewQuery>(() => ({
     status: this.status(),
-    kind: this.kind() ?? undefined,
+    kind: this.status() === 'diagram' ? undefined : (this.kind() ?? undefined),
     examId: this.examId() || undefined,
     page: this.page(),
   }));
@@ -71,7 +75,7 @@ export class AdminReviewPage {
   });
   protected readonly allChecked = computed(() => this.items().length > 0 && this.items().every((i) => this.selected().has(keyOf(i))));
 
-  protected setStatus(s: 'draft' | 'published'): void {
+  protected setStatus(s: ReviewQuery['status']): void {
     this.status.set(s);
     this.reset();
   }
@@ -136,7 +140,11 @@ export class AdminReviewPage {
     if (this.busy()) return;
     this.busy.set(busyKey);
     this.api.publish(refs).subscribe({
-      next: (r) => this.done(this.t('review.published', { n: this.i18n.number(r?.published ?? refs.length) })),
+      next: (r) => {
+        const blocked = r.blocked?.length ?? 0;
+        const n = this.i18n.number(r.published);
+        this.done(blocked ? this.t('review.publishedSome', { n, m: this.i18n.number(blocked) }) : this.t('review.published', { n }));
+      },
       error: (e: unknown) => this.fail(e),
     });
   }
@@ -157,6 +165,34 @@ export class AdminReviewPage {
       next: () => {
         this.busy.set(null);
         this.toasts.show(this.t('review.regenStarted'), { label: this.t('review.seeJobs'), link: '/admin/content' });
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  /** This note cannot be published as it is. */
+  protected noDiagram(i: ReviewItem): boolean {
+    return i.kind === 'notes' && (i.diagram === 'missing' || i.diagram === 'invalid');
+  }
+
+  protected fixSelected(): void {
+    this.fixDiagrams({ ids: this.selectedRefs().map((r) => r.id) }, 'fix-bulk');
+  }
+
+  protected fixAll(): void {
+    this.fixDiagrams({ all: true, examId: this.examId() || undefined }, 'fix-all');
+  }
+
+  /** Makes only the diagram (a background job); the text of the note stays. */
+  protected fixDiagrams(target: Parameters<ContentAdminApi['fixDiagrams']>[0], busyKey: string): void {
+    if (this.busy()) return;
+    this.busy.set(busyKey);
+    this.api.fixDiagrams(target).subscribe({
+      next: (job) => {
+        this.busy.set(null);
+        this.selected.set(new Set());
+        if (job) this.toasts.show(this.t('review.diagramStarted', { n: this.i18n.number(job.counts.total) }), { label: this.t('review.seeJobs'), link: '/admin/content' });
+        else this.toasts.show(this.t('review.diagramNothing'));
       },
       error: (e: unknown) => this.fail(e),
     });

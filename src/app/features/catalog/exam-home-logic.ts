@@ -60,6 +60,25 @@ export function testMinutes(count: number, pattern: ExamPattern | null): number 
   return Math.max(5, Math.round((pattern.durationMinutes / pattern.totalQuestions) * count));
 }
 
+/** App-wide marking when the exam has no verified pattern (as the server does). */
+const DEFAULT_MARKING = { marks: 1, negative: 0.25 };
+
+/**
+ * Marks of a chapter test, in the server's order: the chapter's own marking,
+ * the first verified pattern section of this subject, the first verified
+ * section at all, else the default.
+ */
+export function testMarking(
+  own: { marks: number; negative: number } | undefined,
+  patterns: readonly ExamPattern[],
+  subjectId: string,
+): { marks: number; negative: number } {
+  if (own) return own;
+  const usable = patterns.filter((p) => p.available);
+  const s = usable.flatMap((p) => p.sections).find((x) => x.subjectId === subjectId) ?? usable[0]?.sections[0];
+  return s ? { marks: s.marksPerQuestion, negative: s.negativePerQuestion } : DEFAULT_MARKING;
+}
+
 /**
  * No published content yet for this row on this tab (light "coming soon" mark).
  * Without availability data (still loading / failed) nothing is marked.

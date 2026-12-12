@@ -89,8 +89,10 @@ const TAB: Record<ExamTab, { label: I18nKey; icon: IconName }> = {
     .open:focus-visible, .tile:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
     .tiles {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3);
+      grid-auto-rows: 1fr;
       margin: 0; padding: 0; list-style: none;
     }
+    .tiles > li { display: grid; }
     @media (min-width: 600px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
     .tile {
       --tile: var(--color-primary); --tile-soft: var(--color-primary-soft);
@@ -109,7 +111,7 @@ const TAB: Record<ExamTab, { label: I18nKey; icon: IconName }> = {
       display: grid; place-items: center; width: 40px; height: 40px;
       color: var(--tile); background: var(--color-surface); border-radius: var(--radius-full);
     }
-    .tile-label { font-weight: 600; }
+    .tile-label { font-weight: 600; overflow-wrap: anywhere; }
     @media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
   `,
 })

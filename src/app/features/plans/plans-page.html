@@ -82,13 +82,8 @@
           }
         </div>
 
-        @if (d.trialAvailable) {
-          <ui-button size="lg" [fullWidth]="true" [loading]="startingTrial()" (click)="startTrial()">
-            <ui-icon name="gift" [size]="18" /> {{ t('plans.startTrial', { days: i18n.number(d.trialDays ?? 7) }) }}
-          </ui-button>
-        }
         @if (selected(); as o) {
-          <ui-button variant="secondary" size="lg" [fullWidth]="true" (click)="choose()">
+          <ui-button size="lg" [fullWidth]="true" (click)="choose()">
             {{ t('plans.choose', { plan: months(o) }) }}
           </ui-button>
         }

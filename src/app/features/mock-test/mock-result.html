@@ -1,4 +1,7 @@
-<div class="page wrap">
+<div class="wrap" [class.page]="!embedded()">
+  @if (back(); as b) {
+    <a class="back-topic" [routerLink]="b.commands" [queryParams]="b.queryParams"><ui-icon name="arrowLeft" [size]="16" />{{ t('practice.backTopic') }}</a>
+  }
   @let s = res.state();
   @if (s.status === 'loading') {
     <div class="stack" aria-busy="true" [attr.aria-label]="t('common.loading')">
@@ -38,10 +41,42 @@
         }
       </dl>
 
-      <div class="actions">
-        <a class="link-btn solid" routerLink="/mock-tests">{{ t('mock.another') }}</a>
-      </div>
+      @if (!back()) {
+        <div class="actions">
+          <a class="link-btn solid" routerLink="/mock-tests">{{ t('mock.another') }}</a>
+        </div>
+      }
     </section>
+
+    @if (sections().length) {
+      <section class="card" aria-labelledby="sec-title">
+        <h2 id="sec-title">{{ t('mock.bySection') }}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('mock.section') }}</th>
+                <th scope="col">{{ t('result.score') }}</th>
+                <th scope="col">{{ t('result.correct') }}</th>
+                <th scope="col">{{ t('result.wrong') }}</th>
+                <th scope="col">{{ t('result.skipped') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (x of sections(); track x.name) {
+                <tr>
+                  <th scope="row">{{ x.name }}</th>
+                  <td>{{ i18n.number(x.score) }} / {{ i18n.number(x.maxScore) }}</td>
+                  <td>{{ i18n.number(x.correct) }}</td>
+                  <td>{{ i18n.number(x.wrong) }}</td>
+                  <td>{{ i18n.number(x.skipped) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
 
     @defer (on viewport) {
       @let ast = analysis.state();
@@ -74,7 +109,7 @@
           </section>
         }
 
-        @if (a.subjects.length) {
+        @if (a.subjects.length && !sections().length) {
           <section class="card" aria-labelledby="subj-title">
             <h2 id="subj-title">{{ t('mock.bySubject') }}</h2>
             <div class="table-wrap">
@@ -136,6 +171,14 @@
 
     <section class="review" aria-labelledby="review-title">
       <h2 id="review-title">{{ t('result.review') }}</h2>
+      @if (sections().length) {
+        <div class="filters" role="group" [attr.aria-label]="t('mock.sections')">
+          <button type="button" [attr.aria-pressed]="section() === null" (click)="section.set(null)">{{ t('mock.allSections') }}</button>
+          @for (x of sections(); track x.name) {
+            <button type="button" [attr.aria-pressed]="section() === x.name" (click)="section.set(x.name)">{{ x.name }}</button>
+          }
+        </div>
+      }
       <div class="filters" role="group" [attr.aria-label]="t('result.filter')">
         @for (f of filters; track f.id) {
           <button type="button" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
@@ -147,6 +190,7 @@
         <ol class="items">
           @for (rv of reviews(); track rv.questionId) {
             <li class="item" [class]="status(rv)">
+              @if (sections().length) { <span class="muted small">{{ rv.section }}</span> }
               <app-review-item [review]="rv" [num]="num(rv)" [setLang]="setLang()" />
             </li>
           }

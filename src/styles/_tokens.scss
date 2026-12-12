@@ -47,6 +47,12 @@
   --color-sidebar-start: #312e81;
   --color-sidebar-end: #2e1065;
 
+  // Question palette of the mock test (real CBT colours; white numbers keep AA).
+  --cbt-not-visited: #cbd5e1;
+  --cbt-not-answered: #dc2626;
+  --cbt-answered: #15803d;
+  --cbt-marked: #7c3aed;
+
   --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-xs: 0.75rem;
   --fs-sm: 0.875rem;
@@ -94,6 +100,7 @@
 }
 
 @mixin dark-tokens {
+  --cbt-not-visited: #475569;
   --tint-violet: #c4b5fd;
   --tint-violet-soft: #1e1535;
   --tint-amber: #fdba74;

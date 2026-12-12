@@ -1,4 +1,4 @@
-import { PracticeLanguage, PracticeQuestion, PracticeResult } from './api.models';
+import { PracticeAgain, PracticeLanguage, PracticeQuestion, PracticeResult } from './api.models';
 
 // Mock tests (/mock/*): shapes as the backend sends them.
 
@@ -155,7 +155,10 @@ export interface MockSession {
   sessionId: string;
   examId: string;
   examName: string;
+  /** Chapter names of the test. */
+  topics?: string[];
   timeLimitSeconds: number | null;
+  practiceAgain?: PracticeAgain | null;
   mock: {
     kind: MockKind;
     language: PracticeLanguage;

@@ -1,22 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { DashboardSummary } from '../../core/api/api.models';
 import { DashboardService, hasActivity } from '../../core/api/dashboard.service';
-import { SubscriptionApi } from '../../core/api/subscription.service';
-import { SubscriptionStatus } from '../../core/api/subscription.models';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Icon } from '../../shared/ui/icon';
 
 /**
  * Home → right column (below the main column on phones): the student's
- * progress and, for Free users, the Premium card. Both are non-essential:
- * on an error they simply stay hidden.
+ * progress. Non-essential: on an error it simply stays hidden.
  */
 @Component({
   selector: 'app-home-side',
-  imports: [RouterLink, Icon],
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = summary();
@@ -46,17 +42,6 @@ import { Icon } from '../../shared/ui/icon';
       </section>
     }
 
-    @if (showPremium()) {
-      <section class="card premium" aria-labelledby="premium-title">
-        <h2 id="premium-title" class="title"><ui-icon name="crown" [size]="20" />{{ t('premium.title') }}</h2>
-        <ul class="perks">
-          <li><ui-icon name="check" [size]="16" />{{ t('premium.f1') }}</li>
-          <li><ui-icon name="check" [size]="16" />{{ t('premium.f2') }}</li>
-          <li><ui-icon name="check" [size]="16" />{{ t('premium.f3') }}</li>
-        </ul>
-        <a class="cta" routerLink="/plans">{{ t('premium.cta') }}</a>
-      </section>
-    }
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--space-5); }
@@ -80,23 +65,6 @@ import { Icon } from '../../shared/ui/icon';
     .start-title { margin: 0; font-weight: 600; }
     .muted { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 
-    .premium {
-      color: var(--color-on-brand);
-      background: linear-gradient(135deg, var(--color-brand-start), var(--color-brand-end));
-      border: 0;
-      box-shadow: 0 12px 30px var(--color-brand-glow);
-    }
-    .premium .title ui-icon { color: var(--color-accent); }
-    .perks { display: grid; gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
-    .perks li { display: flex; align-items: center; gap: var(--space-2); color: var(--color-on-brand-muted); }
-    .perks ui-icon { color: var(--color-accent); }
-    .cta {
-      display: flex; align-items: center; justify-content: center; min-height: 44px;
-      font-weight: 700; color: var(--color-brand-start); text-decoration: none;
-      background: #fff; border-radius: var(--radius-full);
-    }
-    .cta:hover { filter: brightness(0.95); }
-    .cta:focus-visible { outline: 2px solid var(--color-on-brand); outline-offset: 2px; }
   `,
 })
 export class HomeSide {
@@ -112,13 +80,4 @@ export class HomeSide {
     return !!s && hasActivity(s);
   });
   protected readonly barWidth = computed(() => Math.max(0, Math.min(100, this.summary()?.avgScore ?? 0)));
-
-  private readonly sub = toSignal(inject(SubscriptionApi).status().pipe(catchError(() => of(null))), {
-    initialValue: null as SubscriptionStatus | null,
-  });
-  /** Hidden for Pro users and until the plan is known. */
-  protected readonly showPremium = computed(() => {
-    const s = this.sub();
-    return !!s && s.tier !== 'pro';
-  });
 }

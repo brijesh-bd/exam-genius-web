@@ -1,11 +1,10 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, tap } from 'rxjs';
 import { SubscriptionStatus } from '../../core/api/subscription.models';
 import { SubscriptionApi } from '../../core/api/subscription.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Load, toLoad } from '../../shared/load';
 
-/** The student's plan, shared by the Plans page and the Profile card (refreshed after a trial). */
+/** The student's plan, shared by the Plans page, the Profile card and the exam page. */
 @Injectable({ providedIn: 'root' })
 export class PlanStore {
   private readonly api = inject(SubscriptionApi);
@@ -32,10 +31,6 @@ export class PlanStore {
       if (s.status === 'loading' && this.state().status === 'ok') return;
       this.state.set(s);
     });
-  }
-
-  startTrial(): Observable<SubscriptionStatus> {
-    return this.api.startTrial().pipe(tap((s) => this.state.set({ status: 'ok', data: s })));
   }
 
   private clear(): void {

@@ -33,7 +33,7 @@
       @if (patterns().length > 1) {
         <nav class="stages" [attr.aria-label]="t('examHome.stage')">
           @for (p of patterns(); track p.id) {
-            <a class="stage" [routerLink]="[]" [queryParams]="{ stage: p.id }" queryParamsHandling="merge" replaceUrl
+            <a class="stage" [routerLink]="base()" [queryParams]="{ ...place(), stage: p.id }" replaceUrl
                [class.active]="pattern()?.id === p.id" [attr.aria-current]="pattern()?.id === p.id ? 'true' : null"
                lang="en">{{ p.stage }}</a>
           }
@@ -51,13 +51,14 @@
 
     <nav class="tabs" [attr.aria-label]="t('examHome.tabs')">
       @for (tb of tabs; track tb) {
-        <a class="tab" [routerLink]="[]" [queryParams]="{ tab: tb, read: null }" queryParamsHandling="merge"
+        <a class="tab" [routerLink]="base()" [queryParams]="{ ...place(), tab: tb, read: null }"
            [class.active]="tab() === tb" [attr.aria-current]="tab() === tb ? 'page' : null">{{ t(tabLabel[tb]) }}</a>
       }
     </nav>
 
     <div class="tab-bar">
-      @if (tab() === 'practice' || tab() === 'mock') {
+      <!-- md+: the size is chosen in the panel beside the syllabus. -->
+      @if (!split() && (tab() === 'practice' || tab() === 'mock')) {
         @let counts = tab() === 'practice' ? practiceCounts : testCounts;
         @let chosen = tab() === 'practice' ? practiceCount() : (testCount() ?? defaultTestCount);
         <div class="counts" role="radiogroup" [attr.aria-label]="t('examHome.questionCount')">
@@ -84,12 +85,24 @@
       }
     </div>
 
-    @if (tab() === 'full' && activeSession(); as sid) {
+    @if ((tab() === 'full' || tab() === 'mock') && !run() && activeSession(); as sid) {
       <div class="full resume">
         <span class="full-icon"><ui-icon name="clock" [size]="22" /></span>
         <span class="full-text"><strong>{{ t('mock.resumeTitle') }}</strong><span>{{ t('mock.resumeText') }}</span></span>
         <a class="btn primary" [routerLink]="['/mock-tests/exam', sid]">{{ t('mock.resume') }}</a>
       </div>
+    }
+
+    @if (tab() === 'full' && fullLeft() !== null) {
+      <p class="free-note" [class.used]="fullLeft() === 0" role="status">
+        <ui-icon [name]="fullLeft() === 0 ? 'lock' : 'gift'" [size]="18" />
+        @if (fullLeft() === 0) {
+          <span>{{ t('pro.fullFreeUsed') }}</span>
+          <button type="button" class="link-btn" (click)="showFullPro()">{{ t('pro.upgrade') }}</button>
+        } @else {
+          <span>{{ t('pro.fullFreeLeft', { n: i18n.number(fullTotal() ?? 1) }) }}</span>
+        }
+      </p>
     }
 
     @if (tab() === 'full' && papers().length) {
@@ -101,7 +114,11 @@
               <strong lang="en">{{ r.paper.title }}</strong>
               <span>{{ t('mock.kindPaper') }} · {{ t('mock.nMinutes', { n: i18n.number(r.paper.durationMinutes) }) }}@if (r.paper.attempt?.status === 'completed') { · {{ t('mock.paperDone') }} }</span>
             </span>
-            <a class="btn primary" [routerLink]="r.link" [queryParams]="r.query">{{ t(r.action) }}</a>
+            @if (fullLeft() === 0 && r.action === 'mock.startShort') {
+              <button type="button" class="btn primary pro-btn" (click)="showFullPro()"><ui-icon name="lock" [size]="16" />{{ t('pro.locked') }}</button>
+            } @else {
+              <a class="btn primary" [routerLink]="r.link" [queryParams]="r.query">{{ t(r.action) }}</a>
+            }
           </div>
         }
       </section>
@@ -118,7 +135,9 @@
                 <span>{{ patternLine(p!) }}</span>
               }
             </span>
-            @if (p && ready(p)) {
+            @if (p && ready(p) && fullLeft() === 0) {
+              <button type="button" class="btn primary pro-btn" (click)="showFullPro()"><ui-icon name="lock" [size]="16" />{{ t('pro.locked') }}</button>
+            } @else if (p && ready(p)) {
               <a class="btn primary" routerLink="/mock-tests/start" [queryParams]="fullQuery(p)">{{ t('examHome.startFull') }}</a>
             } @else {
               <!-- Verified pattern but the shared bank is still short: say so, not "coming soon". -->
@@ -136,7 +155,7 @@
     } @else {
       <nav class="chips" [attr.aria-label]="t('syllabus.subjects')">
         @for (sub of s.data.subjects; track sub.id) {
-          <a class="chip" [routerLink]="[]" [queryParams]="{ subject: sub.id, open: null, read: null }" queryParamsHandling="merge" replaceUrl
+          <a class="chip" [routerLink]="base()" [queryParams]="{ ...place(), subject: sub.id, open: null, read: null }" replaceUrl
              [class.active]="active()?.id === sub.id" [attr.aria-current]="active()?.id === sub.id ? 'page' : null">
             <ui-icon [name]="subjectIcon(sub.id)" [size]="18" />
             <span lang="en">{{ sub.name }}</span>
@@ -172,18 +191,41 @@
           } @else if (!tr.data && !subj.topics.length) {
             <ui-state icon="layers" [title]="t('examHome.comingSoon')" [text]="t('syllabus.empty')" />
           } @else if (ctx(); as c) {
-            <!-- Notes / Quick Revision on md+: syllabus on the left, the picked topic's content on the right. -->
-            <div class="reader-layout" [class.split]="split()">
-              <div class="reader-list">
+            <!-- md+: syllabus on the left; the picked topic's content, or its practice / test panel, on the right. -->
+            @if (split()) {
+              <button type="button" class="list-toggle" [attr.aria-expanded]="!collapsed()" aria-controls="topic-list" (click)="collapsed.set(!collapsed())">
+                <ui-icon [name]="collapsed() ? 'chevronRight' : 'arrowLeft'" [size]="16" />{{ t(collapsed() ? 'examHome.showTopics' : 'examHome.hideTopics') }}
+              </button>
+            }
+            <div class="reader-layout" [class.split]="split()" [class.collapsed]="split() && collapsed()">
+              <div class="reader-list" id="topic-list">
                 <app-syllabus-browser [tab]="tab()" [nodes]="tr.data?.nodes ?? null" [topics]="subj.topics" [ctx]="c" [availability]="availability()"
                                       [open]="open() ?? null" (openChange)="setOpen($event)"
-                                      [inline]="split()" [reading]="reading()" />
+                                      [inline]="split()" [reading]="reading()" [base]="base()" [place]="place()" />
               </div>
-              @if (split()) {
+              @if (run()) {
+                <section class="reader-pane run" [attr.aria-label]="t(tabLabel[tab()])"><router-outlet /></section>
+              } @else if (split() && (tab() === 'practice' || tab() === 'mock')) {
+                @let mock = tab() === 'mock';
+                <aside class="reader-pane" [attr.aria-label]="t(tabLabel[tab()])">
+                  @if (panelUnit(); as u) {
+                    <app-practice-panel [kind]="mock ? 'mock' : 'practice'" [base]="base()" [place]="place()" [unit]="u" [ctx]="c" [patterns]="patterns()" [soon]="panelSoon()"
+                                        (countChange)="mock ? testCount.set($event) : practiceCount.set($event)" (closed)="closeReader()" />
+                  } @else {
+                    <div class="reader-empty">
+                      <span class="reader-empty-icon"><ui-icon [name]="mock ? 'clipboard' : 'pencil'" [size]="28" /></span>
+                      <strong>{{ t(mock ? 'examHome.pickToTest' : 'examHome.pickToPractise') }}</strong>
+                      <span>{{ t(mock ? 'examHome.pickToTestText' : 'examHome.pickToPractiseText') }}</span>
+                    </div>
+                  }
+                </aside>
+              } @else if (split()) {
                 <aside class="reader-pane" [attr.aria-label]="t(tab() === 'revision' ? 'revision.title' : 'notes.studyNotes')">
                   @if (reading(); as rid) {
                     <app-content-reader [kind]="tab() === 'revision' ? 'revision' : 'notes'" [examId]="examId()" [itemId]="rid"
-                                        [subjectId]="subj.id" [titleHint]="readTitle()" (closed)="closeReader()" />
+                                        [titleHint]="readTitle()" (closed)="closeReader()"
+                                        [prev]="prevTarget()" [next]="nextTarget()" [practice]="practiceTarget()"
+                                        [read]="readingDone()" (readChange)="setRead(rid, $event)" (done)="readEnd()" />
                   } @else {
                     <div class="reader-empty">
                       <span class="reader-empty-icon"><ui-icon [name]="tab() === 'revision' ? 'refresh' : 'book'" [size]="28" /></span>

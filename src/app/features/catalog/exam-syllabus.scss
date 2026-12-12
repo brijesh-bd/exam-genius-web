@@ -1,9 +1,5 @@
 @use '../../../styles/breakpoints' as bp;
 
-// Wider than other pages (global .page = 1200px), like Home: room for the
-// syllabus list and the notes / revision reader side by side.
-.page { max-width: 1440px; }
-
 .title { margin: 0; font-size: var(--fs-3xl); }
 
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -258,7 +254,7 @@
   transition: width 250ms ease-out;
 }
 
-// Notes / Quick Revision (md+): syllabus list | reader pane.
+// Syllabus tabs (md+): syllabus list | reader pane or practice / test panel.
 .reader-layout.split {
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
@@ -269,6 +265,43 @@
 }
 
 .reader-list { min-width: 0; }
+
+.reader-layout.split.collapsed {
+  grid-template-columns: minmax(0, 1fr);
+  .reader-list { display: none; }
+}
+
+.list-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &:hover { color: var(--color-primary); border-color: var(--color-primary); }
+}
+
+.reader-layout { scroll-margin-top: calc(64px + var(--space-3)); }
+
+// Never shorter than the screen, so loading the next step does not move the page.
+.reader-pane.run { min-height: calc(100dvh - 64px - var(--space-6)); }
+
+// Phones: a running set / test takes the whole page; the list and tabs are hidden.
+@media (max-width: 959.98px) {
+  :host(.running) {
+    .head, .tabs, .tab-bar, .chips, .progress, .reader-list { display: none; }
+    .reader-pane { position: static; max-height: none; padding: 0; overflow: visible; background: none; border: 0; }
+  }
+}
 
 // Stays in view while the list scrolls; scrolls on its own when the notes are long.
 .reader-pane {
@@ -304,4 +337,29 @@
   color: var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: var(--radius-full);
+}
+
+/* Free plan: the account's free full-length test (left / used). */
+.free-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--color-success-ink);
+  background: var(--color-success-soft);
+  border-radius: var(--radius-md);
+
+  &.used { color: var(--color-warning-ink); background: var(--color-warning-soft); }
+}
+
+.btn.pro-btn {
+  gap: var(--space-1);
+  color: var(--color-warning-ink);
+  background: var(--color-warning-soft);
+  border: 0;
+  cursor: pointer;
 }

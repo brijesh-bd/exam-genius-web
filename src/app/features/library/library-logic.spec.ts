@@ -1,4 +1,5 @@
 import { LibraryFacets, LibrarySet } from '../../core/api/library.models';
+import { SavedItem } from '../../core/api/content.models';
 import { libraryQuery } from '../../core/api/library-query';
 import {
   EMPTY_FILTER,
@@ -7,6 +8,9 @@ import {
   filterActive,
   filterFromQuery,
   filterToQuery,
+  filterSaved,
+  savedExams,
+  savedSubjects,
   scoreText,
   withExam,
   withSubject,
@@ -85,8 +89,40 @@ describe('library logic', () => {
 describe('saved library links', () => {
   it('opens notes, practice and tests', async () => {
     const { savedLink } = await import('./library-logic');
-    expect(savedLink({ kind: 'notes', refId: 'x', examId: 'e', nodeId: 'n' })).toEqual({ commands: ['/notes', 'e', 'n'], queryParams: { scope: 'node' } });
+    expect(savedLink({ kind: 'notes', refId: 'x', examId: 'e', nodeId: 'n' })).toEqual({ commands: ['/notes', 'e', 'n'], queryParams: { scope: 'node', from: 'library' } });
+    expect(savedLink({ kind: 'notes', refId: 'e:t.a', subjectId: 't', scope: 'topic' })).toEqual({ commands: ['/notes', 'e', 't.a'], queryParams: { scope: 'topic', subject: 't', from: 'library' } });
     expect(savedLink({ kind: 'test', refId: 'r1' }).commands).toEqual(['/mock-tests/result', 'r1']);
     expect(savedLink({ kind: 'practice', refId: 's1' }).commands).toEqual(['/library/practice', 's1']);
+  });
+});
+
+describe('saved library filters', () => {
+  const note = (id: string, examId: string, subjectId: string, title: string, titleHi?: string): SavedItem => ({
+    id, kind: 'notes', refId: `${examId}:${id}`, title, titleHi, examId, examName: examId.toUpperCase(), subjectId, subjectName: subjectId,
+  });
+  const items: SavedItem[] = [
+    note('a', 'cgl', 'maths', 'Ratio'),
+    note('b', 'po', 'computer', 'Types of Computers', 'कंप्यूटर के प्रकार'),
+    note('c', 'po', 'computer', 'Memory'),
+    note('d', 'po', 'maths', 'Ratio'),
+    { id: 't', kind: 'test', refId: 'r', title: 'Mock', examId: 'gd' },
+  ];
+  const notes = items.filter((i) => i.kind === 'notes');
+  const all = { kind: 'notes' as const, examId: null, subjectId: null, q: '' };
+  const ids = (f: Parameters<typeof filterSaved>[1]) => filterSaved(items, f).map((i) => i.id);
+
+  it('counts notes per exam and lists only exams with saved notes', () => {
+    expect(savedExams(notes)).toEqual([{ id: 'po', name: 'PO', count: 3 }, { id: 'cgl', name: 'CGL', count: 1 }]);
+    expect(savedSubjects(notes, 'po')).toEqual([{ id: 'computer', name: 'computer', count: 2 }, { id: 'maths', name: 'maths', count: 1 }]);
+    expect(savedExams([{ id: 'x', kind: 'notes', refId: 'old:n.1', title: 'T' }])).toEqual([{ id: 'old', name: 'old', count: 1 }]);
+  });
+
+  it('filters by exam, subject and search (Hindi title too)', () => {
+    expect(ids(all)).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids({ ...all, examId: 'po' })).toEqual(['b', 'c', 'd']);
+    expect(ids({ ...all, examId: 'po', subjectId: 'computer' })).toEqual(['b', 'c']);
+    expect(ids({ ...all, examId: 'po', q: ' computers  TYPES' })).toEqual(['b']);
+    expect(ids({ ...all, examId: 'po', q: 'प्रकार' })).toEqual(['b']);
+    expect(ids({ ...all, kind: 'test' })).toEqual(['t']);
   });
 });

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ProDialog } from '../shared/pro/pro-dialog';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, filter, map, of } from 'rxjs';
 import { SubscriptionApi } from '../core/api/subscription.service';
@@ -16,7 +17,7 @@ import { ToastHost } from '../shared/ui/toast-host';
 /** Signed-in frame: header with the main nav (md+), bottom nav (mobile). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton, ToastHost],
+  imports: [RouterOutlet, RouterLink, Icon, LanguageToggle, Logo, ThemeToggle, ProfileMenu, InstallButton, ToastHost, ProDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.scss',
   template: `
@@ -53,6 +54,7 @@ import { ToastHost } from '../shared/ui/toast-host';
       <router-outlet />
     </main>
     <ui-toast-host />
+    <app-pro-dialog />
 
     <nav class="bottom-nav" [attr.aria-label]="t('nav.main')">
       @for (item of nav; track item.path) {

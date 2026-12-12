@@ -90,6 +90,8 @@ export interface JobItem {
   type: ContentType;
   lang: ContentLang;
   status: JobItemStatus;
+  /** 'diagram' = only the diagram of an existing note is made. */
+  mode?: 'diagram';
   error?: string | null;
   attempts?: number;
 }
@@ -118,6 +120,16 @@ export interface ReviewItem {
   model?: string | null;
   updatedAt?: string | null;
   preview?: string;
+  /** Notes: the state of its diagram (a note is published only with 'ok'). */
+  diagram?: 'ok' | 'missing' | 'invalid' | null;
+  /** A published note whose new diagram waits for approval. */
+  update?: boolean;
+}
+
+/** POST /admin/content/publish: notes without a valid diagram come back in `blocked`. */
+export interface PublishResult {
+  published: number;
+  blocked?: { kind: ReviewKind; id: string; title?: string; diagram: 'missing' | 'invalid' }[];
 }
 
 export interface ReviewPage {
@@ -128,7 +140,8 @@ export interface ReviewPage {
 }
 
 export interface ReviewQuery {
-  status: 'draft' | 'published';
+  /** 'diagram' = notes of any status whose diagram is missing or broken. */
+  status: 'draft' | 'published' | 'diagram';
   kind?: ReviewKind;
   examId?: string;
   page: number;
@@ -155,4 +168,11 @@ export interface SavedItem {
   examId?: string;
   nodeId?: string | null;
   savedAt?: string;
+  examName?: string | null;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  /** Hindi name of the syllabus node, when it has one. */
+  titleHi?: string;
+  /** How the notes page opens nodeId: syllabus-tree node or flat topic. */
+  scope?: 'node' | 'topic';
 }

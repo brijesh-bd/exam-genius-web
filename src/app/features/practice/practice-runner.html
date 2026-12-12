@@ -8,6 +8,9 @@
         <ui-icon name="clock" [size]="14" /> {{ clock() }}
       </span>
     </p>
+    @if (state().session?.practiceAgain; as again) {
+      <p class="seen" role="status"><ui-icon name="refresh" [size]="16" />{{ again.unseen ? t('practice.seenSome', { n: i18n.number(again.repeats) }) : t('practice.seenAll') }}</p>
+    }
     @if (timeUp()) {
       <p class="time-up" role="status"><ui-icon name="clock" [size]="16" />{{ t('practice.timeUp') }}</p>
     }

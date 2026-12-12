@@ -96,6 +96,23 @@
   }
 }
 
+// "Back to topic": pages shown in the exam page's right panel.
+@mixin back-topic {
+  .back-topic {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-1);
+    min-height: 44px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
 @mixin link-btn {
   .link-btn {
     display: inline-flex;

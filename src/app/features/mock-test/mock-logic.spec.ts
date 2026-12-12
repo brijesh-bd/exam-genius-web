@@ -10,6 +10,8 @@ import {
   sectionAt,
   sectionRanges,
   sectionRemaining,
+  sectionScores,
+  sectionSummary,
   selectionAvailable,
   startQuery,
   statusCounts,
@@ -86,6 +88,26 @@ describe('mock sections and timer', () => {
     expect(formatClock(65)).toBe('1:05');
     expect(formatClock(3725)).toBe('1:02:05');
     expect(formatClock(-3)).toBe('0:00');
+  });
+});
+
+describe('mock section tables', () => {
+  it('summarises every section before submit', () => {
+    const st = { answers: { a: 1, c: 0 }, marked: ['c'], visited: ['a', 'b', 'c'], current: 0 };
+    const rows = sectionSummary(st, ['a', 'b', 'c', 'd'], session().mock!.sections);
+    expect(rows.map((r) => [r.name, r.total])).toEqual([['A', 2], ['B', 2]]);
+    expect(rows[0].counts).toEqual({ answered: 1, notAnswered: 1, marked: 0, answeredMarked: 0, notVisited: 0 });
+    expect(rows[1].counts).toEqual({ answered: 0, notAnswered: 0, marked: 0, answeredMarked: 1, notVisited: 1 });
+  });
+
+  it('scores every section with its own marks', () => {
+    const r = (section: string | null, selectedIndex: number | null, marks = 2, negative = 0.5) =>
+      ({ questionId: '', topicName: '', question: '', options: [], correctIndex: 0, selectedIndex, section, marks, negative });
+    expect(sectionScores([r('A', 0), r('A', 1), r('B', null, 1, 0.25), r('B', 2, 1, 0.25)])).toEqual([
+      { name: 'A', total: 2, correct: 1, wrong: 1, skipped: 0, score: 1.5, maxScore: 4 },
+      { name: 'B', total: 2, correct: 0, wrong: 1, skipped: 1, score: -0.25, maxScore: 2 },
+    ]);
+    expect(sectionScores([r(null, 0)])).toEqual([]);
   });
 });
 
